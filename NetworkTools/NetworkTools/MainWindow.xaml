@@ -1,12 +1,31 @@
 ﻿<Window x:Class="NetworkTools.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:NetworkTools"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        Title="NetworkTools - IPv4 Subnet Calculator" Height="450" Width="650"
+        WindowStartupLocation="CenterScreen">
+    
+    <!-- Cụm Grid chính chia bố cục tổng thể ứng dụng -->
+    <Grid Margin="15">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
 
-    </Grid>
+        <!-- Cụm Tiêu đề phần mềm -->
+        <TextBlock Grid.Row="0" Text="IPv4 Subnet Calculator" FontSize="20" FontWeight="Bold" Margin="0,0,0,15" Foreground="#2C3E50"/>
+
+        <!-- Cụm Grid chứa các ô nhập liệu -->
+        <StackPanel Grid.Row="1">
+            <TextBlock Text="Nhập IP / CIDR (VD: 192.168.1.10/24):" VerticalAlignment="Center" Margin="0,0,10,0" />
+            <TextBox x:Name="txtInput" Width="200" Height="25" VerticalContentAlignment="center" Text="192.168.1.0/24" />
+            <Button x:Name="btnCalculate" Content="Tính toán" Width="100" Height="25" Margin="0,10,0,0" Click="BtnCalculate_Click" Background="#3498DB" Foreground="White" />
+        </StackPanel>
+
+        <!-- Cụm Hiển thị kết quả (Result Output Panel) -->
+        <GroupBox Grid.Row="2" Header="Kết quả phân tích Subnet" Padding="10">
+            <TextBox x:Name="txtResult" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+                    FontFamily="Consolas" FontSize="14" Background="#ECF0F1" Padding="5" />
+        </GroupBox>
+    </Grid> 
 </Window>
