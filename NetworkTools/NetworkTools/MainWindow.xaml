@@ -1,4 +1,6 @@
 <Window x:Class="NetworkTools.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="NetworkTools - IPv4 Subnet Calculator"
         Height="900"
         Width="720"
@@ -7,6 +9,7 @@
     <!-- Cụm Grid chính chia bố cục tổng thể ứng dụng -->
     <Grid Margin="15">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -41,7 +44,7 @@
         </StackPanel>
 
         <!-- Cụm Hiển thị kết quả (Result Output Panel) -->
-        <GroupBox Grid.Row="2"
+        <GroupBox Grid.Row="3"
                   Header="Kết quả phân tích Subnet"
                   Padding="10">
             <TextBox x:Name="txtResult"
@@ -53,108 +56,109 @@
                      Background="#ECF0F1"
                      Padding="5"/>
         </GroupBox>
+
+
+        <GroupBox Grid.Row="2"
+                  Header="Active Host Ping / Scan"
+                  Padding="10"
+                  Margin="0,12,0,12">
+
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Cụm 2: Nhập dải mạng cần quét -->
+                <Grid Grid.Row="0"
+                      Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Grid.Column="0"
+                               Text="Dải mạng IPv4/CIDR"
+                               VerticalAlignment="Center"
+                               Margin="0,0,10,0"/>
+
+                    <TextBox x:Name="txtScanCidr"
+                             Grid.Column="1"
+                             Height="28"
+                             VerticalContentAlignment="Center"
+                             ToolTip="Nhập dải mạng, ví dụ 192.168.110.0/24"/>
+                </Grid>
+
+                <!-- Cụm 3: Thiết lập timeout và số tác vụ đồng thời -->
+                <Grid Grid.Row="1"
+                      Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="70"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="70"/>
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Grid.Column="0"
+                               Text="Timeout (ms):"
+                               VerticalAlignment="Center"
+                               Margin="0,0,8,0"/>
+
+                    <TextBox x:Name="txtTimeoutMs"
+                             Grid.Column="1"
+                             Height="26"
+                             Text="1000"
+                             VerticalContentAlignment="Center"/>
+
+                    <TextBlock Grid.Column="2"
+                               Text="Đồng thời:"
+                               VerticalAlignment="Center"
+                               Margin="15,0,8,0"/>
+
+                    <TextBox x:Name="txtConcurrency"
+                             Grid.Column="3"
+                             Height="26"
+                             Text="64"
+                             VerticalContentAlignment="Center"/>
+                </Grid>
+
+                <!-- Cụm 4: Các nút điều khiển quá trình quét -->
+                <StackPanel Grid.Row="2"
+                            Orientation="Horizontal"
+                            Margin="0,0,0,10">
+
+                    <Button x:Name="btnStartScan"
+                            Content="Bắt đầu quét"
+                            Width="120"
+                            Height="30"
+                            Margin="0,0,10,0"
+                            IsEnabled="True"/>
+
+                    <Button x:Name="btnStopScan"
+                            Content="Dừng quét"
+                            Width="100"
+                            Height="30"
+                            IsEnabled="False"/>
+
+                </StackPanel>
+
+                <!-- Cụm 5: Theo dõi tiến trình và trạng thái -->
+                <StackPanel Grid.Row="3">
+
+                    <TextBlock x:Name="lblScanStatus"
+                               Text="Sẵn sàng quét"
+                               Margin="0,0,0,5"/>
+
+                    <ProgressBar x:Name="prgScanProgress"
+                                 Height="16"
+                                 Minimum="0"
+                                 Maximum="100"
+                                 Value="0"/>
+
+                </StackPanel>
+            </Grid>
+        </GroupBox>
     </Grid>
-
-    <GroupBox Grid.Row="2"
-              Header="Active Host Ping / Scan"
-              Padding="10"
-              Margin="0,12,0,12">
-
-        <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
-
-            <!-- Cụm 2: Nhập dải mạng cần quét -->
-            <Grid Grid.Row="0"
-                  Margin="0,0,0,10">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-
-                <TextBlock Grid.Column="0"
-                           Text="Dải mạng IPv4/CIDR"
-                           VerticalAlignment="Center"
-                           Margin="0,0,10,0"/>
-
-                <TextBox x:Name="txtScanCidr"
-                         Grid.Column="1"
-                         Height="28"
-                         VerticalContentAlignment="Center"
-                         ToolTip="Nhập dải mạng, ví dụ 192.168.110.0/24"/>
-            </Grid>
-
-            <!-- Cụm 3: Thiết lập timeout và số tác vụ đồng thời -->
-            <Grid Grid.Row="1"
-                  Margin="0,0,0,10">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="70"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="70"/>
-                </Grid.ColumnDefinitions>
-
-                <TextBlock Grid.Column="0"
-                           Text="Timeout (ms):"
-                           VerticalAlignment="Center"
-                           Margin="0,0,8,0"/>
-
-                <TextBox x:Name="txtTimeoutMs"
-                         Grid.Column="1"
-                         Height="26"
-                         Text="1000"
-                         VerticalContentAlignment="Center"/>
-
-                <TextBlock Grid.Column="2"
-                           Text="Đồng thời:"
-                           VerticalAlignment="Center"
-                           Margin="15,0,8,0"/>
-
-                <TextBox x:Name="txtConcurrency"
-                         Grid.Column="3"
-                         Height="26"
-                         Text="64"
-                         VerticalContentAlignment="Center"/>
-            </Grid>
-
-            <!-- Cụm 4: Các nút điều khiển quá trình quét -->
-            <StackPanel Grid.Row="2"
-                        Orientation="Horizontal"
-                        Margin="0,0,0,10">
-
-                <Button x:Name="btnStartScan"
-                        Content="Bắt đầu quét"
-                        Width="120"
-                        Height="30"
-                        Margin="0,0,10,0"
-                        IsEnabled="True"/>
-
-                <Button x:Name="btnStopScan"
-                        Content="Dừng quét"
-                        Width="100"
-                        Height="30"
-                        IsEnabled="False"/>
-
-            </StackPanel>
-
-            <!-- Cụm 5: Theo dõi tiến trình và trạng thái -->
-            <StackPanel Grid.Row="3">
-
-                <TextBlock x:Name="lblScanStatus"
-                           Text="Sẵn sàng quét"
-                           Margin="0,0,0,5"/>
-
-                <ProgressBar x:Name="prgScanProgress"
-                             Height="16"
-                             Minimum="0"
-                             Maximum="100"
-                             Value="0"/>
-
-            </StackPanel>
-        </Grid>
-    </GroupBox>
 </Window>
