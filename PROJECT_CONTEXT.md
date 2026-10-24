@@ -1,7 +1,7 @@
 # PROJECT_CONTEXT: NetworkTools
 
-**Cập nhật gần nhất:** 2026-10-24 — tích hợp tiêu chuẩn thiết kế WPF/XAML  
-**Trạng thái hiện tại:** Đã kết nối giao diện quét mạng với service; người dùng xác nhận `dotnet build` và `dotnet run` chạy không lỗi, sau đó đã push thay đổi lên GitHub.
+**Cập nhật gần nhất:** 2026-10-24 — scanner, xuất CSV và Settings modal 3:4 đã được tích hợp vào gói source (runtime còn chờ kiểm thử).  
+**Trạng thái hiện tại:** Người dùng xác nhận phiên bản trước đã qua `dotnet build` và `dotnet run`. Bản tích hợp scanner/CSV/Settings hiện tại đã qua kiểm tra tĩnh và XML parsing; chưa được build/chạy trên Windows và chưa được push lên GitHub.
 
 ## 1. Tổng quan dự án
 
@@ -20,6 +20,8 @@ NetworkTools/
 ├── App.xaml.cs
 ├── MainWindow.xaml                # Cửa sổ WPF hiện tại
 ├── MainWindow.xaml.cs
+├── SettingsWindow.xaml            # Hộp thoại cài đặt 3:4
+├── SettingsWindow.xaml.cs
 ├── CODING_STANDARDS.md
 ├── PROJECT_CONTEXT.md
 ├── wpf_xaml_ui_design_standards.md
@@ -29,7 +31,8 @@ NetworkTools/
 │   └── ScanProgressInfo.cs
 └── Services/                      # Logic tính toán và xử lý mạng
     ├── NetworkCalculator.cs
-    └── NetworkScanner.cs
+    ├── NetworkScanner.cs
+    └── CsvExportService.cs           # Xuất kết quả scanner ra CSV UTF-8
 ```
 
 ### Quy ước tổ chức giao diện
@@ -58,7 +61,7 @@ NetworkTools/
 - Thêm token spacing dùng lại; điều chỉnh padding/margin theo thang 4/8/12/16/24/32 DIP ở các vùng chính.
 - Chuẩn hóa control input/button và DataGrid theo kích thước desktop; DataGrid bật virtualization, header rõ ràng và hỗ trợ tooltip khi nội dung cell bị cắt.
 - Giữ các tên control đang dùng trong code-behind: `txtIpAddress`, `btnCalculate`, `txtResult`, `txtScanCidr`, `txtTimeoutMs`, `txtConcurrency`, `btnStartScan`, `btnStopScan`, `lblScanStatus`, `prgScanProgress`, `dgScanResults`.
-- Giữ ba handler `BtnCalculate_Click`, `BtnStartScan_Click`, `BtnStopScan_Click`; không thay đổi Services hoặc Models chỉ để phục vụ hình thức.
+- Giữ các handler `BtnCalculate_Click`, `BtnStartScan_Click`, `BtnStopScan_Click`; bổ sung `btnExportCsv`/`BtnExportCsv_Click` cho xuất báo cáo. Không đổi tên control đang được code-behind sử dụng.
 - Giữ focus indicator cho điều hướng bàn phím và dùng nhãn trạng thái bằng chữ cùng màu.
 
 ### Trạng thái kiểm chứng giao diện
@@ -68,7 +71,7 @@ NetworkTools/
 - Bản thiết kế không tự di chuyển file vào `Views/`; vị trí file chỉ thay đổi nếu người phát triển thực hiện riêng và kiểm tra `App.xaml`, project build items và namespace.
 
 
-## 3. Chức năng đã triển khai
+## 3. Chức năng hiện có và phần vừa cập nhật
 
 ### 3.1. Tính toán subnet
 
@@ -78,9 +81,10 @@ NetworkTools/
 ### 3.2. Network scanner
 
 - Đã có `NetworkScanner` phục vụ quét địa chỉ mạng bằng ICMP và xử lý đầu vào CIDR theo implementation hiện có.
-- Luồng quét được thiết kế theo hướng bất đồng bộ, có giới hạn concurrency, hỗ trợ hủy và báo tiến độ.
-- Kết quả và tiến độ được truyền bằng model. Trước khi chỉnh sửa, phải kiểm tra `NetworkScanner.cs` cùng model thực tế để dùng đúng method signature và tên property; không tự đoán API hoặc tạo method trùng.
-- Kết quả cần phản ánh ping ICMP thật, không dùng mock data.
+- Quét ICMP thật theo CIDR, có giới hạn timeout/concurrency và hủy bằng `CancellationToken`.
+- Đã cập nhật cách điều phối thành worker pool hữu hạn (`min(maxConcurrency, số host)`), tránh tạo một `Task` cho từng địa chỉ trong dải lớn; kết quả hoàn tất được trả theo thứ tự IPv4.
+- Tiến độ vẫn dùng `ScanProgressInfo`; kết quả được ghi nhận đồng bộ trước khi cập nhật UI qua Dispatcher, giúp lưu lại dữ liệu đã có khi người dùng nhấn Stop.
+- Các trạng thái được phân loại thành `Online`, `Timed out`/`No reply` và `Error`. Không phản hồi ICMP không khẳng định thiết bị không tồn tại.
 
 ### 3.3. Kết nối giao diện với service
 
@@ -91,11 +95,30 @@ Các control hiện có trong cửa sổ quét gồm:
 - `dgScanResults`: hiển thị danh sách kết quả trả về.
 - `lblScanStatus`: hiển thị trạng thái quét.
 - `prgScanProgress`: hiển thị tiến độ.
-- Các ô nhập CIDR, timeout và concurrency được đọc từ giao diện để truyền cho service.
+- `btnExportCsv`: mở hộp thoại lưu CSV UTF-8 khi đã có kết quả.
+- Các ô nhập CIDR, timeout và concurrency được kiểm tra giới hạn và truyền cho service.
 
-Code-behind gọi service, kiểm tra dữ liệu đầu vào, quản lý `CancellationTokenSource`, cập nhật trạng thái/tiến độ và hiển thị kết quả. Khi thay đổi luồng này, cần giữ đúng vòng đời cancellation và tránh để callback progress của lượt quét cũ cập nhật UI sau khi lượt quét đã kết thúc.
+Code-behind quản lý `CancellationTokenSource`, ghi nhận kết quả hoàn thành trên callback progress thread-safe và cập nhật control trên UI Dispatcher. Khi quét bị hủy hoặc gặp lỗi, danh sách được phục hồi từ các kết quả thực sự đã nhận; callback còn chờ từ lượt cũ không được phép ghi đè UI sau khi phiên quét kết thúc.
 
-### 3.4. Build, run và Git
+### 3.4. Xuất CSV
+
+- Thêm `Services/CsvExportService.cs`; không cần thêm thư viện bên ngoài.
+- `btnExportCsv` chỉ hoạt động khi có kết quả và xuất cả danh sách hoàn tất hoặc một phần đã thu thập được trước khi hủy.
+- CSV gồm `ScanCidr`, `TimeoutMs`, `MaxConcurrency`, `IPv4Address`, `Status`, `IsAlive`, `RoundtripTimeMs`, `Details`.
+- File được ghi bằng UTF-8 BOM (hỗ trợ mở trực tiếp bằng Excel), CRLF và escaping trường có dấu phẩy, dấu nháy kép hoặc xuống dòng; số liệu dùng invariant culture.
+
+### 3.5. Settings modal và cấu hình người dùng
+
+- `btnSettings` mở `SettingsWindow` dưới dạng modal và đặt `Owner = MainWindow`; khi cửa sổ đang mở, nội dung cửa sổ chính được làm mờ bằng WPF `BlurEffect` radius 4, opacity còn 90% và có lớp tint alpha khoảng 10%.
+- `SettingsWindow` giữ tỷ lệ cửa sổ rộng:cao 3:4, mở giữa cửa sổ chủ; kích thước được giới hạn theo vùng làm việc màn hình để giảm nguy cơ bị cắt.
+- Sidebar trái dùng tone sáng, có ô tìm kiếm nằm dưới tiêu đề; tìm kiếm lọc các mục Chung, Quét mạng, Giao diện, Dữ liệu & CSV và Giới thiệu.
+- Vạch ngăn đứng cao hết vùng sidebar có shadow hướng về bên phải. Nền nội dung bên phải dùng tone sáng dịu `#F1F4F9`; sidebar dùng `#F7F9FC`; các card trắng nổi bật trên nền nội dung.
+- Nút Lưu xác thực các giá trị trước khi lưu; Hủy/đóng không áp dụng thay đổi chưa lưu; `Esc` đóng và `Ctrl+S` lưu.
+- `Models/AppSettings.cs` và `Services/AppSettingsService.cs` lưu timeout mặc định, concurrency mặc định, mật độ DataGrid và tùy chọn tự mở CSV trong `%LOCALAPPDATA%\NetworkTools\settings.json`.
+- Tùy chọn mặc định có hiệu lực trong giao diện khi mở ứng dụng/lưu thiết lập; không cho mở Settings trong lúc scanner đang chạy.
+- **Chưa được xác nhận:** cách hiển thị trên Windows thật, thao tác bàn phím, lưu/đọc cấu hình sau khởi động lại và hành vi DPI/scaling vẫn cần kiểm thử trên máy Windows.
+
+### 3.5. Build, run và Git
 
 - **Đã kiểm thử:** Người dùng xác nhận `dotnet build` không có lỗi.
 - **Đã kiểm thử:** Người dùng xác nhận `dotnet run` chạy không có lỗi.
@@ -109,10 +132,14 @@ Code-behind gọi service, kiểm tra dữ liệu đầu vào, quản lý `Cance
 - [ ] Quét một CIDR nhỏ trong mạng được phép kiểm thử; xác nhận danh sách IP và kết quả hiển thị đúng.
 - [ ] Kiểm tra các cột trong `dgScanResults` khớp với binding/model hiện tại (IP, trạng thái, thời gian phản hồi và chi tiết nếu có).
 - [ ] Kiểm tra `prgScanProgress` và `lblScanStatus` trong khi quét, khi hoàn tất và khi bị hủy.
-- [ ] Nhấn Stop khi quét đang chạy; xác nhận tác vụ kết thúc có kiểm soát và trạng thái/nút giao diện trở về đúng.
+- [ ] Nhấn Stop khi quét đang chạy; xác nhận tác vụ kết thúc có kiểm soát, toàn bộ kết quả đã nhận vẫn còn và trạng thái/nút giao diện trở về đúng.
 - [ ] Thử CIDR sai, input bỏ trống, timeout/concurrency không hợp lệ; xác nhận có thông báo phù hợp và ứng dụng không crash.
 - [ ] Kiểm tra host không trả lời ICMP. Ping thất bại không chứng minh chắc chắn thiết bị không tồn tại vì firewall hoặc chính sách mạng có thể chặn ICMP.
 - [ ] Kiểm tra callback progress cũ không ghi đè kết quả của lượt quét mới.
+- [ ] Kiểm tra worker pool không chạy vượt giới hạn concurrency và quét dải tới giới hạn 65.536 host không tạo task cho từng host.
+- [ ] Xuất CSV khi quét hoàn tất; xác nhận header, số dòng, tiếng Việt, giá trị trống và ký tự phức tạp trong `Details`.
+- [ ] Xuất CSV sau khi bấm Stop; xác nhận file chứa toàn bộ kết quả đã thu nhận trước khi hủy.
+- [ ] Hủy hộp thoại Save As; xác nhận ứng dụng không báo lỗi và dữ liệu trên bảng không đổi.
 
 ### Ưu tiên 2 — Rà soát và hoàn thiện
 
@@ -124,7 +151,7 @@ Code-behind gọi service, kiểm tra dữ liệu đầu vào, quản lý `Cance
 ### Backlog chưa xác nhận đã triển khai
 
 - Chưa có xác nhận về hỗ trợ IPv6.
-- Chưa có xác nhận về xuất kết quả scan ra CSV/JSON, lịch sử scan hoặc logging.
+- Đã bổ sung xuất CSV; cần kiểm thử thủ công trên Windows. Chưa có xác nhận về JSON, lịch sử scan hoặc logging bền vững.
 - Chưa có xác nhận về unit test hoặc automated integration test.
 - Các mục backlog chỉ thực hiện khi được yêu cầu hoặc sau khi thống nhất phạm vi.
 
@@ -149,9 +176,30 @@ Code-behind gọi service, kiểm tra dữ liệu đầu vào, quản lý `Cance
 - Người dùng xác nhận `dotnet build` và `dotnet run` đều không có lỗi.
 - Người dùng xác nhận đã push thay đổi code lên GitHub.
 - Kiểm thử quét thực tế, dừng quét và input không hợp lệ vẫn cần được xác nhận riêng.
+- Thêm nút Cài đặt và `SettingsWindow` modal 3:4 với sidebar tìm kiếm, nội dung theo mục chọn, overlay tint 10% và `BlurEffect` trên cửa sổ chủ.
+- Thêm lưu cấu hình người dùng cho timeout/concurrency, mật độ DataGrid và tùy chọn tự mở CSV sau khi xuất.
+- Kiểm tra tĩnh XAML/XML, tên event handler, tên control và resource references; build/runtime vẫn cần được xác nhận trên Windows.
 
 ### Bổ sung 2026-10-24 — Design standards
 
 - Tích hợp tóm tắt UI/UX vào `CODING_STANDARDS.md`; giữ nguyên tài liệu chi tiết `wpf_xaml_ui_design_standards.md` làm nguồn tham chiếu.
 - Chuẩn bị `MainWindow.xaml` theo design system và tên control hiện có.
 - XML parse và đối chiếu handler/control được thực hiện trong quá trình tạo gói; WPF build/runtime và kiểm tra hiển thị vẫn pending.
+
+### Bổ sung 2026-10-24 — Hoàn thiện scanner và CSV (chưa nghiệm thu runtime)
+
+- Cập nhật `NetworkScanner` sang worker pool có giới hạn để tránh tạo một task trên mỗi địa chỉ; thêm `ConfigureAwait(false)` cho tác vụ mạng trong service.
+- Chuẩn hóa kiểm tra timeout/concurrency ở giao diện theo giới hạn service.
+- Khi dừng hoặc xảy ra lỗi, khôi phục các kết quả ICMP đã thu nhận được, kể cả khi callback cập nhật UI còn đang chờ.
+- Thêm `btnExportCsv` và `CsvExportService` với UTF-8 BOM, header chứa ngữ cảnh cấu hình, escaping CSV và định dạng số không phụ thuộc locale.
+- XAML đã được kiểm tra cú pháp XML và đối chiếu handler/control bằng kiểm tra tĩnh. Chưa chạy được `dotnet build`/`dotnet run` trong môi trường tạo file vì không có `dotnet` CLI; cần kiểm thử trên Windows.
+
+
+### Bổ sung 2026-10-24 — Settings modal
+
+- Thêm nút Cài đặt trong `MainWindow.xaml`.
+- Thêm `SettingsWindow.xaml` và code-behind với sidebar tìm kiếm, trang cấu hình, footer Lưu/Hủy, và tỷ lệ cửa sổ 3:4.
+- Thêm overlay tint 10% cùng `BlurEffect` radius 4 trên nội dung cửa sổ chính khi hộp thoại mở; khôi phục effect/opacity/visibility trong `finally`.
+- Thêm `AppSettings` và `AppSettingsService` để lưu 4 tùy chọn ở LocalAppData.
+- Tích hợp settings vào giá trị khởi tạo timeout/concurrency, mật độ DataGrid và tùy chọn tự mở CSV.
+- Kiểm tra XML, event handler và StaticResource tĩnh đã thực hiện; WPF build/runtime chưa được xác nhận do môi trường hiện tại không có .NET CLI.

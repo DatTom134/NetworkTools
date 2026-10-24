@@ -65,9 +65,9 @@ Mọi control cần có `x:Name` với tiền tố loại control và tên mục
 
 - Dùng `async`/`await` cho tác vụ quét để không chặn UI thread.
 - Dùng `CancellationToken` để hỗ trợ dừng quét; nút Stop phải yêu cầu hủy tác vụ hiện tại, không khởi động lượt quét thứ hai.
-- Giới hạn tác vụ đồng thời bằng `SemaphoreSlim` hoặc cơ chế concurrency đã có trong service.
+- Giới hạn mức chạy đồng thời bằng worker pool có số lượng cố định hoặc `SemaphoreSlim`; không tạo một `Task` cho mọi host nếu có thể dùng nhóm worker hữu hạn.
 - Không dùng dữ liệu giả/mock cho kết quả ping. Kết quả phải đến từ ICMP ping thật.
-- Truyền tiến độ qua cơ chế progress đã có (ví dụ `IProgress<T>`) và cập nhật UI trên UI thread.
+- Truyền tiến độ qua `IProgress<T>` hoặc cơ chế tương đương. Callback có thể chạy trên worker thread; mọi thao tác với control/`ObservableCollection` phải được đưa về UI Dispatcher. Nếu cần giữ kết quả khi hủy, phải ghi nhận kết quả đồng bộ, độc lập với callback UI đang chờ.
 - Khi cập nhật `ObservableCollection` hoặc control WPF, bảo đảm thao tác diễn ra trên UI thread.
 - Xử lý input không hợp lệ và ngoại lệ dự kiến bằng thông báo phù hợp; không để input lỗi làm crash ứng dụng.
 - Dọn dẹp `CancellationTokenSource` đúng vòng đời, tránh giữ tham chiếu cũ hoặc cập nhật UI từ lượt quét đã kết thúc.
@@ -129,7 +129,16 @@ public SubnetInfo CalculateSubnet(string ipAddress, int cidr)
 - Giữ nhất quán giữa tên property của model và `Binding` trong XAML.
 - Cập nhật trạng thái quét, tiến độ và số lượng kết quả để phân biệt đang chạy, hoàn tất, bị hủy hoặc gặp lỗi.
 - Nếu service phát tiến độ từng host, tránh để callback cũ của lượt quét trước ghi đè UI.
-- Khi kết thúc quét, kiểm tra tính nhất quán giữa kết quả cuối cùng và các dòng đã thêm qua progress callback.
+- Khi kết thúc quét, đồng bộ lại danh sách theo kết quả cuối cùng của service; khi bị hủy/lỗi, giữ lại toàn bộ kết quả đã nhận được, không phụ thuộc callback UI còn nằm trong hàng đợi.
+
+
+## QUY TẮC XUẤT CSV
+
+- Dùng service riêng cho việc serialize/xuất file; code-behind chỉ mở hộp thoại lưu file, truyền dữ liệu và thông báo thành công/thất bại.
+- Escape theo quy tắc CSV: trường có dấu phẩy, dấu nháy kép hoặc xuống dòng phải được bao bằng dấu nháy kép; dấu nháy kép bên trong phải được nhân đôi.
+- Xuất UTF-8 có BOM khi cần tương thích mở trực tiếp bằng Excel và giữ tiếng Việt có dấu. Dùng `CultureInfo.InvariantCulture` cho giá trị số trong file để dữ liệu không đổi theo locale máy.
+- CSV cần có header và đủ ngữ cảnh để biết kết quả thuộc lượt quét nào (CIDR, timeout, concurrency). Không xuất dữ liệu giả.
+- Không bật chức năng xuất khi chưa có kết quả; nếu lượt quét bị hủy, cho phép xuất các kết quả thực sự đã thu thập được và thể hiện rõ trạng thái dừng trên UI.
 
 ---
 
@@ -208,3 +217,22 @@ Các số liệu trên là baseline, không phải kích thước cứng cho m�
 - [ ] Kiểm tra cửa sổ không tối đa hóa, cửa sổ tối đa hóa và scaling 100%, 125%, 150%.
 - [ ] Cập nhật `PROJECT_CONTEXT.md`, ghi rõ phần đã kiểm tra và phần còn pending.
 
+
+
+---
+
+## VIII. TIÊU CHUẨN SETTINGS WINDOW / MODAL BACKDROP
+
+- `SettingsWindow` là cửa sổ modal độc lập, mở bằng `Owner = MainWindow`; không giả lập dialog dài bằng `Popup` menu.
+- Bố cục Settings duy trì tỷ lệ khung 3:4; khi tính kích thước, phải giới hạn theo vùng làm việc màn hình để cửa sổ không bị cắt. Kiểm tra DPI và màn hình phụ nếu có.
+- Sidebar có tiêu đề trước ô tìm kiếm; tìm kiếm lọc mục điều hướng. Khu vực nội dung phải thể hiện tiêu đề tương ứng với mục đang chọn.
+- Vạch chia sidebar dùng độ tương phản và bóng nhẹ có kiểm soát; tránh shadow đậm hoặc đường phân cách quá nặng.
+- Khi mở Settings, chỉ làm mờ vùng nội dung cửa sổ chủ, thêm tint alpha khoảng 10%, và khôi phục `Effect`, `Opacity`, overlay trong `finally` kể cả khi người dùng đóng dialog hoặc có exception.
+- Phân biệt WPF `BlurEffect` với Windows Acrylic/Mica: không gọi hiệu ứng này là blur nền desktop/OS hoặc khúc xạ Liquid Glass thật.
+- Tất cả điều khiển có hành vi phải hoạt động: điều hướng, tìm kiếm, Lưu, Hủy, Đóng, khôi phục mặc định. Trường số phải được xác thực trước khi ghi settings.
+- Lưu cấu hình người dùng vào `%LOCALAPPDATA%` bằng một service riêng; nếu file cấu hình không đọc được, dùng mặc định để ứng dụng vẫn khởi động. Lỗi lưu cần được thông báo thay vì báo thành công.
+- Khi tác vụ scanner đang chạy, không mở Settings để tránh thay đổi giá trị mặc định/bảng giữa phiên quét.
+- [ ] Test ratio 3:4, căn giữa và không bị clipping ở kích thước màn hình nhỏ.
+- [ ] Test tìm kiếm menu, điều hướng bàn phím, `Esc`, `Ctrl+S`, Lưu/Hủy.
+- [ ] Test các giá trị timeout/concurrency biên và file settings bị thiếu/hỏng/không có quyền.
+- [ ] Test overlay blur/tint khi mở và đóng Settings; xác nhận giao diện trở lại bình thường sau mọi đường đi.
