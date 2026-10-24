@@ -2,9 +2,12 @@ using System;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Collections.Generic;
 using System.Data.SqlTypes;
+using NetworkTools.Models;
+using System.Linq.Expressions;
 
 namespace NetworkTools.Services;
 
@@ -15,6 +18,9 @@ public class NetworkScanner
 {
     // Cụm 1: Khai báo timeout Ping mặc định là 1000ms
     public const int DEFAULT_TIMEOUT_MS = 1000;
+    // Giới hạn cấu hình để bảo vệ tài nguyên ứng dụng
+    public const int MAX_TIMEOUT_MS = 60000;
+    public const int MAX_CONCURRENT_PINGS = 256;
 
     // Khai báo giới hạn cho thuận toán IPv4 và phạm vi quét
     private const int IPV4_BIT_LENGTH = 32;
@@ -24,7 +30,10 @@ public class NetworkScanner
     // Giới hạn quy mô để tránh vô tình tạo danh sách quét quá lớn.
     private const ulong MAX_SCAN_HOSTS = 65536;
 
-    public async Task<PingReply> PingHostAsync(string ipAddress, int timeoutMs = DEFAULT_TIMEOUT_MS)
+    public async Task<PingReply> PingHostAsync(
+        string ipAddress,
+        int timeoutMs = DEFAULT_TIMEOUT_MS,
+        CancellationToken cancellationToken = default)
     {
         // Cụm 2: kiểm tra địa chỉ đầu vào có phải IPv4 hợp lệ hay không
         if (string.IsNullOrWhiteSpace(ipAddress) ||
@@ -50,7 +59,10 @@ public class NetworkScanner
         using var ping = new Ping();
 
         PingReply reply = await ping
-            .SendPingAsync(parsedAddress, timeoutMs)
+            .SendPingAsync(
+                parsedAddress,
+                TimeSpan.FromMilliseconds(timeoutMs),
+                cancellationToken: cancellationToken)
             .ConfigureAwait(false);
 
         // Cụm 5: Trả phản hồi về tầng gọi Service
@@ -64,7 +76,7 @@ public class NetworkScanner
     /// <returns></returns>
     /// <exception cref="ArgumentException"></exception>
     /// <exception cref="ArgumentOutOfRangeException"></exception>
-    public IReadOnlyList<IPAddress> GetIPAddressess(string cidrInput)
+    public IReadOnlyList<IPAddress> GetTargetAddress(string cidrInput)
     {
         // - kiểm tra định dạng IPv4/CIDR
         if (string.IsNullOrWhiteSpace(cidrInput))
@@ -175,5 +187,146 @@ public class NetworkScanner
 
         // - Tạo đối tượng địa chỉ IPv4 từ bốn byte
         return new IPAddress(bytes);
+    }
+
+    /// <summary>
+    /// Quét các địa chỉ IPv4 trong dải CIDR bằng ICMP Ping bất đồng bộ.
+    /// </summary>
+    /// <param name="cidrInput">Dải mạng IPv4/CIDR cần quét.</param>
+    /// <param name="timeoutMs">Timeout cho mỗi lần Ping.</param>
+    /// <param name="maxConcurrency">Số Ping tối đa chạy đồng thời.</param>
+    /// <param name="cancellationToken">Token yêu cầu hủy quá trình quét.</param>
+    /// <param name="progress">Nơi nhận kết quả và cập nhật tiến trình.</param>
+    /// <returns>Danh sách kết quả sau khi quét hoàn tất.</returns>
+    public async Task<IReadOnlyList<HostScanResult>> ScanNetworkAsync(
+        string cidrInput,
+        int timeoutMs,
+        int maxConcurrency,
+        CancellationToken cancellationToken,
+        IProgress<ScanProgressInfo>? progress = null)
+    {
+        // - Kiểm tra cấu hình quét trước khi bắt đầu.
+        if (timeoutMs < 1 || timeoutMs > MAX_TIMEOUT_MS)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(timeoutMs),
+                $"Timeout phải từ 1 đến {MAX_TIMEOUT_MS} ms."
+            );
+        }
+
+        if (maxConcurrency < 1 ||
+            maxConcurrency > MAX_CONCURRENT_PINGS)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(maxConcurrency),
+                $"Số tác vụ đồng thời từ 1 đến {MAX_CONCURRENT_PINGS}."
+            );
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        // - Tạo danh sách mục tiêu từ CIDR bằng hàm đã viết.
+        IReadOnlyList<IPAddress> targetAddresses = GetTargetAddress(cidrInput);
+
+        if (targetAddresses.Count == 0)
+        {
+            return Array.Empty<HostScanResult>();
+        }
+
+        // - Chuẩn bị nơi lưu kết quả và giới hạn số Ping đồng thời.
+        var scanResults = new HostScanResult[targetAddresses.Count];
+
+        using var semaphore = new SemaphoreSlim(maxConcurrency, maxConcurrency);
+
+        int completedCount = 0;
+
+        // - Xử lý một địa chỉ; mỗi tác vụ phải xin quyền từ Semaphore.
+        async Task ScanSingleAddressAsync(int index)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            await semaphore.WaitAsync(cancellationToken);
+
+            try
+            {
+                HostScanResult scanResult;
+
+                // - Ping thật và chuyển phản hồi thành Model.
+                try
+                {
+                    PingReply reply = await PingHostAsync(
+                        targetAddresses[index].ToString(),
+                        timeoutMs,
+                        cancellationToken
+                    );
+
+                    bool isAlive = reply.Status == IPStatus.Success;
+
+                    scanResult = new HostScanResult
+                    {
+                        IpAddress = targetAddresses[index].ToString(),
+                        IsAlive = isAlive,
+                        Status = reply.Status switch
+                        {
+                            IPStatus.Success => "Online",
+                            IPStatus.TimedOut => "Timed out",
+                            _ => "No reply"
+                        },
+                        RoundtripTimeMs = isAlive
+                            ? reply.RoundtripTime
+                            : null,
+                        Details = reply.Status.ToString()
+                    };
+                }
+                catch (OperationCanceledException)
+                {
+                    // Hủy quét không được ghi nhầm thành thiết bị ngoại tuyến
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    // Một lỗi riêng lẻ không làm dừng cả dải mạng.
+                    scanResult = new HostScanResult
+                    {
+                        IpAddress = targetAddresses[index].ToString(),
+                        IsAlive = false,
+                        Status = "Error",
+                        RoundtripTimeMs = null,
+                        Details = ex.Message
+                    };
+                }
+
+                // - Lưu kết quả và báo tiến trình cho giao diện.
+                scanResults[index] = scanResult;
+
+                int currentCompleted = Interlocked.Increment(ref completedCount);
+
+                progress?.Report(new ScanProgressInfo
+                {
+                    CompletedCount = currentCompleted,
+                    TotalCount = targetAddresses.Count,
+                    Result = scanResult
+                });
+            }
+            finally
+            {
+                // - Trả quyền Semaphore ngay cả khi có lỗi hoặc hủy.
+                semaphore.Release();
+            }
+        }
+
+        // - Khởi chạy các tác vụ và chờ hoàn thành toàn bộ dải.
+        Task[] scanTasks = new Task[targetAddresses.Count];
+
+        for (int index = 0; index < targetAddresses.Count; index++)
+        {
+            int targetIndex = index;
+            scanTasks[index] = ScanSingleAddressAsync(targetIndex);
+        }
+
+        await Task.WhenAll(scanTasks);
+
+        // - Trả danh sách kết quả theo thứ tự địa chỉ danh mục
+        return scanResults;
     }
 }

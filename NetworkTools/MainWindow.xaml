@@ -13,6 +13,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="220"/>
         </Grid.RowDefinitions>
 
         <!-- Cụm Tiêu đề phần mềm -->
@@ -130,6 +131,7 @@
                             Margin="0,0,0,10">
 
                     <Button x:Name="btnStartScan"
+                            Click="BtnStartScan_Click"
                             Content="Bắt đầu quét"
                             Width="120"
                             Height="30"
@@ -137,6 +139,7 @@
                             IsEnabled="True"/>
 
                     <Button x:Name="btnStopScan"
+                            Click="BtnStopScan_Click"
                             Content="Dừng quét"
                             Width="100"
                             Height="30"
@@ -160,5 +163,20 @@
                 </StackPanel>
             </Grid>
         </GroupBox>
+
+        <DataGrid Grid.Row="4"
+                  x:Name="dgScanResults"
+                  Height="220"
+                  Margin="0,10,0,0"
+                  AutoGenerateColumns="False"
+                  IsReadOnly="True"
+                  CanUserAddRows="False"
+                  CanUserSortColumns="True">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="IPv4 Address"
+                                    Binding="{Binding IpAddress}"
+                                    Width="145"/>
+            </DataGrid.Columns>
+        </DataGrid>
     </Grid>
 </Window>
