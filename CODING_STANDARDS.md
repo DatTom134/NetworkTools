@@ -1,7 +1,7 @@
 # QUY TẮC ĐẶT TÊN VÀ GHI CHÚ CODE (CODING STANDARDS)
 
 **Dự án:** NetworkTools (.NET WPF / C#)  
-**Cập nhật:** 2026-10-24 (bổ sung tiêu chuẩn thiết kế WPF/XAML)
+**Cập nhật:** 2026-10-26 (bổ sung LAN Device Discovery Pro, Device Inventory và quy tắc ưu tiên bố cục)
 
 Tài liệu này quy định cách viết code và các nguyên tắc cần giữ khi tiếp tục phát triển NetworkTools. Khi sửa code hiện có, ưu tiên giữ nguyên kiến trúc và hành vi đã hoạt động; chỉ thay đổi phần liên quan trực tiếp đến yêu cầu.
 
@@ -13,7 +13,7 @@ Tài liệu này quy định cách viết code và các nguyên tắc cần gi�
 
 - **Thư mục:** dùng `PascalCase`, tên số nhiều thể hiện vai trò, ví dụ `Views`, `Models`, `Services`, `Helpers`.
 - **File C# (`.cs`):** dùng `PascalCase`; tên file khớp với class/interface chính, ví dụ `NetworkCalculator.cs`, `NetworkScanner.cs`.
-- **File XAML (`.xaml`):** dùng `PascalCase`, ví dụ `MainWindow.xaml`.
+- **File XAML (`.xaml`):** dùng `PascalCase`, ví dụ `Views/MainWindow.xaml`.
 
 ### 2. Class, interface, enum
 
@@ -53,7 +53,7 @@ Mọi control cần có `x:Name` với tiền tố loại control và tên mục
 ## II. QUY TẮC KIẾN TRÚC VÀ PHÂN TÁCH TRÁCH NHIỆM
 
 1. **XAML chỉ mô tả giao diện.** Không đặt thuật toán quét mạng hoặc tính toán subnet trong XAML.
-2. **Code-behind (`MainWindow.xaml.cs`) điều phối giao diện.** Đọc input, gọi service, nhận tiến độ/kết quả và cập nhật control.
+2. **Code-behind (`Views/MainWindow.xaml.cs`) điều phối giao diện.** Đọc input, gọi service, nhận tiến độ/kết quả và cập nhật control.
 3. **Services chứa logic nghiệp vụ/kỹ thuật.** `NetworkCalculator` xử lý tính toán subnet; `NetworkScanner` chịu trách nhiệm quét ICMP và phân tích CIDR theo implementation hiện có.
 4. **Models biểu diễn dữ liệu.** Kết quả scan và dữ liệu tiến độ nên dùng model rõ ràng, không dùng chuỗi UI làm cấu trúc dữ liệu nội bộ.
 5. Không tạo service/model trùng lặp nếu dự án đã có thành phần đáp ứng yêu cầu. Trước khi sửa, đọc file hiện tại và tái sử dụng cấu trúc có sẵn.
@@ -236,3 +236,79 @@ Các số liệu trên là baseline, không phải kích thước cứng cho m�
 - [ ] Test tìm kiếm menu, điều hướng bàn phím, `Esc`, `Ctrl+S`, Lưu/Hủy.
 - [ ] Test các giá trị timeout/concurrency biên và file settings bị thiếu/hỏng/không có quyền.
 - [ ] Test overlay blur/tint khi mở và đóng Settings; xác nhận giao diện trở lại bình thường sau mọi đường đi.
+
+
+## TCP Port Tester standards
+- Network connection attempts must be asynchronous and cancellable; never block the WPF UI thread.
+- Limit concurrency and number of requested ports; validate each port to `1..65535`.
+- Distinguish explicit connection refusal (`Closed`) from timeout (`Timeout`); never infer that a timeout proves a port is closed.
+- Dispose `TcpClient`, cancellation sources and semaphores; preserve completed results if a run is cancelled.
+- CSV output uses UTF-8 BOM and a shared escaping function.
+
+
+##  Liquid Glass Context Menu
+
+- Dùng `Popup` WPF riêng thay vì `ContextMenu` mặc định khi cần bố cục và bề mặt kính tùy chỉnh.
+- Đặt popup theo vị trí con trỏ; menu phải có nền bán trong suốt, gradient/viền sáng tinh tế, góc bo và bóng mềm; giữ tương phản chữ đủ rõ.
+- Khi popup mở, chỉ blur/tint nội dung cửa sổ chủ; popup vẫn sắc nét. Luôn lưu và khôi phục `Effect`, `Opacity` và trạng thái overlay để không làm thay đổi giao diện sau khi đóng.
+- Menu phải đóng bằng Esc/nhấn ngoài; lệnh không hợp lệ ở trạng thái hiện tại phải bị disable và handler cần kiểm tra trạng thái lần nữa.
+- Không chặn menu chỉnh sửa mặc định của `TextBox`/`PasswordBox`; xử lý chuột phải ở vùng làm việc/DataGrid nhưng giữ Cut/Copy/Paste trong ô nhập.
+- Menu gọi lại handler/service hiện có, không nhân đôi thuật toán ở code-behind. Mọi nút menu phải có tác dụng thật.
+- Lưu ý: đây là hiệu ứng kính mờ trong nội dung WPF của ứng dụng, không phải Acrylic/Mica hoặc blur toàn desktop do hệ điều hành cung cấp.
+
+## VII. LAN Device Discovery Pro (2026-10-26)
+
+- Giữ `NetworkScanner` là service ICMP; logic nhận diện bổ sung nằm trong `DeviceDiscoveryService` và dữ liệu nằm trong `DeviceDiscoveryResult`/`DeviceDiscoveryProgressInfo`.
+- `HostScanResult.IsAlive`/`Status`/`RoundtripTimeMs` luôn phản ánh Ping; không đổi host thành ICMP Online chỉ vì TCP port mở.
+- TCP port mở phải được xác nhận bằng `TcpClient.ConnectAsync` thành công, tái sử dụng `TcpPortTesterService`; không suy đoán từ Ping hoặc ARP.
+- Đọc MAC qua Windows IP Helper API, không thực thi lệnh ARP theo ngôn ngữ hệ thống và không tự động kết luận MAC cho subnet được định tuyến.
+- OUI vendor lookup dùng registry IEEE cục bộ; không gửi MAC tới dịch vụ lookup bên ngoài. Tệp cache nằm trong `%LOCALAPPDATA%\NetworkTools\oui.csv`.
+- Giới hạn 64 port/lượt, giới hạn connection concurrency và dùng `CancellationToken` cho thao tác TCP. Dò các host không phản hồi Ping phải là lựa chọn tường minh.
+- Mọi cập nhật ObservableCollection/DataGrid phải chạy trên UI Dispatcher. Kết quả đã thu thập cần được lưu độc lập với callback UI để bảo toàn dữ liệu khi Stop.
+
+
+## Device Inventory và lưu trữ danh mục thiết bị
+
+### Kiến trúc và dữ liệu
+
+- Model dữ liệu: `Models/InventoryDevice.cs` (`InventoryDevice`).
+- Service: `Services/DeviceInventoryService.cs`; chịu trách nhiệm tải/lưu JSON và hợp nhất `HostScanResult` vào inventory.
+- UI: `Views/DeviceInventoryWindow.xaml` / `.xaml.cs`; `MainWindow` chỉ mở cửa sổ và chuyển kết quả scan đã có. Không đặt logic đọc/ghi JSON, hợp nhất dữ liệu hoặc quy tắc phân loại vào XAML.
+- File lưu cục bộ: `%LOCALAPPDATA%\NetworkTools\device-inventory.json`. Đây là inventory trên máy người dùng, không phải database dùng chung toàn doanh nghiệp.
+- `Save()` hiện ghi dữ liệu JSON vào file tạm rồi thay file chính; giữ cách ghi an toàn này nếu sửa luồng lưu.
+- `Load()` hiện trả collection rỗng nếu file không tồn tại hoặc đọc/deserialize bị lỗi. Khi cải tiến, cần thêm logging/thông báo lỗi rõ ràng để không làm người dùng hiểu nhầm rằng inventory thực sự rỗng; không báo lưu thành công nếu ghi file thất bại.
+
+### Quy tắc hợp nhất và giữ dữ liệu người dùng
+
+- Implementation hiện hợp nhất bản ghi theo `IpAddress`. Khi IP đã tồn tại, cập nhật các trường quan sát từ scan như hostname, MAC, manufacturer/OUI, open ports, status, Ping RTT và `LastSeen`.
+- Phải giữ trường người dùng quản lý: `DeviceType`, `Notes`, `FirstSeen`. Không thay thế các giá trị đã có bằng placeholder như `—` hoặc `Not scanned`.
+- Phân loại hiện là thao tác chọn thủ công; không tự suy đoán loại thiết bị chỉ bằng hostname, OUI hoặc port.
+- Giới hạn đã biết: dùng IP làm khóa có thể gộp nhầm thiết bị khi DHCP cấp lại địa chỉ, thiết bị được thay thế hoặc có IP conflict. Không coi một IP record là một thiết bị vật lý đã xác minh. Nâng cấp tương lai có thể dùng MAC đã xác minh và lịch sử đổi IP, nhưng cần xử lý NIC thay đổi, thiết bị định tuyến và MAC không quan sát được.
+- Không tự động đồng bộ với SNMP, Active Directory, LLDP hoặc CMDB nếu chưa được yêu cầu và chưa có nguồn dữ liệu/cấu hình xác thực phù hợp.
+
+### Navigation và UI inventory
+
+- Giữ hai mục điều hướng rõ ràng: `Danh sách scan` và `Thông tin thiết bị`. Ở phiên bản hiện tại chúng là hai cách trình bày dựa trên cùng collection inventory đã hợp nhất, không phải hai store độc lập hoặc lịch sử phiên scan riêng.
+- `Danh sách scan` dùng bảng tập trung vào IP, hostname, MAC, trạng thái và thời điểm thấy gần nhất. `Thông tin thiết bị` dùng danh sách thẻ dọc cho hồ sơ thiết bị và phân loại.
+- Thứ bậc hiển thị thẻ: IP lớn/nổi bật nhất; hostname tiếp theo; manufacturer; status/MAC; device type và TCP ports; LastSeen/metadata phụ nhỏ hơn. Giữ chữ dễ đọc và cho phép cuộn, không thu nhỏ typography để tăng mật độ.
+- Danh mục loại: `Máy tính`, `Máy tính công nghiệp`, `Máy in`, `Switch`, `Router Wi-Fi`, `Access Point`, `Firewall`, `Switch core`, `Laptop`, `Điện thoại`, `Camera`, `Server`, `Khác`, `Chưa phân loại`.
+- Các bộ đếm hiện có phải lấy từ `_inventory`: tổng record, record `Status == "Online"`, record có MAC và record `DeviceType == "Chưa phân loại"`. Chỉ số `Online gần nhất` lấy từ trạng thái scan đã lưu gần nhất, không phải watcher realtime.
+- Phân loại/ghi chú cần được lưu rõ ràng sau thao tác người dùng; scan tiếp theo không được tự xóa lựa chọn thủ công.
+
+### CSV và kiểm thử
+
+- CSV inventory gồm IP, hostname, MAC, manufacturer, device type, status, Ping RTT, open TCP ports, FirstSeen, LastSeen và Notes.
+- Escape các trường có dấu phẩy, dấu nháy hoặc xuống dòng; dùng UTF-8 BOM để giữ tiếng Việt khi mở bằng Excel.
+- Kiểm thử lưu/mở lại JSON, bản ghi mới, hợp nhất scan trùng IP, giữ `DeviceType`/`Notes`/`FirstSeen`, cập nhật `LastSeen`, tìm kiếm, đổi loại, CSV, file JSON lỗi/không có quyền và dữ liệu dài.
+- Khi ghi tài liệu, phân biệt phần đã được tích hợp vào source với phần đã được build, chạy và kiểm thử thực tế trên Windows.
+
+## IX. QUY TẮC ƯU TIÊN BỐ CỤC THEO YÊU CẦU NGƯỜI DÙNG
+
+Tài liệu bắt buộc: [`AI_UI_LAYOUT_RULES.md`](AI_UI_LAYOUT_RULES.md).
+
+- Nếu người dùng chỉ định khu vực nào là **chính**, phải dành phần lớn không gian hiển thị hữu ích cho khu vực đó; khu vực **phụ** chỉ chiếm không gian cần thiết. Không chia diện tích đều chỉ để cân đối thị giác.
+- Với tác vụ có vùng nhập liệu và bảng kết quả, nếu người dùng ưu tiên kết quả thì phần nhập liệu phải gọn (`Auto`), bảng kết quả nhận chiều cao/chiều rộng còn lại (`*`).
+- Nếu người dùng yêu cầu **tối giản**, áp dụng thiết kế minimal: bỏ trang trí không cần thiết, giữ chức năng, readability, contrast và kích thước tương tác. Không tự thêm hiệu ứng hoặc thành phần trang trí.
+- Nếu người dùng yêu cầu **làm đẹp/cao cấp/polished/Liquid Glass**, nâng mức hoàn thiện về phân cấp typography, spacing, màu semantic, trạng thái tương tác và hiệu ứng tinh tế; không thêm trang trí gây rối hoặc làm chậm.
+- Mức ưu tiên cụ thể của người dùng vượt trên bố cục mặc định hoặc sự cân đối hình thức. Luôn kiểm tra resize, clipping, control/event name và khả năng đọc trước khi bàn giao.
+- Với NetworkTools, `LAN Device Discovery Pro` và bảng kết quả là vùng chính; `Subnet calculator` và `Kết quả subnet` là vùng phụ. Trong cửa sổ inventory, danh sách/thẻ thiết bị là nội dung chính; sidebar là điều hướng phụ.

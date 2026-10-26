@@ -579,3 +579,15 @@ Nếu cần bắt đầu ngay, dùng bộ giá trị sau làm baseline:
 Không có một con số margin, padding hay font size nào phù hợp tuyệt đối với mọi ứng dụng. Một Design System tốt là hệ thống có quy tắc rõ ràng, sử dụng nhất quán và đã được kiểm thử trong bối cảnh thực tế.
 
 Hãy bắt đầu bằng bộ token mặc định, áp dụng trên một màn hình đại diện, kiểm tra ở các kích thước cửa sổ và Display Scaling khác nhau, rồi mới mở rộng ra toàn ứng dụng.
+
+
+## 13. Phân bổ không gian theo mức độ ưu tiên và mức trang trí do người dùng yêu cầu
+
+Đọc thêm [`AI_UI_LAYOUT_RULES.md`](AI_UI_LAYOUT_RULES.md) trước khi thiết kế mới hoặc đổi bố cục. Quy tắc cốt lõi:
+
+- Khi người dùng gọi một vùng là **chính**, vùng đó nhận phần lớn không gian hữu ích và khả năng co giãn; vùng **phụ** chỉ giữ kích thước cần thiết. Không chia đều các cột/hàng theo thói quen nếu mức độ quan trọng khác nhau.
+- Form điều khiển tác vụ chính phải gọn hơn phần kết quả khi người dùng nói kết quả cần nhiều không gian hơn. Dùng hàng form `Auto` phía trên và vùng kết quả `*` ở dưới; với sidebar phụ, giới hạn chiều rộng và không kéo giãn theo màn hình rộng.
+- Yêu cầu **tối giản** nghĩa là loại bỏ trang trí không cần thiết và giảm độ phức tạp thị giác, không giảm accessibility hoặc khả năng đọc.
+- Yêu cầu **làm đẹp/cao cấp** nghĩa là nâng độ hoàn thiện có kiểm soát: căn chỉnh, spacing, typography, trạng thái tương tác, icon và layering tinh tế. Không mặc định thêm Liquid Glass nếu không được yêu cầu.
+- Ưu tiên theo thứ tự: yêu cầu cụ thể của người dùng → tầm quan trọng của tác vụ/dữ liệu → khả năng sử dụng và accessibility → design system chung → trang trí.
+- Khi resize, vùng chính phải nhận thêm không gian trước; không để card phụ lớn lên tương đương hoặc làm giảm vùng hiển thị chính.
