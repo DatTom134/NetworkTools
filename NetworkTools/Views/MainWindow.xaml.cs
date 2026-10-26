@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -30,8 +30,11 @@ public partial class MainWindow : Window
     private readonly NetworkCalculator _networkCalculator = new();
     private readonly NetworkScanner _networkScanner = new();
     private readonly ObservableCollection<HostScanResult> _scanResults = new();
+    private readonly OuiVendorLookupService _ouiVendorLookupService;
+    private readonly DeviceDiscoveryService _deviceDiscoveryService;
     private AppSettings _appSettings = new();
     private TcpPortTesterWindow? _tcpPortTesterWindow;
+    private bool _isOuiUpdateInProgress;
 
     // Snapshot để khôi phục hiệu ứng nền sau khi popup Liquid Glass đóng.
     private Effect? _contextMenuPreviousEffect;
@@ -51,6 +54,8 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
+        _ouiVendorLookupService = new OuiVendorLookupService();
+        _deviceDiscoveryService = new DeviceDiscoveryService(_ouiVendorLookupService);
         _appSettings = AppSettingsService.Load();
 
         dgScanResults.ItemsSource = _scanResults;
@@ -61,6 +66,8 @@ public partial class MainWindow : Window
         btnStartScan.IsEnabled = true;
         btnStopScan.IsEnabled = false;
         btnExportCsv.IsEnabled = false;
+        DiscoveryOptions_Changed(this, new RoutedEventArgs());
+        SetActiveNavigation(inventorySelected: false);
     }
 
     /// <summary>
@@ -320,13 +327,13 @@ public partial class MainWindow : Window
             Owner = this
         };
 
-        var previousEffect = MainContentRoot.Effect;
-        double previousOpacity = MainContentRoot.Opacity;
+        var previousEffect = MainPageHost.Effect;
+        double previousOpacity = MainPageHost.Opacity;
         Visibility previousBackdropVisibility = SettingsBackdrop.Visibility;
 
         // BlurEffect là hiệu ứng làm mờ nội dung WPF thực tế; lớp nền alpha chỉ tạo tint nhẹ.
-        MainContentRoot.Effect = new BlurEffect { Radius = 4 };
-        MainContentRoot.Opacity = 0.90;
+        MainPageHost.Effect = new BlurEffect { Radius = 4 };
+        MainPageHost.Opacity = 0.90;
         SettingsBackdrop.Visibility = Visibility.Visible;
 
         try
@@ -339,8 +346,8 @@ public partial class MainWindow : Window
         }
         finally
         {
-            MainContentRoot.Effect = previousEffect;
-            MainContentRoot.Opacity = previousOpacity;
+            MainPageHost.Effect = previousEffect;
+            MainPageHost.Opacity = previousOpacity;
             SettingsBackdrop.Visibility = previousBackdropVisibility;
         }
     }
@@ -348,6 +355,28 @@ public partial class MainWindow : Window
     /// <summary>
     /// Mở TCP Port Tester dưới dạng cửa sổ độc lập không chặn thao tác với cửa sổ chính.
     /// </summary>
+    private void BtnNavigateScan_Click(object sender, RoutedEventArgs e)
+    {
+        MainContentRoot.Visibility = Visibility.Visible;
+        DeviceInventoryPage.Visibility = Visibility.Collapsed;
+        SetActiveNavigation(inventorySelected: false);
+    }
+
+    private void BtnNavigateInventory_Click(object sender, RoutedEventArgs e)
+    {
+        // Hợp nhất dữ liệu quét mới nhất trước khi hiển thị danh mục đã lưu.
+        DeviceInventoryPage.RefreshFromScan(_scanResults.ToList());
+        MainContentRoot.Visibility = Visibility.Collapsed;
+        DeviceInventoryPage.Visibility = Visibility.Visible;
+        SetActiveNavigation(inventorySelected: true);
+    }
+
+    private void SetActiveNavigation(bool inventorySelected)
+    {
+        btnNavigateScan.Tag = inventorySelected ? "Inactive" : "Active";
+        btnNavigateInventory.Tag = inventorySelected ? "Active" : "Inactive";
+    }
+
     private void BtnTcpPortTester_Click(object sender, RoutedEventArgs e)
     {
         if (_tcpPortTesterWindow is { IsVisible: true })
@@ -433,7 +462,8 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Chạy quét ICMP bất đồng bộ, theo dõi tiến độ và giữ lại kết quả một phần khi bị hủy.
+    /// Quét ICMP, sau đó tùy chọn bổ sung hostname, MAC/OUI và cổng TCP mở.
+    /// Dữ liệu một phần được giữ lại nếu người dùng dừng quá trình giữa chừng.
     /// </summary>
     private async void BtnStartScan_Click(object sender, RoutedEventArgs e)
     {
@@ -470,7 +500,53 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (Volatile.Read(ref _scanCancellationTokenSource) is not null)
+        bool enableDiscovery = chkEnableDiscovery.IsChecked == true;
+        bool probeNonResponsiveHosts = chkProbeNonPingHosts.IsChecked == true;
+        IReadOnlyList<int> discoveryPorts = Array.Empty<int>();
+        if (enableDiscovery)
+        {
+            try
+            {
+                discoveryPorts = ParseDiscoveryPorts(txtDiscoveryPorts.Text);
+            }
+            catch (ArgumentException ex)
+            {
+                MessageBox.Show(
+                    ex.Message,
+                    "Danh sách TCP port không hợp lệ",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+                return;
+            }
+        }
+
+        if (enableDiscovery && probeNonResponsiveHosts)
+        {
+            try
+            {
+                int targetCount = _networkScanner.GetTargetAddress(cidrInput).Count;
+                if (targetCount > 1024)
+                {
+                    MessageBoxResult confirm = MessageBox.Show(
+                        $"Bạn đang bật dò TCP trên cả IP không phản hồi Ping với {targetCount:N0} địa chỉ × {discoveryPorts.Count:N0} port. " +
+                        "Lượt quét có thể mất nhiều thời gian và tạo nhiều kết nối thử.\n\nBạn có muốn tiếp tục?",
+                        "Xác nhận LAN Device Discovery Pro",
+                        MessageBoxButton.YesNo,
+                        MessageBoxImage.Warning);
+                    if (confirm != MessageBoxResult.Yes)
+                    {
+                        return;
+                    }
+                }
+            }
+            catch (ArgumentException ex)
+            {
+                MessageBox.Show(ex.Message, "Dải mạng không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+        }
+
+        if (Volatile.Read(ref _scanCancellationTokenSource) is not null || _isOuiUpdateInProgress)
         {
             return;
         }
@@ -478,7 +554,9 @@ public partial class MainWindow : Window
         _scanResults.Clear();
         btnExportCsv.IsEnabled = false;
         prgScanProgress.Value = 0;
-        lblScanStatus.Text = "Đang khởi tạo quá trình quét...";
+        lblScanStatus.Text = enableDiscovery
+            ? "Đang khởi tạo quét ICMP và nhận diện thiết bị..."
+            : "Đang khởi tạo quá trình quét...";
 
         _lastScanCidr = cidrInput;
         _lastTimeoutMs = timeoutMs;
@@ -490,18 +568,25 @@ public partial class MainWindow : Window
         txtScanCidr.IsEnabled = false;
         txtTimeoutMs.IsEnabled = false;
         txtConcurrency.IsEnabled = false;
+        chkEnableDiscovery.IsEnabled = false;
+        chkProbeNonPingHosts.IsEnabled = false;
+        txtDiscoveryPorts.IsEnabled = false;
+        btnUpdateOuiDatabase.IsEnabled = false;
 
         var cancellationTokenSource = new CancellationTokenSource();
         Volatile.Write(ref _scanCancellationTokenSource, cancellationTokenSource);
 
-        // Progress<T> thường đưa callback sang SynchronizationContext; ở đây dùng progress
-        // đồng bộ để chốt kết quả trên luồng quét trước khi tác vụ có thể bị hủy.
+        // Kết quả được lưu trước khi cập nhật UI để khi dừng không phụ thuộc Dispatcher.
         var receivedResults = new ConcurrentDictionary<string, HostScanResult>(StringComparer.OrdinalIgnoreCase);
         int completedCount = 0;
         int totalAddressCount = 0;
         int aliveCount = 0;
         int noReplyCount = 0;
         int errorCount = 0;
+        bool hasPingScanCompleted = false;
+        bool isDeviceDiscoveryPhase = false;
+        int discoveryCompletedCount = 0;
+        int discoveryTotalCount = 0;
 
         var progress = new InlineProgress<ScanProgressInfo>(update =>
         {
@@ -511,15 +596,12 @@ public partial class MainWindow : Window
                 return;
             }
 
-            // Mỗi địa chỉ chỉ được ghi nhận một lần. Dictionary vẫn giữ kết quả kể cả khi
-            // callback cập nhật DataGrid đang chờ UI dispatcher xử lý.
             if (!receivedResults.TryAdd(update.Result.IpAddress, update.Result))
             {
                 return;
             }
 
             Interlocked.Exchange(ref totalAddressCount, update.TotalCount);
-
             if (update.Result.IsAlive)
             {
                 Interlocked.Increment(ref aliveCount);
@@ -535,7 +617,6 @@ public partial class MainWindow : Window
 
             Interlocked.Increment(ref completedCount);
 
-            // Không chạm trực tiếp vào ObservableCollection từ worker thread.
             Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (!ReferenceEquals(
@@ -544,13 +625,24 @@ public partial class MainWindow : Window
                     return;
                 }
 
-                _scanResults.Add(update.Result);
-                UpdateRunningProgress(
-                    Volatile.Read(ref completedCount),
-                    Volatile.Read(ref totalAddressCount),
-                    Volatile.Read(ref aliveCount),
-                    Volatile.Read(ref noReplyCount),
-                    Volatile.Read(ref errorCount));
+                if (receivedResults.TryGetValue(update.Result.IpAddress, out HostScanResult? latestResult))
+                {
+                    UpdateDisplayedResult(latestResult);
+                }
+                else
+                {
+                    UpdateDisplayedResult(update.Result);
+                }
+
+                if (!hasPingScanCompleted)
+                {
+                    UpdateRunningProgress(
+                        Volatile.Read(ref completedCount),
+                        Volatile.Read(ref totalAddressCount),
+                        Volatile.Read(ref aliveCount),
+                        Volatile.Read(ref noReplyCount),
+                        Volatile.Read(ref errorCount));
+                }
             }));
         });
 
@@ -563,37 +655,140 @@ public partial class MainWindow : Window
                 cancellationTokenSource.Token,
                 progress);
 
-            // Dùng kết quả cuối cùng của service làm nguồn chuẩn; việc này cũng đảm bảo
-            // bảng không thiếu dòng nếu có callback UI còn nằm trong hàng đợi.
+            // Kết quả cuối của scanner là nguồn chuẩn, bao gồm cả trường hợp callback UI còn chờ.
+            hasPingScanCompleted = true;
             IReadOnlyList<HostScanResult> orderedResults = SortResults(finalResults);
+            foreach (HostScanResult result in orderedResults)
+            {
+                receivedResults[result.IpAddress] = result;
+            }
+
             ReplaceDisplayedResults(orderedResults);
 
-            var counts = CountResults(orderedResults);
-            prgScanProgress.Value = 100;
-            lblScanStatus.Text =
-                $"Hoàn tất: {orderedResults.Count:N0}/{orderedResults.Count:N0} địa chỉ" +
-                $" • Online: {counts.Alive:N0}" +
-                $" • Không phản hồi: {counts.NoReply:N0}" +
-                $" • Lỗi: {counts.Errors:N0}";
+            if (enableDiscovery)
+            {
+                isDeviceDiscoveryPhase = true;
+                Interlocked.Exchange(ref discoveryCompletedCount, 0);
+                Interlocked.Exchange(ref discoveryTotalCount, orderedResults.Count);
+                prgScanProgress.Value = 0;
+                lblScanStatus.Text = "Ping hoàn tất • Đang nhận diện hostname, MAC/OUI và TCP port...";
+
+                var discoveryProgress = new InlineProgress<DeviceDiscoveryProgressInfo>(update =>
+                {
+                    if (!ReferenceEquals(
+                            Volatile.Read(ref _scanCancellationTokenSource), cancellationTokenSource))
+                    {
+                        return;
+                    }
+
+                    if (!receivedResults.TryGetValue(update.Result.IpAddress, out HostScanResult? original))
+                    {
+                        return;
+                    }
+
+                    HostScanResult enrichedResult = ApplyDiscoveryResult(original, update.Result);
+                    receivedResults[enrichedResult.IpAddress] = enrichedResult;
+                    Interlocked.Exchange(ref discoveryCompletedCount, update.CompletedCount);
+                    Interlocked.Exchange(ref discoveryTotalCount, update.TotalCount);
+
+                    // Giao diện chỉ được cập nhật trên Dispatcher, trong khi kết quả thread-safe
+                    // đã được ghi lại để bảo toàn dữ liệu nếu người dùng nhấn Dừng.
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (!ReferenceEquals(
+                                Volatile.Read(ref _scanCancellationTokenSource), cancellationTokenSource) ||
+                            !isDeviceDiscoveryPhase)
+                        {
+                            return;
+                        }
+
+                        UpdateDisplayedResult(enrichedResult);
+                        prgScanProgress.Value = update.TotalCount > 0
+                            ? Math.Clamp(update.CompletedCount * 100.0 / update.TotalCount, 0, 100)
+                            : 0;
+                        lblScanStatus.Text =
+                            $"Nhận diện thiết bị: {update.CompletedCount:N0}/{update.TotalCount:N0}" +
+                            " • Kiểm tra TCP thật và tra cứu DNS/MAC cục bộ";
+                    }));
+                });
+
+                IReadOnlyList<DeviceDiscoveryResult> deviceResults = await _deviceDiscoveryService.DiscoverHostsAsync(
+                    orderedResults,
+                    discoveryPorts,
+                    DeviceDiscoveryService.DEFAULT_PORT_TIMEOUT_MS,
+                    Math.Clamp(maxConcurrency, 1, DeviceDiscoveryService.MAX_DISCOVERY_CONCURRENCY),
+                    probeNonResponsiveHosts,
+                    cancellationTokenSource.Token,
+                    discoveryProgress);
+
+                foreach (DeviceDiscoveryResult deviceResult in deviceResults)
+                {
+                    if (receivedResults.TryGetValue(deviceResult.IpAddress, out HostScanResult? original))
+                    {
+                        receivedResults[deviceResult.IpAddress] = ApplyDiscoveryResult(original, deviceResult);
+                    }
+                }
+
+                orderedResults = SortResults(receivedResults.Values);
+                ReplaceDisplayedResults(orderedResults);
+                isDeviceDiscoveryPhase = false;
+
+                var completedCounts = CountResults(orderedResults);
+                int hostnameCount = orderedResults.Count(result =>
+                    !string.IsNullOrWhiteSpace(result.Hostname) &&
+                    result.Hostname is not "—" and not "Not scanned");
+                int macCount = orderedResults.Count(result =>
+                    !string.IsNullOrWhiteSpace(result.MacAddress) &&
+                    result.MacAddress is not "—" and not "Not scanned");
+                int openPortCount = orderedResults.Sum(result => result.OpenPortCount);
+
+                prgScanProgress.Value = 100;
+                lblScanStatus.Text =
+                    $"Hoàn tất: {orderedResults.Count:N0} IP • ICMP online: {completedCounts.Alive:N0}" +
+                    $" • Hostname: {hostnameCount:N0} • MAC: {macCount:N0} • TCP port mở: {openPortCount:N0}";
+            }
+            else
+            {
+                var counts = CountResults(orderedResults);
+                prgScanProgress.Value = 100;
+                lblScanStatus.Text =
+                    $"Hoàn tất: {orderedResults.Count:N0}/{orderedResults.Count:N0} địa chỉ" +
+                    $" • Online: {counts.Alive:N0}" +
+                    $" • Không phản hồi: {counts.NoReply:N0}" +
+                    $" • Lỗi: {counts.Errors:N0}";
+            }
         }
         catch (OperationCanceledException)
         {
-            // Snapshot lấy từ dictionary được cập nhật đồng bộ, không phụ thuộc callback UI.
             IReadOnlyList<HostScanResult> partialResults = SortResults(receivedResults.Values);
             ReplaceDisplayedResults(partialResults);
 
-            int totalCount = Volatile.Read(ref totalAddressCount);
-            var counts = CountResults(partialResults);
-            prgScanProgress.Value = totalCount > 0
-                ? partialResults.Count * 100.0 / totalCount
-                : 0;
+            if (isDeviceDiscoveryPhase)
+            {
+                int discoveryCompleted = Volatile.Read(ref discoveryCompletedCount);
+                int discoveryTotal = Volatile.Read(ref discoveryTotalCount);
+                prgScanProgress.Value = discoveryTotal > 0
+                    ? Math.Clamp(discoveryCompleted * 100.0 / discoveryTotal, 0, 100)
+                    : 0;
+                lblScanStatus.Text =
+                    $"Đã dừng nhận diện: {discoveryCompleted:N0}/{discoveryTotal:N0} IP" +
+                    $" • Giữ lại {partialResults.Count:N0} kết quả, gồm cả dữ liệu đã nhận diện";
+            }
+            else
+            {
+                int totalCount = Volatile.Read(ref totalAddressCount);
+                var counts = CountResults(partialResults);
+                prgScanProgress.Value = totalCount > 0
+                    ? partialResults.Count * 100.0 / totalCount
+                    : 0;
 
-            lblScanStatus.Text = totalCount > 0
-                ? $"Đã dừng: {partialResults.Count:N0}/{totalCount:N0} địa chỉ" +
-                  $" • Online: {counts.Alive:N0}" +
-                  $" • Không phản hồi: {counts.NoReply:N0}" +
-                  $" • Lỗi: {counts.Errors:N0}"
-                : $"Đã dừng quét • Đã nhận {partialResults.Count:N0} kết quả";
+                lblScanStatus.Text = totalCount > 0
+                    ? $"Đã dừng: {partialResults.Count:N0}/{totalCount:N0} địa chỉ" +
+                      $" • Online: {counts.Alive:N0}" +
+                      $" • Không phản hồi: {counts.NoReply:N0}" +
+                      $" • Lỗi: {counts.Errors:N0}"
+                    : $"Đã dừng quét • Đã nhận {partialResults.Count:N0} kết quả";
+            }
         }
         catch (ArgumentException ex)
         {
@@ -638,6 +833,16 @@ public partial class MainWindow : Window
             txtScanCidr.IsEnabled = true;
             txtTimeoutMs.IsEnabled = true;
             txtConcurrency.IsEnabled = true;
+            chkEnableDiscovery.IsEnabled = true;
+            chkProbeNonPingHosts.IsEnabled = true;
+            txtDiscoveryPorts.IsEnabled = true;
+            DiscoveryOptions_Changed(this, new RoutedEventArgs());
+
+            // Nếu người dùng đang ở trang thiết bị trong lúc scan chạy, đồng bộ cả kết quả cuối hoặc một phần.
+            if (DeviceInventoryPage.Visibility == Visibility.Visible)
+            {
+                DeviceInventoryPage.RefreshFromScan(_scanResults.ToList());
+            }
         }
     }
 
@@ -657,6 +862,207 @@ public partial class MainWindow : Window
         btnStopScan.IsEnabled = false;
         lblScanStatus.Text = "Đang yêu cầu dừng quét...";
         cancellationTokenSource.Cancel();
+    }
+
+    /// <summary>
+    /// Bật/tắt các tùy chọn nhận diện thiết bị theo trạng thái của checkbox.
+    /// </summary>
+    private void DiscoveryOptions_Changed(object sender, RoutedEventArgs e)
+    {
+        bool discoveryEnabled = chkEnableDiscovery.IsChecked == true;
+        bool scanIsRunning = Volatile.Read(ref _scanCancellationTokenSource) is not null;
+
+        chkProbeNonPingHosts.IsEnabled = discoveryEnabled && !scanIsRunning;
+        txtDiscoveryPorts.IsEnabled = discoveryEnabled && !scanIsRunning;
+        chkEnableDiscovery.IsEnabled = !scanIsRunning && !_isOuiUpdateInProgress;
+        btnUpdateOuiDatabase.IsEnabled = !scanIsRunning && !_isOuiUpdateInProgress;
+    }
+
+    /// <summary>
+    /// Tải registry OUI chính thức của IEEE, lưu cục bộ và cập nhật hãng trên các dòng hiện có.
+    /// </summary>
+    private async void BtnUpdateOuiDatabase_Click(object sender, RoutedEventArgs e)
+    {
+        if (Volatile.Read(ref _scanCancellationTokenSource) is not null || _isOuiUpdateInProgress)
+        {
+            return;
+        }
+
+        _isOuiUpdateInProgress = true;
+        btnUpdateOuiDatabase.IsEnabled = false;
+        btnStartScan.IsEnabled = false;
+        btnSettings.IsEnabled = false;
+        string originalButtonText = btnUpdateOuiDatabase.Content?.ToString() ?? "Cập nhật OUI";
+        btnUpdateOuiDatabase.Content = "Đang tải...";
+
+        try
+        {
+            int loadedCount = await _ouiVendorLookupService.RefreshDatabaseAsync();
+
+            // Chỉ cập nhật cột hãng; không cần quét lại IP hoặc TCP port.
+            for (int index = 0; index < _scanResults.Count; index++)
+            {
+                HostScanResult current = _scanResults[index];
+                if (current.MacAddress is "—" or "Not scanned" || string.IsNullOrWhiteSpace(current.MacAddress))
+                {
+                    continue;
+                }
+
+                string vendor = _ouiVendorLookupService.LookupVendor(current.MacAddress);
+                _scanResults[index] = CopyWithManufacturer(
+                    current,
+                    string.IsNullOrWhiteSpace(vendor) ? "Unknown" : vendor);
+            }
+
+            MessageBox.Show(
+                $"Đã cập nhật {loadedCount:N0} mục OUI từ registry IEEE.\n\nĐường dẫn cache:\n{_ouiVendorLookupService.DatabasePath}",
+                "Cập nhật OUI thành công",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                "Không thể cập nhật registry OUI từ IEEE. Hãy kiểm tra kết nối Internet rồi thử lại.\n\n" +
+                $"Chi tiết: {ex.Message}",
+                "Cập nhật OUI thất bại",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+        finally
+        {
+            _isOuiUpdateInProgress = false;
+            btnUpdateOuiDatabase.Content = originalButtonText;
+            btnStartScan.IsEnabled = true;
+            btnSettings.IsEnabled = true;
+            DiscoveryOptions_Changed(this, new RoutedEventArgs());
+        }
+    }
+
+    /// <summary>
+    /// Phân tích danh sách hoặc dải TCP port; loại bỏ trùng lặp và giới hạn tải quét.
+    /// </summary>
+    private static IReadOnlyList<int> ParseDiscoveryPorts(string input)
+    {
+        if (string.IsNullOrWhiteSpace(input))
+        {
+            throw new ArgumentException("Hãy nhập ít nhất một TCP port, ví dụ: 80,443,515,631,9100.");
+        }
+
+        var ports = new SortedSet<int>();
+        string[] tokens = input.Split(
+            new[] { ',', ';', ' ', '\t', '\r', '\n' },
+            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        foreach (string token in tokens)
+        {
+            string[] rangeParts = token.Split('-', StringSplitOptions.TrimEntries);
+            if (rangeParts.Length == 1)
+            {
+                if (!int.TryParse(rangeParts[0], out int port) || port is < 1 or > 65535)
+                {
+                    throw new ArgumentException($"TCP port '{token}' không hợp lệ. Port phải nằm trong khoảng 1–65535.");
+                }
+
+                ports.Add(port);
+            }
+            else if (rangeParts.Length == 2 &&
+                     int.TryParse(rangeParts[0], out int firstPort) &&
+                     int.TryParse(rangeParts[1], out int lastPort) &&
+                     firstPort is >= 1 and <= 65535 &&
+                     lastPort is >= 1 and <= 65535 &&
+                     firstPort <= lastPort)
+            {
+                if ((long)lastPort - firstPort + 1 > DeviceDiscoveryService.MAX_PORTS_PER_DISCOVERY)
+                {
+                    throw new ArgumentException(
+                        $"Dải '{token}' vượt quá {DeviceDiscoveryService.MAX_PORTS_PER_DISCOVERY} port cho phép.");
+                }
+
+                for (int port = firstPort; port <= lastPort; port++)
+                {
+                    ports.Add(port);
+                    if (ports.Count > DeviceDiscoveryService.MAX_PORTS_PER_DISCOVERY)
+                    {
+                        throw new ArgumentException(
+                            $"Chỉ được kiểm tra tối đa {DeviceDiscoveryService.MAX_PORTS_PER_DISCOVERY} port mỗi lượt.");
+                    }
+                }
+            }
+            else
+            {
+                throw new ArgumentException(
+                    $"Dải TCP port '{token}' không hợp lệ. Dùng port riêng lẻ hoặc dạng 8000-8010.");
+            }
+
+            if (ports.Count > DeviceDiscoveryService.MAX_PORTS_PER_DISCOVERY)
+            {
+                throw new ArgumentException(
+                    $"Chỉ được kiểm tra tối đa {DeviceDiscoveryService.MAX_PORTS_PER_DISCOVERY} port mỗi lượt.");
+            }
+        }
+
+        if (ports.Count == 0)
+        {
+            throw new ArgumentException("Không tìm thấy TCP port hợp lệ trong danh sách.");
+        }
+
+        return ports.ToArray();
+    }
+
+    private static HostScanResult ApplyDiscoveryResult(
+        HostScanResult original,
+        DeviceDiscoveryResult discoveryResult) => new()
+    {
+        IpAddress = original.IpAddress,
+        IsAlive = original.IsAlive,
+        Status = original.Status,
+        RoundtripTimeMs = original.RoundtripTimeMs,
+        Details = original.Details,
+        Hostname = discoveryResult.Hostname,
+        MacAddress = discoveryResult.MacAddress,
+        Manufacturer = discoveryResult.Manufacturer,
+        OpenTcpPorts = discoveryResult.OpenTcpPorts,
+        PortsScanned = discoveryResult.PortsScanned,
+        OpenPortCount = discoveryResult.OpenPortCount,
+        TcpResponseTimeMs = discoveryResult.TcpResponseTimeMs
+    };
+
+    private static HostScanResult CopyWithManufacturer(HostScanResult source, string manufacturer) => new()
+    {
+        IpAddress = source.IpAddress,
+        IsAlive = source.IsAlive,
+        Status = source.Status,
+        RoundtripTimeMs = source.RoundtripTimeMs,
+        Details = source.Details,
+        Hostname = source.Hostname,
+        MacAddress = source.MacAddress,
+        Manufacturer = manufacturer,
+        OpenTcpPorts = source.OpenTcpPorts,
+        PortsScanned = source.PortsScanned,
+        OpenPortCount = source.OpenPortCount,
+        TcpResponseTimeMs = source.TcpResponseTimeMs
+    };
+
+    /// <summary>
+    /// Thay thế dòng theo IP để DataGrid nhận cập nhật khi thông tin thiết bị được bổ sung.
+    /// Chỉ gọi trên UI thread.
+    /// </summary>
+    private void UpdateDisplayedResult(HostScanResult updatedResult)
+    {
+        for (int index = 0; index < _scanResults.Count; index++)
+        {
+            if (string.Equals(
+                    _scanResults[index].IpAddress,
+                    updatedResult.IpAddress,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                _scanResults[index] = updatedResult;
+                return;
+            }
+        }
+
+        _scanResults.Add(updatedResult);
     }
 
     /// <summary>

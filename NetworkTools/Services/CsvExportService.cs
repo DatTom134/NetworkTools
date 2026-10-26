@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -24,6 +24,13 @@ public static class CsvExportService
         "Status",
         "IsAlive",
         "RoundtripTimeMs",
+        "TcpResponseTimeMs",
+        "Hostname",
+        "MacAddress",
+        "ManufacturerByOUI",
+        "OpenTcpPorts",
+        "PortsScanned",
+        "OpenPortCount",
         "Details"
     };
 
@@ -66,6 +73,13 @@ public static class CsvExportService
                 result.Status,
                 result.IsAlive ? "true" : "false",
                 result.RoundtripTimeMs?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+                result.TcpResponseTimeMs?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+                result.Hostname,
+                result.MacAddress,
+                result.Manufacturer,
+                result.OpenTcpPorts,
+                result.PortsScanned ? "true" : "false",
+                result.OpenPortCount.ToString(CultureInfo.InvariantCulture),
                 result.Details
             };
 
