@@ -1,7 +1,7 @@
 # QUY TẮC ĐẶT TÊN VÀ GHI CHÚ CODE (CODING STANDARDS)
 
 **Dự án:** NetworkTools (.NET WPF / C#)  
-**Cập nhật:** 2026-10-26 (bổ sung LAN Device Discovery Pro, Device Inventory và quy tắc ưu tiên bố cục)
+**Cập nhật:** 2026-10-30 (bổ sung quy tắc quản lý hạ tầng, trạng thái dựa trên evidence và vòng đời hiệu năng trang)
 
 Tài liệu này quy định cách viết code và các nguyên tắc cần giữ khi tiếp tục phát triển NetworkTools. Khi sửa code hiện có, ưu tiên giữ nguyên kiến trúc và hành vi đã hoạt động; chỉ thay đổi phần liên quan trực tiếp đến yêu cầu.
 
@@ -266,49 +266,140 @@ Các số liệu trên là baseline, không phải kích thước cứng cho m�
 - Giới hạn 64 port/lượt, giới hạn connection concurrency và dùng `CancellationToken` cho thao tác TCP. Dò các host không phản hồi Ping phải là lựa chọn tường minh.
 - Mọi cập nhật ObservableCollection/DataGrid phải chạy trên UI Dispatcher. Kết quả đã thu thập cần được lưu độc lập với callback UI để bảo toàn dữ liệu khi Stop.
 
+## Device inventory feature
+- Persist the device inventory under `%LOCALAPPDATA%\NetworkTools\device-inventory.json`; do not store invented inventory rows.
+- Keep scan observations and curated inventory as separate navigation views. A scan can update observed fields (IP, hostname, MAC, manufacturer, open ports, status, last seen), but must not overwrite user-maintained `DeviceType`, `Notes`, or `FirstSeen`.
+- Supported device categories include Computer, Industrial PC, Printer, Switch, Wi-Fi Router, Access Point, Firewall, Core Switch, Laptop, Phone, Camera, Server, Other, and Unclassified (localized in UI).
+- Counts are calculated from inventory records. CSV exports must escape fields and include device classification and observation timestamps.
 
-## Device Inventory và lưu trữ danh mục thiết bị
 
-### Kiến trúc và dữ liệu
 
-- Model dữ liệu: `Models/InventoryDevice.cs` (`InventoryDevice`).
-- Service: `Services/DeviceInventoryService.cs`; chịu trách nhiệm tải/lưu JSON và hợp nhất `HostScanResult` vào inventory.
-- UI: `Views/DeviceInventoryWindow.xaml` / `.xaml.cs`; `MainWindow` chỉ mở cửa sổ và chuyển kết quả scan đã có. Không đặt logic đọc/ghi JSON, hợp nhất dữ liệu hoặc quy tắc phân loại vào XAML.
-- File lưu cục bộ: `%LOCALAPPDATA%\NetworkTools\device-inventory.json`. Đây là inventory trên máy người dùng, không phải database dùng chung toàn doanh nghiệp.
-- `Save()` hiện ghi dữ liệu JSON vào file tạm rồi thay file chính; giữ cách ghi an toàn này nếu sửa luồng lưu.
-- `Load()` hiện trả collection rỗng nếu file không tồn tại hoặc đọc/deserialize bị lỗi. Khi cải tiến, cần thêm logging/thông báo lỗi rõ ràng để không làm người dùng hiểu nhầm rằng inventory thực sự rỗng; không báo lưu thành công nếu ghi file thất bại.
+## Quy tắc MainWindow Sidebar Navigation
 
-### Quy tắc hợp nhất và giữ dữ liệu người dùng
+- Khi người dùng yêu cầu sidebar A/B, A là nhóm điều hướng tổng bên trái và B là vùng nội dung hiển thị thay đổi theo lựa chọn.
+- Những mục như `Danh sách scan` và `Thông tin thiết bị` là các page riêng trong một vùng host của MainWindow (UserControl/page); không mở cửa sổ mới chỉ để đổi mục trừ khi được yêu cầu.
+- Tách mục điều hướng nội dung khỏi nhóm hành động/công cụ như TCP Port Tester hoặc Settings.
+- Dùng một source of truth cho trạng thái trang được chọn; trạng thái active phải nhìn thấy được, truy cập bằng bàn phím và không chỉ biểu đạt bằng màu.
+- Giữ dữ liệu kết quả/quá trình quét khi chuyển trang; việc đổi page không tự ý dừng hoặc khởi chạy lại scanner.
 
-- Implementation hiện hợp nhất bản ghi theo `IpAddress`. Khi IP đã tồn tại, cập nhật các trường quan sát từ scan như hostname, MAC, manufacturer/OUI, open ports, status, Ping RTT và `LastSeen`.
-- Phải giữ trường người dùng quản lý: `DeviceType`, `Notes`, `FirstSeen`. Không thay thế các giá trị đã có bằng placeholder như `—` hoặc `Not scanned`.
-- Phân loại hiện là thao tác chọn thủ công; không tự suy đoán loại thiết bị chỉ bằng hostname, OUI hoặc port.
-- Giới hạn đã biết: dùng IP làm khóa có thể gộp nhầm thiết bị khi DHCP cấp lại địa chỉ, thiết bị được thay thế hoặc có IP conflict. Không coi một IP record là một thiết bị vật lý đã xác minh. Nâng cấp tương lai có thể dùng MAC đã xác minh và lịch sử đổi IP, nhưng cần xử lý NIC thay đổi, thiết bị định tuyến và MAC không quan sát được.
-- Không tự động đồng bộ với SNMP, Active Directory, LLDP hoặc CMDB nếu chưa được yêu cầu và chưa có nguồn dữ liệu/cấu hình xác thực phù hợp.
 
-### Navigation và UI inventory
+### WPF responsiveness and large lists
 
-- Giữ hai mục điều hướng rõ ràng: `Danh sách scan` và `Thông tin thiết bị`. Ở phiên bản hiện tại chúng là hai cách trình bày dựa trên cùng collection inventory đã hợp nhất, không phải hai store độc lập hoặc lịch sử phiên scan riêng.
-- `Danh sách scan` dùng bảng tập trung vào IP, hostname, MAC, trạng thái và thời điểm thấy gần nhất. `Thông tin thiết bị` dùng danh sách thẻ dọc cho hồ sơ thiết bị và phân loại.
-- Thứ bậc hiển thị thẻ: IP lớn/nổi bật nhất; hostname tiếp theo; manufacturer; status/MAC; device type và TCP ports; LastSeen/metadata phụ nhỏ hơn. Giữ chữ dễ đọc và cho phép cuộn, không thu nhỏ typography để tăng mật độ.
-- Danh mục loại: `Máy tính`, `Máy tính công nghiệp`, `Máy in`, `Switch`, `Router Wi-Fi`, `Access Point`, `Firewall`, `Switch core`, `Laptop`, `Điện thoại`, `Camera`, `Server`, `Khác`, `Chưa phân loại`.
-- Các bộ đếm hiện có phải lấy từ `_inventory`: tổng record, record `Status == "Online"`, record có MAC và record `DeviceType == "Chưa phân loại"`. Chỉ số `Online gần nhất` lấy từ trạng thái scan đã lưu gần nhất, không phải watcher realtime.
-- Phân loại/ghi chú cần được lưu rõ ràng sau thao tác người dùng; scan tiếp theo không được tự xóa lựa chọn thủ công.
+- Điều hướng giữa các trang chỉ cập nhật trạng thái giao diện; không đọc/ghi file, hợp nhất collection lớn hoặc thực hiện I/O đồng bộ trong click handler điều hướng.
+- Với danh mục dài, ưu tiên `ListBox`/`ListView` có `VirtualizingStackPanel`, `ScrollViewer.CanContentScroll=True` và `VirtualizationMode=Recycling`; tránh bọc `ItemsControl` không ảo hóa trong một `ScrollViewer` bên ngoài.
+- Tránh thuật toán O(n²) khi hợp nhất dữ liệu theo khóa. Tạo `Dictionary`/`HashSet` một lần để tra cứu gần O(1) trung bình.
+- Khi lưu danh mục lớn, tạo snapshot độc lập trên UI thread rồi serialize/ghi file bằng `Task.Run` hoặc API async; không đọc collection UI trực tiếp từ thread nền.
+- Chỉ đồng bộ kết quả scan vào inventory khi scan hoàn tất hoặc dừng, không lặp lại thao tác hợp nhất mỗi lần người dùng chuyển trang.
+- Không tuyên bố đã đạt benchmark hiệu năng nếu chưa đo trên máy Windows thực tế; kiểm tra bằng danh mục nhỏ, vài trăm và vài nghìn bản ghi.
 
-### CSV và kiểm thử
 
-- CSV inventory gồm IP, hostname, MAC, manufacturer, device type, status, Ping RTT, open TCP ports, FirstSeen, LastSeen và Notes.
-- Escape các trường có dấu phẩy, dấu nháy hoặc xuống dòng; dùng UTF-8 BOM để giữ tiếng Việt khi mở bằng Excel.
-- Kiểm thử lưu/mở lại JSON, bản ghi mới, hợp nhất scan trùng IP, giữ `DeviceType`/`Notes`/`FirstSeen`, cập nhật `LastSeen`, tìm kiếm, đổi loại, CSV, file JSON lỗi/không có quyền và dữ liệu dài.
-- Khi ghi tài liệu, phân biệt phần đã được tích hợp vào source với phần đã được build, chạy và kiểm thử thực tế trên Windows.
+## Infrastructure Management — dữ liệu tài sản và trạng thái mạng
 
-## IX. QUY TẮC ƯU TIÊN BỐ CỤC THEO YÊU CẦU NGƯỜI DÙNG
+- `InfrastructureManagementView` là `UserControl` trong `MainPageHost`; không mở cửa sổ mới khi chuyển mục `Quản lý hạ tầng`.
+- Dùng chung `DeviceInventoryService` và `device-inventory.json`; không tạo kho thiết bị thứ hai song song. Các page phải reload từ storage khi được điều hướng tới nếu page khác có thể đã lưu thay đổi.
+- `InventoryDevice` lưu định danh/metadata quản lý (`DeviceType`, `Location`, `Notes`) riêng với bằng chứng quan sát (`LastProbeAt`, `LastProbeMethod`, `LastProbeSummary`, `LastStatusReason`, `NetworkCidr`). Scan không được ghi đè loại thiết bị, vị trí hoặc ghi chú người dùng.
+- Khi merge kết quả, dùng `Dictionary` theo IP, không tìm tuyến tính lặp lại. Cập nhật `LastSeen` chỉ khi ICMP Echo Reply hoặc TCP handshake mở xác nhận; TCP refused/RST không đủ xác minh trực tiếp máy đích; phép kiểm tra lỗi không được gán thiết bị offline.
+- Quy tắc status: phân biệt `ICMP phản hồi`, `TCP có dịch vụ mở`, `TCP chủ động từ chối`, `Không phản hồi`, `Chưa xác minh` và `Dữ liệu cũ`. TCP refused/RST chỉ ghi nhận endpoint hoặc firewall/proxy có gửi phản hồi, không xác minh chắc chắn máy đích và không được cộng vào số thiết bị có xác nhận; thống kê refused riêng. `Không phản hồi` không đồng nghĩa chắc chắn thiết bị đã tắt. Luôn lưu/display thời điểm, phương pháp và lý do.
+- Chỉ báo cáo số dải mạng từ `NetworkCidr` đã quan sát/khai báo; thiết bị không có CIDR phải nằm trong nhóm `Chưa gán dải mạng`. Không suy ra VLAN, gateway, subnet mask hoặc số lượng subnet vật lý từ IP đơn lẻ. Tổng record theo IP chưa phải tổng chassis/thiết bị vật lý duy nhất; cần asset ID/serial/verified MAC để xử lý thiết bị nhiều NIC/IP hoặc IP conflict.
+- Bảng thiết bị phải dùng DataGrid virtualization. Sơ đồ nhóm theo CIDR phải giới hạn node hiển thị để không tạo hàng nghìn visual controls; bảng là nguồn hiển thị đầy đủ.
+- Sơ đồ 2D/isometric hiện chỉ biểu diễn nhóm logic theo CIDR. Không vẽ đường nối switch/port như kết nối vật lý đã xác minh nếu chưa có SNMP/LLDP/CDP evidence.
+- Các thông tin loại thiết bị hiện do người dùng phân loại thủ công; không dùng OUI/hostname để khẳng định chắc chắn loại phần cứng.
+- File JSON được truy cập qua service. Nếu nhiều view/service instance cùng đọc/ghi, cần đồng bộ trong tiến trình; snapshot độc lập trước khi serialize trên worker thread. Không truy cập ObservableCollection của UI trực tiếp trên thread nền.
+- CSV báo cáo phải chứa status hiện hành, lý do/bằng chứng, phương pháp, thời điểm probe, CIDR, loại, vị trí và ghi chú; escape field và dùng UTF-8 BOM.
 
-Tài liệu bắt buộc: [`AI_UI_LAYOUT_RULES.md`](AI_UI_LAYOUT_RULES.md).
 
-- Nếu người dùng chỉ định khu vực nào là **chính**, phải dành phần lớn không gian hiển thị hữu ích cho khu vực đó; khu vực **phụ** chỉ chiếm không gian cần thiết. Không chia diện tích đều chỉ để cân đối thị giác.
-- Với tác vụ có vùng nhập liệu và bảng kết quả, nếu người dùng ưu tiên kết quả thì phần nhập liệu phải gọn (`Auto`), bảng kết quả nhận chiều cao/chiều rộng còn lại (`*`).
-- Nếu người dùng yêu cầu **tối giản**, áp dụng thiết kế minimal: bỏ trang trí không cần thiết, giữ chức năng, readability, contrast và kích thước tương tác. Không tự thêm hiệu ứng hoặc thành phần trang trí.
-- Nếu người dùng yêu cầu **làm đẹp/cao cấp/polished/Liquid Glass**, nâng mức hoàn thiện về phân cấp typography, spacing, màu semantic, trạng thái tương tác và hiệu ứng tinh tế; không thêm trang trí gây rối hoặc làm chậm.
-- Mức ưu tiên cụ thể của người dùng vượt trên bố cục mặc định hoặc sự cân đối hình thức. Luôn kiểm tra resize, clipping, control/event name và khả năng đọc trước khi bàn giao.
-- Với NetworkTools, `LAN Device Discovery Pro` và bảng kết quả là vùng chính; `Subnet calculator` và `Kết quả subnet` là vùng phụ. Trong cửa sổ inventory, danh sách/thẻ thiết bị là nội dung chính; sidebar là điều hướng phụ.
+## X. QUY TẮC QUẢN LÝ HẠ TẦNG VÀ TÍNH CHÍNH XÁC TRẠNG THÁI
+
+- `InfrastructureManagementView` là page/UserControl được host trong MainWindow; không tạo thêm Window riêng cho mục điều hướng này.
+- Bảng là nguồn dữ liệu đầy đủ; bật DataGrid row/column virtualization. Sơ đồ 2D/isometric chỉ hiển thị số node giới hạn (80/CIDR, 300 tổng) và phải thông báo rõ phần còn lại vẫn có trong bảng.
+- Báo cáo theo CIDR phải dựa trên `NetworkCidr` được ghi nhận từ scan hoặc nhập thủ công; không suy diễn toàn bộ subnet/VLAN của môi trường.
+- Trạng thái bắt buộc lưu `LastProbeAt`, `LastProbeMethod`, `LastProbeSummary` và `LastStatusReason`. ICMP Echo Reply hoặc TCP handshake thành công là bằng chứng dịch vụ/host có phản hồi; TCP Connection refused/RST được thống kê riêng vì có thể do firewall/proxy trung gian trả lời; timeout/không có response không chứng minh thiết bị đã tắt. Lỗi probe phải là `Chưa xác minh`. Sau ngưỡng freshness 15 phút, hiển thị `Dữ liệu cũ`.
+- Không tự động khẳng định loại thiết bị từ OUI/hostname. Phân loại hiện do kỹ thuật viên lựa chọn; OUI là hãng NIC/đầu MAC, không đồng nghĩa loại thiết bị.
+- Tổng hiện tại là số record theo IP. Không báo cáo là số thiết bị vật lý độc nhất khi chưa có asset ID/serial hoặc MAC đã xác minh; phải nêu rủi ro nhiều NIC/IP và IP conflict.
+- Sơ đồ theo CIDR chỉ là logical grouping. Không vẽ hoặc tuyên bố switch-port/uplink/neighbor đã xác minh nếu chưa có dữ liệu SNMP/LLDP/CDP.
+- Đọc/ghi inventory bằng `DeviceInventoryService`; không serialize trực tiếp ObservableCollection của UI trên worker. Tạo snapshot độc lập trước khi `Task.Run` save. Đồng bộ file giữa các instance service trong cùng tiến trình.
+- Bộ cập nhật freshness chỉ chạy khi `InfrastructureManagementView` đang visible; dừng timer khi chuyển sang trang khác để tránh xử lý nền không cần thiết.
+- Khi chuyển trang, không đọc/ghi toàn bộ inventory đồng bộ trên UI thread. Giữ nguyên trạng thái và dữ liệu page; không tạo lại view không cần thiết.
+- Khi một thiết bị chưa từng có phản hồi, không hiển thị `DateTime.MinValue` như thời điểm thật; UI/CSV phải trình bày rõ chưa từng nhận phản hồi.
+
+- Khi phân loại phản hồi TCP, phải tách `Open` khỏi `Closed` (Connection refused/RST). `Open` là kết nối TCP thành công; `Closed`/RST chỉ cho biết endpoint hoặc firewall có gửi phản hồi từ chối, không đủ để khẳng định máy đích đang hoạt động. `Timeout` không phải `Closed`; lỗi mạng/DNS khi không có phản hồi tích cực phải là chưa xác minh.
+
+- `InventoryDevice.TcpRefusedPortCount` là nullable: null khi lần probe gần nhất không chạy TCP; 0 khi TCP đã quét nhưng không có Connection refused/RST; giá trị dương là số port bị từ chối. Dashboard đếm số thiết bị có ít nhất một RST, tách khỏi KPI có xác nhận ICMP/TCP-open.
+
+
+## XI. BỘ LỌC DANH SÁCH VÀ PING LẠI NHÓM IP
+
+### Bộ lọc danh sách
+- Mỗi danh sách nghiệp vụ cần bộ lọc phù hợp với dữ liệu của nó: text search, loại, trạng thái hoặc trường chuyên biệt; không thêm một ComboBox dư thừa nếu text search đã đáp ứng đúng tác vụ.
+- Dùng `ICollectionView.Filter` hoặc cơ chế view tương đương để lọc dữ liệu mà không xóa bản ghi khỏi collection gốc hay file JSON. Bộ đếm phải phân biệt số dòng đang hiển thị và tổng số dòng.
+- Filter so sánh text không phân biệt hoa/thường (`StringComparison.OrdinalIgnoreCase`) và phải kiểm tra null/chuỗi rỗng. Search cần bao phủ những trường người dùng cần tra cứu; bộ lọc trạng thái/loại phải có tùy chọn `Tất cả`.
+- Thay đổi bộ lọc chỉ thay đổi view; không được ghi/xóa dữ liệu, reset trạng thái probe hoặc thay đổi dữ liệu lưu trữ. Nếu dùng virtualization, không bọc danh sách virtualized trong ScrollViewer ngoài làm mất virtualization.
+
+### Chọn một hoặc nhiều địa chỉ IP
+- DataGrid danh sách IP dùng `SelectionMode=Extended` và `SelectionUnit=FullRow`; ListBox thẻ thiết bị dùng `SelectionMode=Extended`. Giao diện cần chỉ dẫn Ctrl/Shift và làm nổi bật rõ trạng thái selected.
+- Một selection hiện tại chính là một nhóm Ping tạm thời: một mục được chọn tương ứng một IP; nhiều mục được chọn tương ứng nhiều IP. Không tạo group lưu bền vững nếu người dùng chưa yêu cầu.
+- Nút Ping lại chỉ nhận IP từ `SelectedItems`, không lấy toàn bộ collection đã lọc hoặc toàn bộ CIDR. Phải deduplicate, validate IPv4 và từ chối nhóm vượt giới hạn trước khi chạy.
+- Dùng `Services/SelectedIpPingService.cs` cho ICMP thật; service có worker pool hữu hạn, cancellation, progress và giới hạn process-wide 64 Ping slot. Giới hạn tối đa 4.096 IP/lượt; giao diện cần xác nhận khi chọn trên 128 IP.
+- Khi người dùng Stop, giữ lại kết quả đã hoàn tất; IP chưa chạy hoặc phép thử bị hủy giữa chừng không được ghi thành offline/timeout giả. Chỉ cập nhật các dòng có kết quả thật.
+- Khi áp dụng kết quả Ping lại lên bản ghi đã có DNS/MAC/OUI/TCP discovery, chỉ cập nhật trường ICMP/trạng thái/RTT/bằng chứng; phải giữ hostname, MAC, manufacturer, open ports và bộ đếm TCP. Không ghi đè discovery data bằng `HostScanResult` đơn lẻ có các trường TCP mặc định.
+- `Timed out`/`No reply` là không nhận ICMP Echo Reply trong timeout, không chứng minh thiết bị đã tắt. `Error` là phép kiểm tra lỗi/chưa xác minh. Không dùng hai trạng thái này làm kết luận offline tuyệt đối.
+- Các trang khác nhau có thể tạo view/service instance riêng; service phải có giới hạn concurrency chung phù hợp để không cộng dồn vô hạn khi đổi trang. Các thao tác ghi inventory phải dùng snapshot và service lưu trữ có đồng bộ.
+
+### Checklist nghiệm thu
+- [ ] Bộ lọc hoạt động ở Scan Results, Device Inventory, Infrastructure table, report lists và TCP Port Tester; bộ đếm hiển thị đúng.
+- [ ] Có thể chọn đúng một IP và nhiều IP bằng Ctrl/Shift ở từng danh sách hỗ trợ selection.
+- [ ] Ping lại chỉ các IP đang chọn; không phát sinh scan CIDR.
+- [ ] Stop giữa chừng vẫn giữ kết quả hoàn tất, không đánh dấu IP chưa thử thành offline.
+- [ ] Filter không xóa bản ghi khỏi inventory hoặc thay đổi dữ liệu gốc.
+- [ ] Discovery hostname/MAC/OUI/TCP ports được giữ nguyên sau Ping lẻ/theo nhóm.
+- [ ] Xác nhận nhóm lớn, giới hạn 4.096 IP, concurrency cap và UI không bị đóng băng.
+
+
+## XII. RESPONSIVE LAYOUT VÀ POPUP CHO CÔNG CỤ PHỤ
+
+- Công cụ được xác định là phụ không nên chiếm vùng hiển thị thường trực của tác vụ chính. Dùng `Popup` neo `PlacementTarget` vào button khi phù hợp; giữ nguyên tên control và handler của công cụ để không phá logic hiện có.
+- Popup cần có giới hạn kích thước theo `ActualWidth`/`ActualHeight` cửa sổ, `ScrollViewer` nội bộ, nút đóng, hỗ trợ `Esc` và hành vi đóng khi nhấn ngoài nếu đó là kỳ vọng UX. Không đặt popup vượt quá vùng làm việc màn hình.
+- Với form có nhiều input, dùng `WrapPanel` hoặc Grid có breakpoint/`SizeChanged` rõ ràng để nhóm control tự xuống dòng khi chiều rộng giảm. Không dùng chiều rộng cứng lớn cho toàn bộ hàng trên màn hình nhỏ.
+- Toolbar bộ lọc và thao tác phải wrap. DataGrid/list là vùng nhận `*` để chiếm phần không gian còn lại; không đặt height cố định lớn lên input panel.
+- DataGrid phải giữ khả năng xem đủ dữ liệu: bật horizontal/vertical scrolling, virtualization và `ToolTip` cho cell bị trimming. Với bảng rộng, có thể `FrozenColumnCount` cho cột định danh/trạng thái quan trọng; không bỏ cột nghiệp vụ chỉ nhằm ép fit.
+- Khi dùng `Window.SizeChanged`, chỉ điều chỉnh các token bố cục như sidebar width, margin và popup max-height. Tránh thay đổi collection hoặc chạy I/O trong event resize.
+- Kiểm thử tối thiểu ở cửa sổ rộng, cửa sổ hẹp gần MinWidth, chiều cao thấp gần MinHeight và Display Scaling 100%/125%/150%.
+
+
+## X. Chuẩn form responsive, button spacing và ComboBox dùng chung
+
+- Form cấu hình chính nên dùng `Grid` với cột có tỷ lệ được chủ đích; tránh đặt input và action button trong cùng một `WrapPanel` khiến button bị xen giữa các trường khi wrap.
+- Các trường ngắn như CIDR, Timeout, Concurrency phải đồng bộ `MinHeight`, font, padding, label margin và vertical alignment. Với form có trường danh sách dài như TCP Ports, cho trường này thêm không gian ngang.
+- Responsive dựa trên chiều rộng thực tế của vùng form. Khi hẹp, để CIDR/TCP Ports span toàn chiều rộng; Timeout và concurrency có thể chia hai cột. Khi rộng, trở về một hàng nhiều cột. Việc đổi layout chỉ thay đổi Grid row/column/span và margin, không tạo lại control.
+- Tách trường nhập, tùy chọn checkbox và action button thành các nhóm riêng. Nhóm hành động gồm bắt đầu/dừng/cập nhật OUI; nhóm trạng thái/ProgressBar wrap theo không gian còn lại. Filter toolbar và action Ping-selection cũng nên tách hàng nếu có nguy cơ lẫn chức năng.
+- Padding khởi điểm: Primary Button `14,6`; Secondary Button `12,5`; thao tác compact có thể `9–10,5`. Điều chỉnh theo nhãn thực tế, không giảm vùng bấm dưới mức dễ thao tác.
+- Style ComboBox/ComboBoxItem thống nhất ở `Styles/ControlStyles.xaml`, được merge trong `App.xaml`. ComboBox có nền nhẹ, viền mảnh, radius 8; popup radius 10, shadow rất nhẹ; item có hover/selected/focus state. Không tạo style ngầm lặp lại ở từng Window/UserControl.
+- Sau khi thay XAML, kiểm tra resource dictionary pack URI, event handler, StaticResource, combo selection/binding, dropdown open/close, keyboard navigation và hiển thị trong các UserControl/Window khác nhau.
+
+
+## Quy tắc selection trong DataGrid kết quả scan
+
+- Ưu tiên dùng `DataGrid.SelectedItems`/`DataGridRow.IsSelected` làm nguồn selection duy nhất; không lưu thêm một cờ chọn độc lập trên model domain nếu không có nhu cầu lưu bền vững.
+- Checkbox hiển thị trong cột đầu bảng phải bind TwoWay tới `DataGridRow.IsSelected`; click bằng chuột cần đảm bảo thao tác một lần và đồng bộ với `SelectedItems`.
+- Checkbox header chỉ thao tác các dòng hiện đang hiển thị theo filter; không âm thầm mở rộng thành toàn bộ nguồn dữ liệu khi người dùng đang lọc.
+- Các thao tác nhóm (Ping lại, copy, export selection nếu có) phải lấy IP từ `SelectedItems`, loại trùng và giữ giới hạn concurrency/cancellation của service hiện có.
+- Sau thao tác thay thế item trong `ObservableCollection`, phải khôi phục selection có chủ đích nếu UX yêu cầu; không để checkbox và trạng thái DataGrid lệch nhau.
+- Selection là trạng thái giao diện tạm thời, không được xuất vào CSV hoặc lưu vào Device Inventory.
+
+
+## Checkbox selection in Scan Results
+
+- Khi bảng cho phép thao tác theo dòng đã chọn, thể hiện selection bằng checkbox rõ ràng ở cột đầu; màu nền dòng chỉ là tín hiệu bổ sung.
+- Checkbox từng dòng phải đồng bộ với `DataGridRow.IsSelected` và `DataGrid.SelectedItems`, không thêm thuộc tính selection vào model nghiệp vụ nếu trạng thái chỉ phục vụ UI.
+- Header checkbox chỉ thao tác các hàng đang thấy sau bộ lọc; trạng thái header phải phản ánh none/partial/all.
+- Các thao tác nhóm như Ping lại phải lấy đúng IP từ `SelectedItems`, giữ giới hạn concurrency, timeout, progress và cancellation của service.
+- Khi thay thế object kết quả trong collection sau Ping, khôi phục selection theo khóa IP nếu UX cần giữ các dòng đã chọn.
+
+
+## Quy tắc phản hồi của Context Menu
+
+- Menu ngữ cảnh dùng chuột phải phải phản hồi theo một thao tác click thông thường, không dùng timer/long-press trong code ứng dụng.
+- Không trì hoãn mở menu bằng `DispatcherPriority.Background`; chỉ defer nếu có lý do xử lý routed event cụ thể và đã đo được lợi ích.
+- `PopupAnimation` nên là `None` khi ưu tiên phản hồi tức thời. Tránh áp dụng `BlurEffect` toàn vùng nội dung khi mở menu vì có thể gây chi phí render không cần thiết.
+- Giữ menu chỉnh sửa mặc định của `TextBox`/`PasswordBox`; việc này quan trọng hơn hành vi menu tùy chỉnh trên vùng nhập liệu.
+- Với WPF desktop, có thể mở menu ở `PreviewMouseRightButtonUp` để đảm bảo thao tác chuột phải hoàn tất rồi hiển thị ngay; không yêu cầu người dùng giữ nút.

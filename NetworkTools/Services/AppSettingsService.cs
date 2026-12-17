@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
 using NetworkTools.Models;
@@ -41,6 +43,13 @@ public static class AppSettingsService
             {
                 return new AppSettings();
             }
+
+            settings.RecentScanCidrs = (settings.RecentScanCidrs ?? new List<string>())
+                .Where(cidr => !string.IsNullOrWhiteSpace(cidr))
+                .Select(cidr => cidr.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Take(20)
+                .ToList();
 
             return settings;
         }

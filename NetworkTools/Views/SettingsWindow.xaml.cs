@@ -180,7 +180,8 @@ public partial class SettingsWindow : Window
             DefaultTimeoutMs = timeoutMs,
             DefaultConcurrency = concurrency,
             CompactDataGrid = chkCompactTable.IsChecked == true,
-            OpenCsvAfterExport = chkOpenCsvAfterExport.IsChecked == true
+            OpenCsvAfterExport = chkOpenCsvAfterExport.IsChecked == true,
+            RecentScanCidrs = _currentSettings.RecentScanCidrs.ToList()
         };
 
         try

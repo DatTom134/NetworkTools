@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -31,6 +31,10 @@ public static class CsvExportService
         "OpenTcpPorts",
         "PortsScanned",
         "OpenPortCount",
+        "TcpRespondedCount",
+        "TcpRefusedPortCount",
+        "TcpTimeoutCount",
+        "TcpProbeErrorCount",
         "Details"
     };
 
@@ -80,6 +84,12 @@ public static class CsvExportService
                 result.OpenTcpPorts,
                 result.PortsScanned ? "true" : "false",
                 result.OpenPortCount.ToString(CultureInfo.InvariantCulture),
+                result.TcpRespondedCount.ToString(CultureInfo.InvariantCulture),
+                result.PortsScanned
+                    ? Math.Max(0, result.TcpRespondedCount - result.OpenPortCount).ToString(CultureInfo.InvariantCulture)
+                    : string.Empty,
+                result.TcpTimeoutCount.ToString(CultureInfo.InvariantCulture),
+                result.TcpProbeErrorCount.ToString(CultureInfo.InvariantCulture),
                 result.Details
             };
 

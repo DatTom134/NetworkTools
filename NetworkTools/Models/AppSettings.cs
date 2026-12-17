@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.Linq;
+
 namespace NetworkTools.Models;
 
 /// <summary>
@@ -9,6 +12,7 @@ public sealed class AppSettings
     public int DefaultConcurrency { get; set; } = 64;
     public bool CompactDataGrid { get; set; }
     public bool OpenCsvAfterExport { get; set; }
+    public List<string> RecentScanCidrs { get; set; } = new();
 
     public AppSettings Clone()
     {
@@ -17,7 +21,8 @@ public sealed class AppSettings
             DefaultTimeoutMs = DefaultTimeoutMs,
             DefaultConcurrency = DefaultConcurrency,
             CompactDataGrid = CompactDataGrid,
-            OpenCsvAfterExport = OpenCsvAfterExport
+            OpenCsvAfterExport = OpenCsvAfterExport,
+            RecentScanCidrs = RecentScanCidrs?.ToList() ?? new List<string>()
         };
     }
 }

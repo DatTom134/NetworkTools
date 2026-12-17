@@ -581,13 +581,14 @@ Không có một con số margin, padding hay font size nào phù hợp tuyệt 
 Hãy bắt đầu bằng bộ token mặc định, áp dụng trên một màn hình đại diện, kiểm tra ở các kích thước cửa sổ và Display Scaling khác nhau, rồi mới mở rộng ra toàn ứng dụng.
 
 
-## 13. Phân bổ không gian theo mức độ ưu tiên và mức trang trí do người dùng yêu cầu
+## Infrastructure Management — bảng và topology
 
-Đọc thêm [`AI_UI_LAYOUT_RULES.md`](AI_UI_LAYOUT_RULES.md) trước khi thiết kế mới hoặc đổi bố cục. Quy tắc cốt lõi:
+- Dùng một UserControl trong content host của MainWindow để đổi page mà giữ sidebar và trạng thái scan.
+- Dashboard báo cáo dùng chiều cao gọn; DataGrid hoặc vùng sơ đồ nhận không gian còn lại.
+- DataGrid dùng virtualization; topology giới hạn node theo số lượng để tránh tạo visual tree quá lớn.
+- Node có IP, hostname/type và status label; tooltip hoặc detail hiển thị evidence/reason và thời điểm probe.
+- Màu chỉ bổ trợ status, không thay nhãn chữ. `Không phản hồi` không được gắn nghĩa “đã tắt” khi chỉ dựa trên timeout.
+- Isometric 2.5D phải được ghi đúng là hình khối trực quan; không mô tả thành physical 3D topology hoặc switch map đã xác minh khi không có SNMP/LLDP/CDP.
+- Khi page bị ẩn, dừng timer/refresh định kỳ để không tiêu tốn CPU cho nội dung không hiển thị.
 
-- Khi người dùng gọi một vùng là **chính**, vùng đó nhận phần lớn không gian hữu ích và khả năng co giãn; vùng **phụ** chỉ giữ kích thước cần thiết. Không chia đều các cột/hàng theo thói quen nếu mức độ quan trọng khác nhau.
-- Form điều khiển tác vụ chính phải gọn hơn phần kết quả khi người dùng nói kết quả cần nhiều không gian hơn. Dùng hàng form `Auto` phía trên và vùng kết quả `*` ở dưới; với sidebar phụ, giới hạn chiều rộng và không kéo giãn theo màn hình rộng.
-- Yêu cầu **tối giản** nghĩa là loại bỏ trang trí không cần thiết và giảm độ phức tạp thị giác, không giảm accessibility hoặc khả năng đọc.
-- Yêu cầu **làm đẹp/cao cấp** nghĩa là nâng độ hoàn thiện có kiểm soát: căn chỉnh, spacing, typography, trạng thái tương tác, icon và layering tinh tế. Không mặc định thêm Liquid Glass nếu không được yêu cầu.
-- Ưu tiên theo thứ tự: yêu cầu cụ thể của người dùng → tầm quan trọng của tác vụ/dữ liệu → khả năng sử dụng và accessibility → design system chung → trang trí.
-- Khi resize, vùng chính phải nhận thêm không gian trước; không để card phụ lớn lên tương đương hoặc làm giảm vùng hiển thị chính.
+- Bảng trạng thái mạng phải phân biệt TCP Open, Connection refused/RST, Timeout và lỗi mạng/DNS; cổng đóng có thể cho thấy endpoint/firewall đang phản hồi nhưng không có dịch vụ mở.

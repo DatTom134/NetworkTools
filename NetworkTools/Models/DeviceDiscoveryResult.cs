@@ -26,6 +26,15 @@ public sealed class DeviceDiscoveryResult
     /// <summary>Số port có bắt tay TCP thành công.</summary>
     public int OpenPortCount { get; init; }
 
-    /// <summary>Thời gian nhanh nhất của các kết nối TCP thành công (ms).</summary>
+    /// <summary>Số port phản hồi TCP chủ động: handshake mở hoặc bị từ chối (RST).</summary>
+    public int TcpRespondedCount { get; init; }
+
+    /// <summary>Số port gặp lỗi DNS/network/kiểm tra, không bao gồm timeout.</summary>
+    public int TcpProbeErrorCount { get; init; }
+
+    /// <summary>Số port hết thời gian chờ; timeout không chứng minh host đã tắt.</summary>
+    public int TcpTimeoutCount { get; init; }
+
+    /// <summary>Thời gian nhanh nhất của phản hồi TCP chủ động (mở hoặc từ chối), tính bằng mili giây.</summary>
     public long? TcpResponseTimeMs { get; init; }
 }

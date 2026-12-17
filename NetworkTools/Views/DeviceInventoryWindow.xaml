@@ -64,14 +64,42 @@
             <Grid Grid.Row="2">
                 <Grid x:Name="ScanListView">
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                    <DockPanel Grid.Row="0" Margin="0,0,0,12"><TextBlock Text="Kết quả quét gần nhất" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/><TextBox x:Name="txtScanSearch" Width="250" Margin="12,0,0,0" HorizontalAlignment="Right" ToolTip="Tìm IP hoặc hostname" TextChanged="TxtSearch_TextChanged"/></DockPanel>
+                    <DockPanel Grid.Row="0" Margin="0,0,0,12">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <ComboBox x:Name="cboScanIpSort" Width="120" MinHeight="36" Margin="0,0,8,0"
+                                      SelectionChanged="IpSort_SelectionChanged"
+                                      ToolTip="Sắp xếp theo giá trị số của host IP">
+                                <ComboBoxItem Content="IP tăng dần" />
+                                <ComboBoxItem Content="IP giảm dần" />
+                            </ComboBox>
+                            <TextBox x:Name="txtScanSearch" Width="250" ToolTip="Tìm IP hoặc hostname"
+                                     TextChanged="TxtSearch_TextChanged"/>
+                        </StackPanel>
+                        <TextBlock Text="Kết quả quét gần nhất" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </DockPanel>
                     <DataGrid x:Name="dgScanList" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal" BorderBrush="{StaticResource Line}" Background="White" RowBackground="White" AlternatingRowBackground="#FAFBFE">
-                        <DataGrid.Columns><DataGridTextColumn Header="IP ADDRESS" Binding="{Binding IpAddress}" Width="140"/><DataGridTextColumn Header="HOSTNAME" Binding="{Binding Hostname}" Width="*"/><DataGridTextColumn Header="MAC ADDRESS" Binding="{Binding MacAddress}" Width="180"/><DataGridTextColumn Header="TRẠNG THÁI" Binding="{Binding Status}" Width="130"/><DataGridTextColumn Header="LẦN QUÉT CUỐI" Binding="{Binding LastSeen, StringFormat={}{0:yyyy-MM-dd HH:mm:ss}}" Width="170"/></DataGrid.Columns>
+                        <DataGrid.Columns><DataGridTextColumn Header="IP ADDRESS" Binding="{Binding IpAddress}" SortMemberPath="Ipv4SortKey" Width="140"/><DataGridTextColumn Header="HOSTNAME" Binding="{Binding Hostname}" Width="*"/><DataGridTextColumn Header="MAC ADDRESS" Binding="{Binding MacAddress}" Width="180"/><DataGridTextColumn Header="TRẠNG THÁI" Binding="{Binding Status}" Width="130"/><DataGridTextColumn Header="LẦN QUÉT CUỐI" Binding="{Binding LastSeen, StringFormat={}{0:yyyy-MM-dd HH:mm:ss}}" Width="170"/></DataGrid.Columns>
                     </DataGrid>
                 </Grid>
                 <Grid x:Name="DeviceCardsView" Visibility="Collapsed">
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                    <DockPanel Grid.Row="0" Margin="0,0,0,12"><StackPanel><TextBlock Text="Danh mục thiết bị" FontSize="16" FontWeight="SemiBold"/><TextBlock Text="Mỗi thẻ là một địa chỉ IP đã ghi nhận. Chọn loại thiết bị để thống kê theo nhóm." FontSize="12" Foreground="{StaticResource Muted}" Margin="0,4,0,0"/></StackPanel><TextBox x:Name="txtDeviceSearch" Width="250" Margin="12,0,0,0" HorizontalAlignment="Right" ToolTip="Tìm IP, hostname, MAC hoặc loại thiết bị" TextChanged="TxtSearch_TextChanged"/></DockPanel>
+                    <DockPanel Grid.Row="0" Margin="0,0,0,12">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <ComboBox x:Name="cboInventoryIpSort" Width="120" MinHeight="36" Margin="0,0,8,0"
+                                      SelectionChanged="IpSort_SelectionChanged"
+                                      ToolTip="Sắp xếp theo giá trị số của host IP">
+                                <ComboBoxItem Content="IP tăng dần" />
+                                <ComboBoxItem Content="IP giảm dần" />
+                            </ComboBox>
+                            <TextBox x:Name="txtDeviceSearch" Width="250"
+                                     ToolTip="Tìm IP, hostname, MAC hoặc loại thiết bị"
+                                     TextChanged="TxtSearch_TextChanged"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="Danh mục thiết bị" FontSize="16" FontWeight="SemiBold"/>
+                            <TextBlock Text="Mỗi thẻ là một địa chỉ IP đã ghi nhận. Chọn loại thiết bị để thống kê theo nhóm." FontSize="12" Foreground="{StaticResource Muted}" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </DockPanel>
                     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                         <ItemsControl x:Name="itemsDeviceCards">
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>

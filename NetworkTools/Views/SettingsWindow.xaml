@@ -117,7 +117,7 @@
         <Style x:Key="SettingsPrimaryButtonStyle" TargetType="Button">
             <Setter Property="MinHeight" Value="40" />
             <Setter Property="MinWidth" Value="100" />
-            <Setter Property="Padding" Value="18,0" />
+            <Setter Property="Padding" Value="14,6" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Background" Value="{StaticResource SettingsAccentBrush}" />

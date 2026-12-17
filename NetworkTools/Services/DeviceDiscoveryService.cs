@@ -105,7 +105,11 @@ public sealed class DeviceDiscoveryService
                 bool hasArpBefore = arpBefore.ContainsKey(host.IpAddress);
                 bool shouldScanPorts = host.IsAlive || probeNonResponsiveHosts || hasArpBefore;
                 var openPorts = new List<int>();
-                long? minimumOpenPortTimeMs = null;
+                int tcpRespondedCount = 0;
+                int tcpProbeErrorCount = 0;
+                int tcpTimeoutCount = 0;
+                long? minimumTcpResponseTimeMs = null;
+                object tcpResponseSync = new();
 
                 if (shouldScanPorts && ports.Count > 0)
                 {
@@ -120,15 +124,29 @@ public sealed class DeviceDiscoveryService
                                 timeoutMs,
                                 cancellationToken).ConfigureAwait(false);
 
-                            if (portResult.IsOpen)
+                            if (portResult.IsOpen || portResult.Status == "Closed")
                             {
-                                lock (openPorts)
+                                // ConnectionRefused (TCP RST) cũng là phản hồi chủ động; không được coi là host im lặng.
+                                Interlocked.Increment(ref tcpRespondedCount);
+                                lock (tcpResponseSync)
                                 {
-                                    openPorts.Add(port);
-                                    minimumOpenPortTimeMs = minimumOpenPortTimeMs is null
+                                    minimumTcpResponseTimeMs = minimumTcpResponseTimeMs is null
                                         ? portResult.DurationMs
-                                        : Math.Min(minimumOpenPortTimeMs.Value, portResult.DurationMs);
+                                        : Math.Min(minimumTcpResponseTimeMs.Value, portResult.DurationMs);
                                 }
+
+                                if (portResult.IsOpen)
+                                {
+                                    lock (openPorts) openPorts.Add(port);
+                                }
+                            }
+                            else if (portResult.Status == "Timeout")
+                            {
+                                Interlocked.Increment(ref tcpTimeoutCount);
+                            }
+                            else if (portResult.Status is "Network error" or "DNS error" or "Error")
+                            {
+                                Interlocked.Increment(ref tcpProbeErrorCount);
                             }
                         }
                         finally
@@ -141,7 +159,7 @@ public sealed class DeviceDiscoveryService
                 }
 
                 string hostname = string.Empty;
-                bool hasCandidateIdentity = host.IsAlive || openPorts.Count > 0 || hasArpBefore;
+                bool hasCandidateIdentity = host.IsAlive || tcpRespondedCount > 0 || hasArpBefore;
                 if (hasCandidateIdentity)
                 {
                     hostname = await ResolveHostnameAsync(host.IpAddress, cancellationToken).ConfigureAwait(false);
@@ -171,7 +189,10 @@ public sealed class DeviceDiscoveryService
                             : FormatOpenPorts(openPorts),
                     PortsScanned = shouldScanPorts && ports.Count > 0,
                     OpenPortCount = openPorts.Count,
-                    TcpResponseTimeMs = minimumOpenPortTimeMs
+                    TcpRespondedCount = tcpRespondedCount,
+                    TcpProbeErrorCount = tcpProbeErrorCount,
+                    TcpTimeoutCount = tcpTimeoutCount,
+                    TcpResponseTimeMs = minimumTcpResponseTimeMs
                 };
 
                 results[index] = result;
@@ -224,6 +245,9 @@ public sealed class DeviceDiscoveryService
                 OpenTcpPorts = result.OpenTcpPorts,
                 PortsScanned = result.PortsScanned,
                 OpenPortCount = result.OpenPortCount,
+                TcpRespondedCount = result.TcpRespondedCount,
+                TcpProbeErrorCount = result.TcpProbeErrorCount,
+                TcpTimeoutCount = result.TcpTimeoutCount,
                 TcpResponseTimeMs = result.TcpResponseTimeMs
             };
         }

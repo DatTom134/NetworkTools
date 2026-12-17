@@ -1,16 +1,19 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
-using System.Net;
+using System.Security;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
@@ -27,23 +30,28 @@ namespace NetworkTools;
 /// </summary>
 public partial class MainWindow : Window
 {
+    private const int MAX_RECENT_SCAN_CIDRS = 20;
     private readonly NetworkCalculator _networkCalculator = new();
     private readonly NetworkScanner _networkScanner = new();
     private readonly ObservableCollection<HostScanResult> _scanResults = new();
+    private readonly ObservableCollection<string> _recentScanCidrs = new();
+    private readonly SelectedIpPingService _selectedIpPingService = new();
+    private ListCollectionView _scanResultsView = null!;
     private readonly OuiVendorLookupService _ouiVendorLookupService;
     private readonly DeviceDiscoveryService _deviceDiscoveryService;
     private AppSettings _appSettings = new();
     private TcpPortTesterWindow? _tcpPortTesterWindow;
     private bool _isOuiUpdateInProgress;
 
-    // Snapshot để khôi phục hiệu ứng nền sau khi popup Liquid Glass đóng.
-    private Effect? _contextMenuPreviousEffect;
-    private double _contextMenuPreviousOpacity = 1.0;
+    // Chỉ lưu trạng thái overlay để khôi phục khi popup Liquid Glass đóng.
     private Visibility _contextMenuPreviousBackdropVisibility = Visibility.Collapsed;
     private bool _contextMenuBackdropApplied;
 
     // Chỉ có một phiên quét được phép hoạt động tại một thời điểm.
     private CancellationTokenSource? _scanCancellationTokenSource;
+    private CancellationTokenSource? _selectedPingCancellationTokenSource;
+    private CheckBox? _scanSelectAllCheckBox;
+    private bool _isBulkUpdatingScanSelection;
 
     // Lưu cấu hình của lượt quét gần nhất để ghi đầy đủ ngữ cảnh vào CSV.
     private string _lastScanCidr = string.Empty;
@@ -53,12 +61,34 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        PopupTransitionAnimation.Configure(RecentCidrPopup);
+        PopupTransitionAnimation.Configure(FunctionsPopup);
+        PopupTransitionAnimation.Configure(SubnetCalculatorPopup);
+        PopupTransitionAnimation.Configure(LiquidContextPopup);
+        _scanSelectAllCheckBox = dgScanResults.Columns
+            .OfType<DataGridTemplateColumn>()
+            .Select(column => column.Header)
+            .OfType<CheckBox>()
+            .FirstOrDefault();
 
         _ouiVendorLookupService = new OuiVendorLookupService();
         _deviceDiscoveryService = new DeviceDiscoveryService(_ouiVendorLookupService);
         _appSettings = AppSettingsService.Load();
+        foreach (string cidr in _appSettings.RecentScanCidrs)
+        {
+            _recentScanCidrs.Add(cidr);
+        }
+        lstRecentCidrs.ItemsSource = _recentScanCidrs;
+        UpdateRecentCidrPopupActions();
 
-        dgScanResults.ItemsSource = _scanResults;
+        _scanResultsView = (ListCollectionView)CollectionViewSource.GetDefaultView(_scanResults);
+        _scanResultsView.Filter = FilterScanResult;
+        _scanResultsView.SortDescriptions.Add(
+            new SortDescription(nameof(HostScanResult.Ipv4SortKey), ListSortDirection.Ascending));
+        dgScanResults.ItemsSource = _scanResultsView;
+        cboScanStatusFilter.ItemsSource = new[] { "Tất cả trạng thái", "Online", "Timed out", "No reply", "Error" };
+        cboScanStatusFilter.SelectedIndex = 0;
+        cboScanIpSort.SelectedIndex = 0;
         txtTimeoutMs.Text = _appSettings.DefaultTimeoutMs.ToString(CultureInfo.InvariantCulture);
         txtConcurrency.Text = _appSettings.DefaultConcurrency.ToString(CultureInfo.InvariantCulture);
         dgScanResults.RowHeight = _appSettings.CompactDataGrid ? 32 : 38;
@@ -66,16 +96,434 @@ public partial class MainWindow : Window
         btnStartScan.IsEnabled = true;
         btnStopScan.IsEnabled = false;
         btnExportCsv.IsEnabled = false;
+        btnStopSelectedPing.IsEnabled = false;
+        UpdateScanSelectionActions();
         DiscoveryOptions_Changed(this, new RoutedEventArgs());
-        SetActiveNavigation(inventorySelected: false);
+        SetActiveNavigation("scan");
     }
 
-    /// <summary>
-    /// Mở menu ngữ cảnh dạng kính khi nhấn chuột phải lên vùng làm việc.
-    /// Giữ nguyên menu chỉnh sửa mặc định của Windows khi nhấn phải trong ô nhập liệu.
-    /// </summary>
-    private void MainContentRoot_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
+    private bool FilterScanResult(object item)
     {
+        if (item is not HostScanResult result) return false;
+        string query = txtScanResultsFilter?.Text?.Trim() ?? string.Empty;
+        string ouiQuery = txtOuiVendorFilter?.Text?.Trim() ?? string.Empty;
+        string selectedStatus = cboScanStatusFilter?.SelectedItem as string ?? "Tất cả trạng thái";
+        if (selectedStatus != "Tất cả trạng thái" &&
+            !string.Equals(result.Status, selectedStatus, StringComparison.OrdinalIgnoreCase))
+            return false;
+        if (ouiQuery.Length > 0 && !ContainsFilterValue(result.Manufacturer, ouiQuery))
+            return false;
+        if (query.Length == 0) return true;
+
+        return ContainsFilterValue(result.IpAddress, query) ||
+               ContainsFilterValue(result.Status, query) ||
+               ContainsFilterValue(result.Hostname, query) ||
+               ContainsFilterValue(result.MacAddress, query) ||
+               ContainsFilterValue(result.Manufacturer, query) ||
+               ContainsFilterValue(result.OpenTcpPorts, query) ||
+               ContainsFilterValue(result.RoundtripTimeMs?.ToString(CultureInfo.InvariantCulture), query) ||
+               ContainsFilterValue(result.TcpResponseTimeMs?.ToString(CultureInfo.InvariantCulture), query) ||
+               ContainsFilterValue(result.Details, query);
+    }
+
+    private static bool ContainsFilterValue(string? value, string query) =>
+        !string.IsNullOrWhiteSpace(value) && value.Contains(query, StringComparison.OrdinalIgnoreCase);
+
+    private void TxtScanResultsFilter_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        _scanResultsView?.Refresh();
+        UpdateScanVisibleCount();
+        UpdateScanSelectionActions();
+    }
+
+    private void ScanStatusFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        _scanResultsView?.Refresh();
+        UpdateScanVisibleCount();
+        UpdateScanSelectionActions();
+    }
+
+    private void ScanIpSort_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_scanResultsView is null || cboScanIpSort is null) return;
+
+        _scanResultsView.SortDescriptions.Clear();
+        _scanResultsView.SortDescriptions.Add(new SortDescription(
+            nameof(HostScanResult.Ipv4SortKey),
+            cboScanIpSort.SelectedIndex == 1
+                ? ListSortDirection.Descending
+                : ListSortDirection.Ascending));
+        _scanResultsView.Refresh();
+        UpdateScanVisibleCount();
+        UpdateScanSelectionActions();
+    }
+
+    private void TxtScanCidr_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        OpenRecentCidrPopup();
+    }
+
+    private void TxtScanCidr_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Down)
+        {
+            OpenRecentCidrPopup();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape && RecentCidrPopup.IsOpen)
+        {
+            PopupTransitionAnimation.Close(RecentCidrPopup);
+            e.Handled = true;
+        }
+    }
+
+    private void BtnToggleRecentCidrPopup_Click(object sender, RoutedEventArgs e)
+    {
+        if (RecentCidrPopup.IsOpen)
+        {
+            PopupTransitionAnimation.Close(RecentCidrPopup);
+        }
+        else
+        {
+            OpenRecentCidrPopup();
+            txtScanCidr.Focus();
+        }
+    }
+
+    private void OpenRecentCidrPopup()
+    {
+        if (_recentScanCidrs.Count == 0) return;
+
+        brdRecentCidrPopup.Width = txtScanCidr.ActualWidth + btnRecentCidrPopup.ActualWidth + 4;
+        PopupTransitionAnimation.Open(RecentCidrPopup);
+    }
+
+    private void BtnSelectRecentCidr_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string cidr })
+        {
+            txtScanCidr.Text = cidr;
+            txtScanCidr.CaretIndex = txtScanCidr.Text.Length;
+        }
+
+        txtScanCidr.Focus();
+        PopupTransitionAnimation.Close(RecentCidrPopup);
+    }
+
+    private void BtnDeleteRecentCidr_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string cidr }) return;
+
+        List<string> updatedCidrs = _recentScanCidrs
+            .Where(item => !string.Equals(item, cidr, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        if (SaveRecentScanCidrs(updatedCidrs) && updatedCidrs.Count == 0)
+        {
+            PopupTransitionAnimation.Close(RecentCidrPopup);
+        }
+
+        e.Handled = true;
+    }
+
+    private void UpdateRecentCidrPopupActions()
+    {
+        if (btnRecentCidrPopup is not null)
+            btnRecentCidrPopup.IsEnabled = _recentScanCidrs.Count > 0;
+    }
+
+    private bool SaveRecentScanCidrs(IEnumerable<string> cidrs)
+    {
+        AppSettings updatedSettings = _appSettings.Clone();
+        updatedSettings.RecentScanCidrs = cidrs
+            .Where(cidr => !string.IsNullOrWhiteSpace(cidr))
+            .Select(cidr => cidr.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(MAX_RECENT_SCAN_CIDRS)
+            .ToList();
+
+        try
+        {
+            AppSettingsService.Save(updatedSettings);
+        }
+        catch (Exception ex) when (
+            ex is IOException ||
+            ex is UnauthorizedAccessException ||
+            ex is SecurityException ||
+            ex is NotSupportedException)
+        {
+            MessageBox.Show(
+                this,
+                $"Không thể lưu lịch sử dải mạng. Hãy kiểm tra quyền ghi của tài khoản Windows.\n\nChi tiết: {ex.Message}",
+                "Lưu lịch sử thất bại",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+            return false;
+        }
+
+        _appSettings = updatedSettings;
+        _recentScanCidrs.Clear();
+        foreach (string cidr in updatedSettings.RecentScanCidrs)
+        {
+            _recentScanCidrs.Add(cidr);
+        }
+        UpdateRecentCidrPopupActions();
+        return true;
+    }
+
+    private void UpdateScanVisibleCount()
+    {
+        if (lblScanVisibleCount is not null && _scanResultsView is not null)
+            lblScanVisibleCount.Text = $"{_scanResultsView.Cast<object>().Count():N0}/{_scanResults.Count:N0} kết quả";
+    }
+
+    private void DgScanResults_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_isBulkUpdatingScanSelection)
+        {
+            UpdateScanSelectionActions();
+        }
+    }
+
+    private void UpdateScanSelectionActions()
+    {
+        if (lblScanSelectionCount is null || btnPingSelected is null || dgScanResults is null) return;
+
+        var selectedRows = dgScanResults.SelectedItems.OfType<HostScanResult>().ToArray();
+        int selectedCount = selectedRows.Length;
+        bool busy = _scanCancellationTokenSource is not null ||
+                    _selectedPingCancellationTokenSource is not null || _isOuiUpdateInProgress;
+
+        lblScanSelectionCount.Text = $"Đã chọn {selectedCount:N0} IP";
+        btnPingSelected.IsEnabled = selectedCount > 0 && !busy;
+        if (btnClearScanSelection is not null)
+            btnClearScanSelection.IsEnabled = selectedCount > 0;
+        if (btnStopSelectedPing is not null)
+            btnStopSelectedPing.IsEnabled = _selectedPingCancellationTokenSource is not null;
+
+        // Checkbox ở header chỉ phản ánh các dòng hiện đang hiển thị theo bộ lọc.
+        if (_scanSelectAllCheckBox is not null && _scanResultsView is not null)
+        {
+            var selectedSet = new HashSet<HostScanResult>(selectedRows);
+            int visibleCount = 0;
+            int visibleSelectedCount = 0;
+            foreach (HostScanResult row in _scanResultsView.Cast<HostScanResult>())
+            {
+                visibleCount++;
+                if (selectedSet.Contains(row)) visibleSelectedCount++;
+            }
+
+            _scanSelectAllCheckBox.IsChecked = visibleCount == 0
+                ? false
+                : visibleSelectedCount == 0
+                    ? false
+                    : visibleSelectedCount == visibleCount
+                        ? true
+                        : null;
+            _scanSelectAllCheckBox.IsEnabled = visibleCount > 0;
+        }
+    }
+
+    private void ScanRowSelectionCheckBox_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not CheckBox checkBox ||
+            FindVisualParent<DataGridRow>(checkBox) is not DataGridRow row ||
+            row.Item is not HostScanResult)
+        {
+            return;
+        }
+
+        // Toggle IsSelected trên row để checkbox và DataGrid.SelectedItems luôn đồng bộ.
+        row.IsSelected = !row.IsSelected;
+        checkBox.Focus();
+        e.Handled = true;
+    }
+
+    private void ScanSelectAllCheckBox_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not CheckBox checkBox || _scanResultsView is null) return;
+
+        HostScanResult[] visibleRows = _scanResultsView.Cast<HostScanResult>().ToArray();
+        var selectedSet = new HashSet<HostScanResult>(dgScanResults.SelectedItems.OfType<HostScanResult>());
+        bool allVisibleRowsSelected = visibleRows.Length > 0 && visibleRows.All(selectedSet.Contains);
+        bool selectVisibleRows = !allVisibleRowsSelected;
+        checkBox.IsChecked = selectVisibleRows;
+
+        _isBulkUpdatingScanSelection = true;
+        try
+        {
+            foreach (HostScanResult row in visibleRows)
+            {
+                if (selectVisibleRows)
+                {
+                    if (selectedSet.Add(row)) dgScanResults.SelectedItems.Add(row);
+                }
+                else if (selectedSet.Remove(row))
+                {
+                    dgScanResults.SelectedItems.Remove(row);
+                }
+            }
+        }
+        finally
+        {
+            _isBulkUpdatingScanSelection = false;
+        }
+
+        UpdateScanSelectionActions();
+    }
+
+    private void BtnClearScanSelection_Click(object sender, RoutedEventArgs e)
+    {
+        dgScanResults.UnselectAll();
+        UpdateScanSelectionActions();
+    }
+
+    private void DgScanResults_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.A && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            dgScanResults.SelectAll();
+            e.Handled = true;
+        }
+    }
+
+    private async void BtnPingSelected_Click(object sender, RoutedEventArgs e)
+    {
+        if (_scanCancellationTokenSource is not null || _selectedPingCancellationTokenSource is not null)
+            return;
+
+        HostScanResult[] selectedRows = dgScanResults.SelectedItems.OfType<HostScanResult>().ToArray();
+        string[] selectedIps = selectedRows.Select(row => row.IpAddress)
+            .Where(ip => !string.IsNullOrWhiteSpace(ip))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        if (selectedIps.Length == 0) return;
+
+        if (selectedIps.Length > SelectedIpPingService.MAX_SELECTED_IPS)
+        {
+            MessageBox.Show(this,
+                $"Một nhóm Ping tối đa {SelectedIpPingService.MAX_SELECTED_IPS:N0} địa chỉ IP.",
+                "Nhóm IP quá lớn", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (selectedIps.Length > 128 && MessageBox.Show(this,
+                $"Bạn đang chọn {selectedIps.Length:N0} IP. Chỉ các IP đang chọn được Ping lại; không quét lại toàn bộ CIDR. Tiếp tục?",
+                "Xác nhận Ping theo nhóm", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            return;
+
+        int timeoutMs = int.TryParse(txtTimeoutMs.Text, out int parsedTimeout)
+            ? Math.Clamp(parsedTimeout, 1, NetworkScanner.MAX_TIMEOUT_MS)
+            : _appSettings.DefaultTimeoutMs;
+        int concurrency = int.TryParse(txtConcurrency.Text, out int parsedConcurrency)
+            ? Math.Clamp(parsedConcurrency, 1, SelectedIpPingService.MAX_CONCURRENCY)
+            : Math.Clamp(_appSettings.DefaultConcurrency, 1, SelectedIpPingService.MAX_CONCURRENCY);
+
+        var cancellation = new CancellationTokenSource();
+        _selectedPingCancellationTokenSource = cancellation;
+        btnPingSelected.IsEnabled = false;
+        btnStopSelectedPing.IsEnabled = true;
+        btnStartScan.IsEnabled = false;
+        btnSettings.IsEnabled = false;
+        lblScanStatus.Text = $"Đang Ping lại nhóm {selectedIps.Length:N0} IP...";
+        try
+        {
+            var progress = new Progress<ScanProgressInfo>(update =>
+            {
+                if (!ReferenceEquals(_selectedPingCancellationTokenSource, cancellation)) return;
+                lblScanStatus.Text = $"Đang Ping lại nhóm: {update.CompletedCount:N0}/{update.TotalCount:N0} IP";
+            });
+
+            IReadOnlyList<HostScanResult> pingResults = await _selectedIpPingService.PingSelectedAsync(
+                selectedIps, timeoutMs, concurrency, cancellation.Token, progress);
+
+            var selectedSet = new HashSet<string>(selectedIps, StringComparer.OrdinalIgnoreCase);
+            var resultMap = pingResults.ToDictionary(result => result.IpAddress, StringComparer.OrdinalIgnoreCase);
+            for (int index = 0; index < _scanResults.Count; index++)
+            {
+                HostScanResult current = _scanResults[index];
+                if (selectedSet.Contains(current.IpAddress) && resultMap.TryGetValue(current.IpAddress, out HostScanResult? pingResult))
+                    _scanResults[index] = ApplySelectedPingResult(current, pingResult);
+            }
+
+            // Refresh filter trước khi khôi phục selection để chỉ chọn lại những hàng còn hiển thị.
+            _scanResultsView.Refresh();
+            UpdateScanVisibleCount();
+            dgScanResults.SelectedItems.Clear();
+            foreach (HostScanResult row in _scanResults.Where(row => selectedSet.Contains(row.IpAddress)))
+            {
+                if (_scanResultsView.Contains(row)) dgScanResults.SelectedItems.Add(row);
+            }
+
+            UpdateScanSelectionActions();
+            int online = pingResults.Count(result => result.IsAlive);
+            bool wasCanceled = cancellation.IsCancellationRequested;
+            lblScanStatus.Text = $"{(wasCanceled ? "Đã dừng Ping nhóm" : "Hoàn tất Ping nhóm")}: " +
+                                 $"{pingResults.Count:N0}/{selectedIps.Length:N0} IP • ICMP phản hồi: {online:N0} • Không phản hồi/lỗi: {pingResults.Count - online:N0}";
+
+            if (pingResults.Count > 0)
+            {
+                // Đồng bộ riêng kết quả ICMP; giữ nguyên TCP/DNS/MAC/OUI đã lưu từ lần discovery trước.
+                await DeviceInventoryPage.RefreshAfterSelectedPingAsync(
+                    pingResults, NormalizeNetworkCidr(_lastScanCidr));
+                if (InfrastructureManagementPage.Visibility == Visibility.Visible)
+                    await InfrastructureManagementPage.RefreshFromStorageAsync(forceReload: true);
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"Không thể Ping lại nhóm IP.\n\n{ex.Message}",
+                "Lỗi Ping theo nhóm", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            _selectedPingCancellationTokenSource = null;
+            cancellation.Dispose();
+            btnStartScan.IsEnabled = true;
+            btnSettings.IsEnabled = true;
+            btnStopSelectedPing.IsEnabled = false;
+            UpdateScanSelectionActions();
+        }
+    }
+
+    private void BtnStopSelectedPing_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedPingCancellationTokenSource is { IsCancellationRequested: false } cancellation)
+        {
+            btnStopSelectedPing.IsEnabled = false;
+            lblScanStatus.Text = "Đang dừng Ping nhóm...";
+            cancellation.Cancel();
+        }
+    }
+
+    private static HostScanResult ApplySelectedPingResult(HostScanResult current, HostScanResult pingResult) => new()
+    {
+        IpAddress = current.IpAddress,
+        IsAlive = pingResult.IsAlive,
+        Status = pingResult.Status,
+        RoundtripTimeMs = pingResult.RoundtripTimeMs,
+        Details = pingResult.Details,
+        Hostname = current.Hostname,
+        MacAddress = current.MacAddress,
+        Manufacturer = current.Manufacturer,
+        OpenTcpPorts = current.OpenTcpPorts,
+        PortsScanned = current.PortsScanned,
+        OpenPortCount = current.OpenPortCount,
+        TcpRespondedCount = current.TcpRespondedCount,
+        TcpProbeErrorCount = current.TcpProbeErrorCount,
+        TcpTimeoutCount = current.TcpTimeoutCount,
+        TcpResponseTimeMs = current.TcpResponseTimeMs
+    };
+
+    /// <summary>
+    /// Mở menu ngay khi hoàn tất một lần nhấn chuột phải.
+    /// Không dùng timer hoặc Dispatcher có độ ưu tiên thấp; giữ menu Cut/Copy/Paste của TextBox.
+    /// </summary>
+    private void MainContentRoot_PreviewMouseRightButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton != MouseButton.Right)
+        {
+            return;
+        }
+
         DependencyObject? originalSource = e.OriginalSource as DependencyObject;
         if (IsTextEditingSurface(originalSource))
         {
@@ -91,12 +539,11 @@ public partial class MainWindow : Window
             dgScanResults.SelectedItem = clickedResult;
         }
 
+        // Đánh dấu sự kiện đã xử lý rồi mở Popup ngay trong cùng lượt input.
+        // Tránh DispatcherPriority.Background khiến menu phải chờ UI queue rảnh.
         e.Handled = true;
-        Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
-        {
-            UpdateContextPopupState();
-            LiquidContextPopup.IsOpen = true;
-        }));
+        UpdateContextPopupState();
+        PopupTransitionAnimation.Open(LiquidContextPopup);
     }
 
     private void LiquidContextPopup_Opened(object? sender, EventArgs e)
@@ -106,13 +553,9 @@ public partial class MainWindow : Window
             return;
         }
 
-        _contextMenuPreviousEffect = MainContentRoot.Effect;
-        _contextMenuPreviousOpacity = MainContentRoot.Opacity;
         _contextMenuPreviousBackdropVisibility = SettingsBackdrop.Visibility;
 
-        // Làm mờ nội dung của chính cửa sổ ứng dụng phía sau menu; popup nằm ở cửa sổ WPF riêng nên vẫn sắc nét.
-        MainContentRoot.Effect = new BlurEffect { Radius = 2.5 };
-        MainContentRoot.Opacity = 0.96;
+        // Chỉ phủ tint nhẹ. Không BlurEffect toàn vùng nội dung vì có thể gây trễ render khi mở menu.
         SettingsBackdrop.Visibility = Visibility.Visible;
         _contextMenuBackdropApplied = true;
     }
@@ -124,19 +567,281 @@ public partial class MainWindow : Window
             return;
         }
 
-        MainContentRoot.Effect = _contextMenuPreviousEffect;
-        MainContentRoot.Opacity = _contextMenuPreviousOpacity;
         SettingsBackdrop.Visibility = _contextMenuPreviousBackdropVisibility;
         _contextMenuBackdropApplied = false;
     }
 
     private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape && LiquidContextPopup.IsOpen)
+        if (e.Key != Key.Escape)
         {
-            LiquidContextPopup.IsOpen = false;
+            return;
+        }
+
+        if (LiquidContextPopup.IsOpen)
+        {
+            PopupTransitionAnimation.Close(LiquidContextPopup);
+            e.Handled = true;
+            return;
+        }
+
+        if (FunctionsPopup.IsOpen)
+        {
+            PopupTransitionAnimation.Close(FunctionsPopup);
+            e.Handled = true;
+            return;
+        }
+
+        if (SubnetCalculatorPopup.IsOpen)
+        {
+            PopupTransitionAnimation.Close(SubnetCalculatorPopup);
             e.Handled = true;
         }
+    }
+
+    private void MainWindow_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is not DependencyObject source) return;
+
+        ClosePopupIfOutside(RecentCidrPopup, source, btnRecentCidrPopup);
+        ClosePopupIfOutside(FunctionsPopup, source, btnFunctionsMenu);
+        ClosePopupIfOutside(SubnetCalculatorPopup, source, btnFunctionsMenu);
+        ClosePopupIfOutside(LiquidContextPopup, source);
+    }
+
+    private void MainWindow_Deactivated(object? sender, EventArgs e)
+    {
+        PopupTransitionAnimation.Close(RecentCidrPopup);
+        PopupTransitionAnimation.Close(FunctionsPopup);
+        PopupTransitionAnimation.Close(SubnetCalculatorPopup);
+        PopupTransitionAnimation.Close(LiquidContextPopup);
+    }
+
+    private static void ClosePopupIfOutside(Popup popup, DependencyObject source, params DependencyObject[] additionalTargets)
+    {
+        if (!popup.IsOpen ||
+            IsWithinElement(source, popup.Child) ||
+            IsWithinElement(source, popup.PlacementTarget) ||
+            additionalTargets.Any(target => IsWithinElement(source, target)))
+        {
+            return;
+        }
+
+        PopupTransitionAnimation.Close(popup);
+    }
+
+    private static bool IsWithinElement(DependencyObject? element, DependencyObject? ancestor)
+    {
+        while (element is not null)
+        {
+            if (ReferenceEquals(element, ancestor)) return true;
+            element = element is Visual or System.Windows.Media.Media3D.Visual3D
+                ? VisualTreeHelper.GetParent(element) ?? LogicalTreeHelper.GetParent(element)
+                : LogicalTreeHelper.GetParent(element);
+        }
+
+        return false;
+    }
+
+    private bool? _isCompactScanInputLayout;
+
+    /// <summary>
+    /// Bố trí lại các trường nhập theo chiều rộng thực tế của vùng form.
+    /// Trên màn hình hẹp, CIDR và TCP ports được giữ toàn chiều rộng;
+    /// Timeout và concurrency nằm cùng hàng để tránh các ô quá hẹp.
+    /// </summary>
+    private void ScanInputGrid_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        ApplyScanInputLayout(e.NewSize.Width);
+    }
+
+    private void ApplyScanInputLayout(double availableWidth)
+    {
+        if (availableWidth <= 0 || ScanInputGrid is null)
+        {
+            return;
+        }
+
+        const double compactBreakpoint = 960;
+        bool compact = availableWidth < compactBreakpoint;
+        if (_isCompactScanInputLayout == compact)
+        {
+            return;
+        }
+
+        _isCompactScanInputLayout = compact;
+        ScanInputGrid.ColumnDefinitions.Clear();
+        ScanInputGrid.RowDefinitions.Clear();
+
+        if (compact)
+        {
+            ScanInputGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            ScanInputGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            for (int row = 0; row < 3; row++)
+            {
+                ScanInputGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            }
+
+            Grid.SetRow(pnlScanCidr, 0);
+            Grid.SetColumn(pnlScanCidr, 0);
+            Grid.SetColumnSpan(pnlScanCidr, 2);
+            pnlScanCidr.Margin = new Thickness(0, 0, 0, 10);
+
+            Grid.SetRow(pnlScanPorts, 1);
+            Grid.SetColumn(pnlScanPorts, 0);
+            Grid.SetColumnSpan(pnlScanPorts, 2);
+            pnlScanPorts.Margin = new Thickness(0, 0, 0, 10);
+
+            Grid.SetRow(pnlScanTimeout, 2);
+            Grid.SetColumn(pnlScanTimeout, 0);
+            Grid.SetColumnSpan(pnlScanTimeout, 1);
+            pnlScanTimeout.Margin = new Thickness(0, 0, 10, 0);
+
+            Grid.SetRow(pnlScanConcurrency, 2);
+            Grid.SetColumn(pnlScanConcurrency, 1);
+            Grid.SetColumnSpan(pnlScanConcurrency, 1);
+            pnlScanConcurrency.Margin = new Thickness(0);
+        }
+        else
+        {
+            ScanInputGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.5, GridUnitType.Star) });
+            ScanInputGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0.72, GridUnitType.Star) });
+            ScanInputGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0.92, GridUnitType.Star) });
+            ScanInputGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2.2, GridUnitType.Star) });
+            ScanInputGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+            StackPanel[] fields = { pnlScanCidr, pnlScanTimeout, pnlScanConcurrency, pnlScanPorts };
+            for (int column = 0; column < fields.Length; column++)
+            {
+                Grid.SetRow(fields[column], 0);
+                Grid.SetColumn(fields[column], column);
+                Grid.SetColumnSpan(fields[column], 1);
+                fields[column].Margin = column < fields.Length - 1
+                    ? new Thickness(0, 0, 12, 0)
+                    : new Thickness(0);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Điều chỉnh sidebar, margin nội dung và popup theo diện tích cửa sổ thực tế.
+    /// </summary>
+    private void MainWindow_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        bool compact = ActualWidth < 1000;
+        ApplyScanInputLayout(ScanInputGrid.ActualWidth);
+        WindowRoot.ColumnDefinitions[0].Width = new GridLength(compact ? 196 : 220);
+        NavigationSidebar.Margin = compact
+            ? new Thickness(10, 10, 0, 10)
+            : new Thickness(14, 14, 0, 14);
+        MainContentRoot.Margin = compact
+            ? new Thickness(12)
+            : new Thickness(16);
+
+        if (SubnetCalculatorScrollViewer is not null)
+        {
+            SubnetCalculatorScrollViewer.MaxHeight = Math.Max(280, ActualHeight - 120);
+        }
+
+        if (FunctionsPopup.IsOpen)
+        {
+            FunctionsPopup.HorizontalOffset = btnFunctionsMenu.ActualWidth - 320;
+        }
+
+        if (SubnetCalculatorPopup.IsOpen)
+        {
+            SubnetCalculatorPopup.HorizontalOffset = btnFunctionsMenu.ActualWidth - 420;
+        }
+    }
+
+    private void BtnFunctionsMenu_Click(object sender, RoutedEventArgs e)
+    {
+        if (FunctionsPopup.IsOpen)
+        {
+            PopupTransitionAnimation.Close(FunctionsPopup);
+            return;
+        }
+
+        PopupTransitionAnimation.Close(SubnetCalculatorPopup);
+        UpdateFunctionsPopupState();
+        FunctionsPopup.HorizontalOffset = btnFunctionsMenu.ActualWidth - 320;
+        PopupTransitionAnimation.Open(FunctionsPopup);
+    }
+
+    private void UpdateFunctionsPopupState()
+    {
+        bool hasResults = _scanResults.Count > 0;
+        bool scanIsRunning = Volatile.Read(ref _scanCancellationTokenSource) is not null;
+
+        btnMenuSubnetCalculator.IsEnabled = btnCalculate.IsEnabled;
+        btnUpdateOuiDatabase.IsEnabled = !scanIsRunning && !_isOuiUpdateInProgress;
+        btnMenuTcpTester.IsEnabled = btnTcpPortTester.IsEnabled;
+        btnMenuCopySelectedIp.IsEnabled = dgScanResults.SelectedItems.Count > 0;
+        btnMenuCopyAllIps.IsEnabled = hasResults;
+        btnMenuSelectAll.IsEnabled = hasResults;
+        btnMenuClearResults.IsEnabled = hasResults && !scanIsRunning;
+        btnMenuSettings.IsEnabled = btnSettings.IsEnabled;
+    }
+
+    private void MenuSubnetCalculator_Click(object sender, RoutedEventArgs e)
+    {
+        PopupTransitionAnimation.Close(FunctionsPopup);
+        OpenSubnetCalculatorPopup();
+    }
+
+    private void MenuTcpTester_Click(object sender, RoutedEventArgs e)
+    {
+        PopupTransitionAnimation.Close(FunctionsPopup);
+        BtnTcpPortTester_Click(sender, e);
+    }
+
+    private void MenuCopySelectedIp_Click(object sender, RoutedEventArgs e)
+    {
+        PopupTransitionAnimation.Close(FunctionsPopup);
+        ContextCopySelectedIp_Click(sender, e);
+    }
+
+    private void MenuCopyAllIps_Click(object sender, RoutedEventArgs e)
+    {
+        PopupTransitionAnimation.Close(FunctionsPopup);
+        ContextCopyAllIps_Click(sender, e);
+    }
+
+    private void MenuSelectAll_Click(object sender, RoutedEventArgs e)
+    {
+        PopupTransitionAnimation.Close(FunctionsPopup);
+        ContextSelectAll_Click(sender, e);
+    }
+
+    private void MenuClearResults_Click(object sender, RoutedEventArgs e)
+    {
+        PopupTransitionAnimation.Close(FunctionsPopup);
+        ContextClearResults_Click(sender, e);
+    }
+
+    private void MenuSettings_Click(object sender, RoutedEventArgs e)
+    {
+        PopupTransitionAnimation.Close(FunctionsPopup);
+        BtnSettings_Click(sender, e);
+    }
+
+    private void BtnCloseSubnetPopup_Click(object sender, RoutedEventArgs e)
+    {
+        PopupTransitionAnimation.Close(SubnetCalculatorPopup);
+    }
+
+    private void OpenSubnetCalculatorPopup()
+    {
+        // Căn mép phải popup theo mép phải nút để popup mở vào trong vùng nội dung,
+        // kể cả khi cửa sổ đang ở kích thước hẹp.
+        SubnetCalculatorPopup.HorizontalOffset = btnFunctionsMenu.ActualWidth - 420;
+        SubnetCalculatorScrollViewer.MaxHeight = Math.Max(280, ActualHeight - 120);
+        PopupTransitionAnimation.Open(SubnetCalculatorPopup);
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+        {
+            txtIpAddress.Focus();
+            txtIpAddress.SelectAll();
+        }));
     }
 
     private void UpdateContextPopupState()
@@ -208,12 +913,13 @@ public partial class MainWindow : Window
 
     private void CloseLiquidContextPopup()
     {
-        LiquidContextPopup.IsOpen = false;
+        PopupTransitionAnimation.Close(LiquidContextPopup);
     }
 
     private void ContextCalculate_Click(object sender, RoutedEventArgs e)
     {
         CloseLiquidContextPopup();
+        OpenSubnetCalculatorPopup();
         BtnCalculate_Click(sender, e);
     }
 
@@ -306,6 +1012,7 @@ public partial class MainWindow : Window
         }
 
         _scanResults.Clear();
+        UpdateScanVisibleCount();
         btnExportCsv.IsEnabled = false;
         prgScanProgress.Value = 0;
         lblScanStatus.Text = "Kết quả quét đã được xóa.";
@@ -357,24 +1064,70 @@ public partial class MainWindow : Window
     /// </summary>
     private void BtnNavigateScan_Click(object sender, RoutedEventArgs e)
     {
+        PopupTransitionAnimation.Close(FunctionsPopup);
+        PopupTransitionAnimation.Close(SubnetCalculatorPopup);
         MainContentRoot.Visibility = Visibility.Visible;
         DeviceInventoryPage.Visibility = Visibility.Collapsed;
-        SetActiveNavigation(inventorySelected: false);
+        InfrastructureManagementPage.Visibility = Visibility.Collapsed;
+        InfrastructureManagementPage.SetPageActive(false);
+        SetActiveNavigation("scan");
     }
 
-    private void BtnNavigateInventory_Click(object sender, RoutedEventArgs e)
+    private async void BtnNavigateInventory_Click(object sender, RoutedEventArgs e)
     {
-        // Hợp nhất dữ liệu quét mới nhất trước khi hiển thị danh mục đã lưu.
-        DeviceInventoryPage.RefreshFromScan(_scanResults.ToList());
+        PopupTransitionAnimation.Close(FunctionsPopup);
+        PopupTransitionAnimation.Close(SubnetCalculatorPopup);
         MainContentRoot.Visibility = Visibility.Collapsed;
+        InfrastructureManagementPage.Visibility = Visibility.Collapsed;
+        InfrastructureManagementPage.SetPageActive(false);
         DeviceInventoryPage.Visibility = Visibility.Visible;
-        SetActiveNavigation(inventorySelected: true);
+        SetActiveNavigation("inventory");
+
+        await DeviceInventoryPage.ReloadFromStorageAsync();
     }
 
-    private void SetActiveNavigation(bool inventorySelected)
+    private async void BtnNavigateInfrastructure_Click(object sender, RoutedEventArgs e)
     {
-        btnNavigateScan.Tag = inventorySelected ? "Inactive" : "Active";
-        btnNavigateInventory.Tag = inventorySelected ? "Active" : "Inactive";
+        PopupTransitionAnimation.Close(FunctionsPopup);
+        PopupTransitionAnimation.Close(SubnetCalculatorPopup);
+        MainContentRoot.Visibility = Visibility.Collapsed;
+        DeviceInventoryPage.Visibility = Visibility.Collapsed;
+        InfrastructureManagementPage.Visibility = Visibility.Visible;
+        InfrastructureManagementPage.SetPageActive(true);
+        SetActiveNavigation("infrastructure");
+
+        // Đưa I/O đọc JSON ra worker thread, không giữ UI khi mở trang quản lý hạ tầng.
+        await InfrastructureManagementPage.RefreshFromStorageAsync();
+    }
+
+    private void SetActiveNavigation(string selectedPage)
+    {
+        btnNavigateScan.Tag = selectedPage == "scan" ? "Active" : "Inactive";
+        btnNavigateInventory.Tag = selectedPage == "inventory" ? "Active" : "Inactive";
+        btnNavigateInfrastructure.Tag = selectedPage == "infrastructure" ? "Active" : "Inactive";
+    }
+
+    private string NormalizeNetworkCidr(string cidrInput)
+    {
+        string[] parts = cidrInput.Trim().Split('/');
+        if (parts.Length != 2 || !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out int prefix))
+        {
+            return cidrInput.Trim();
+        }
+
+        try
+        {
+            SubnetInfo subnet = _networkCalculator.CalculateSubnet(parts[0], prefix);
+            return $"{subnet.NetworkAddress}/{prefix}";
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return cidrInput.Trim();
+        }
+        catch (ArgumentException)
+        {
+            return cidrInput.Trim();
+        }
     }
 
     private void BtnTcpPortTester_Click(object sender, RoutedEventArgs e)
@@ -520,38 +1273,41 @@ public partial class MainWindow : Window
             }
         }
 
-        if (enableDiscovery && probeNonResponsiveHosts)
+        int targetAddressCount;
+        try
         {
-            try
+            targetAddressCount = _networkScanner.GetTargetAddress(cidrInput).Count;
+        }
+        catch (ArgumentException ex)
+        {
+            MessageBox.Show(ex.Message, "Dải mạng không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (enableDiscovery && probeNonResponsiveHosts && targetAddressCount > 1024)
+        {
+            MessageBoxResult confirm = MessageBox.Show(
+                $"Bạn đang bật dò TCP trên cả IP không phản hồi Ping với {targetAddressCount:N0} địa chỉ × {discoveryPorts.Count:N0} port. " +
+                "Lượt quét có thể mất nhiều thời gian và tạo nhiều kết nối thử.\n\nBạn có muốn tiếp tục?",
+                "Xác nhận LAN Device Discovery Pro",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+            if (confirm != MessageBoxResult.Yes)
             {
-                int targetCount = _networkScanner.GetTargetAddress(cidrInput).Count;
-                if (targetCount > 1024)
-                {
-                    MessageBoxResult confirm = MessageBox.Show(
-                        $"Bạn đang bật dò TCP trên cả IP không phản hồi Ping với {targetCount:N0} địa chỉ × {discoveryPorts.Count:N0} port. " +
-                        "Lượt quét có thể mất nhiều thời gian và tạo nhiều kết nối thử.\n\nBạn có muốn tiếp tục?",
-                        "Xác nhận LAN Device Discovery Pro",
-                        MessageBoxButton.YesNo,
-                        MessageBoxImage.Warning);
-                    if (confirm != MessageBoxResult.Yes)
-                    {
-                        return;
-                    }
-                }
-            }
-            catch (ArgumentException ex)
-            {
-                MessageBox.Show(ex.Message, "Dải mạng không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
         }
 
-        if (Volatile.Read(ref _scanCancellationTokenSource) is not null || _isOuiUpdateInProgress)
+        if (Volatile.Read(ref _scanCancellationTokenSource) is not null ||
+            _selectedPingCancellationTokenSource is not null || _isOuiUpdateInProgress)
         {
             return;
         }
 
+        SaveRecentScanCidrs(new[] { cidrInput }.Concat(_recentScanCidrs));
+
         _scanResults.Clear();
+        UpdateScanVisibleCount();
         btnExportCsv.IsEnabled = false;
         prgScanProgress.Value = 0;
         lblScanStatus.Text = enableDiscovery
@@ -561,9 +1317,11 @@ public partial class MainWindow : Window
         _lastScanCidr = cidrInput;
         _lastTimeoutMs = timeoutMs;
         _lastMaxConcurrency = maxConcurrency;
+        DateTime scanTimestampUtc = DateTime.UtcNow;
 
         btnStartScan.IsEnabled = false;
         btnStopScan.IsEnabled = true;
+        UpdateScanSelectionActions();
         btnSettings.IsEnabled = false;
         txtScanCidr.IsEnabled = false;
         txtTimeoutMs.IsEnabled = false;
@@ -584,6 +1342,7 @@ public partial class MainWindow : Window
         int noReplyCount = 0;
         int errorCount = 0;
         bool hasPingScanCompleted = false;
+        bool scanCompleted = false;
         bool isDeviceDiscoveryPhase = false;
         int discoveryCompletedCount = 0;
         int discoveryTotalCount = 0;
@@ -757,6 +1516,8 @@ public partial class MainWindow : Window
                     $" • Không phản hồi: {counts.NoReply:N0}" +
                     $" • Lỗi: {counts.Errors:N0}";
             }
+
+            scanCompleted = true;
         }
         catch (OperationCanceledException)
         {
@@ -837,11 +1598,19 @@ public partial class MainWindow : Window
             chkProbeNonPingHosts.IsEnabled = true;
             txtDiscoveryPorts.IsEnabled = true;
             DiscoveryOptions_Changed(this, new RoutedEventArgs());
+            UpdateScanSelectionActions();
 
-            // Nếu người dùng đang ở trang thiết bị trong lúc scan chạy, đồng bộ cả kết quả cuối hoặc một phần.
-            if (DeviceInventoryPage.Visibility == Visibility.Visible)
+            // Đồng bộ danh mục sau khi quét kết thúc, không gắn thao tác lưu dữ liệu vào việc chuyển trang.
+            // Lưu JSON chạy nền để tránh khóa giao diện khi danh sách lớn.
+            await DeviceInventoryPage.RefreshFromScanAsync(
+                _scanResults.ToArray(),
+                NormalizeNetworkCidr(_lastScanCidr),
+                scanTimestampUtc,
+                scanCompleted,
+                enableDiscovery);
+            if (InfrastructureManagementPage.Visibility == Visibility.Visible)
             {
-                DeviceInventoryPage.RefreshFromScan(_scanResults.ToList());
+                await InfrastructureManagementPage.RefreshFromStorageAsync();
             }
         }
     }
@@ -888,12 +1657,13 @@ public partial class MainWindow : Window
             return;
         }
 
+        PopupTransitionAnimation.Close(FunctionsPopup);
         _isOuiUpdateInProgress = true;
         btnUpdateOuiDatabase.IsEnabled = false;
         btnStartScan.IsEnabled = false;
         btnSettings.IsEnabled = false;
-        string originalButtonText = btnUpdateOuiDatabase.Content?.ToString() ?? "Cập nhật OUI";
-        btnUpdateOuiDatabase.Content = "Đang tải...";
+        string previousStatus = lblScanStatus.Text;
+        lblScanStatus.Text = "Đang tải OUI registry từ IEEE...";
 
         try
         {
@@ -932,7 +1702,7 @@ public partial class MainWindow : Window
         finally
         {
             _isOuiUpdateInProgress = false;
-            btnUpdateOuiDatabase.Content = originalButtonText;
+            lblScanStatus.Text = previousStatus;
             btnStartScan.IsEnabled = true;
             btnSettings.IsEnabled = true;
             DiscoveryOptions_Changed(this, new RoutedEventArgs());
@@ -1025,6 +1795,9 @@ public partial class MainWindow : Window
         OpenTcpPorts = discoveryResult.OpenTcpPorts,
         PortsScanned = discoveryResult.PortsScanned,
         OpenPortCount = discoveryResult.OpenPortCount,
+        TcpRespondedCount = discoveryResult.TcpRespondedCount,
+        TcpProbeErrorCount = discoveryResult.TcpProbeErrorCount,
+        TcpTimeoutCount = discoveryResult.TcpTimeoutCount,
         TcpResponseTimeMs = discoveryResult.TcpResponseTimeMs
     };
 
@@ -1041,6 +1814,9 @@ public partial class MainWindow : Window
         OpenTcpPorts = source.OpenTcpPorts,
         PortsScanned = source.PortsScanned,
         OpenPortCount = source.OpenPortCount,
+        TcpRespondedCount = source.TcpRespondedCount,
+        TcpProbeErrorCount = source.TcpProbeErrorCount,
+        TcpTimeoutCount = source.TcpTimeoutCount,
         TcpResponseTimeMs = source.TcpResponseTimeMs
     };
 
@@ -1063,6 +1839,7 @@ public partial class MainWindow : Window
         }
 
         _scanResults.Add(updatedResult);
+        UpdateScanVisibleCount();
     }
 
     /// <summary>
@@ -1164,32 +1941,14 @@ public partial class MainWindow : Window
         {
             _scanResults.Add(result);
         }
+        UpdateScanVisibleCount();
     }
 
     private static IReadOnlyList<HostScanResult> SortResults(IEnumerable<HostScanResult> results)
     {
         return results
-            .OrderBy(result => GetIpv4SortKey(result.IpAddress))
+            .OrderBy(result => result.Ipv4SortKey)
             .ToArray();
-    }
-
-    private static uint GetIpv4SortKey(string ipAddress)
-    {
-        if (!IPAddress.TryParse(ipAddress, out IPAddress? parsedAddress))
-        {
-            return uint.MaxValue;
-        }
-
-        byte[] bytes = parsedAddress.GetAddressBytes();
-        if (bytes.Length != 4)
-        {
-            return uint.MaxValue;
-        }
-
-        return ((uint)bytes[0] << 24) |
-               ((uint)bytes[1] << 16) |
-               ((uint)bytes[2] << 8) |
-               bytes[3];
     }
 
     private static (int Alive, int NoReply, int Errors) CountResults(

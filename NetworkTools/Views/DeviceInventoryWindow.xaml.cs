@@ -18,16 +18,19 @@ public partial class DeviceInventoryWindow : Window
     private readonly ObservableCollection<InventoryDevice> _inventory = new();
     private readonly List<HostScanResult> _latestScan;
     private bool _isLoading;
+    private bool _isUpdatingSort;
+    private bool _sortDescending;
 
     public DeviceInventoryWindow(IEnumerable<HostScanResult> latestScan)
     {
         InitializeComponent();
+        _isLoading = true;
         _latestScan = latestScan.ToList();
         foreach (InventoryDevice device in _service.Load()) _inventory.Add(device);
         DeviceInventoryService.MergeScanResults(_inventory, _latestScan);
-        dgScanList.ItemsSource = _inventory;
-        itemsDeviceCards.ItemsSource = _inventory;
-        _isLoading = true;
+        cboScanIpSort.SelectedIndex = 0;
+        cboInventoryIpSort.SelectedIndex = 0;
+        RefreshDisplayedLists();
         RefreshCounters();
         _isLoading = false;
         if (_latestScan.Count > 0) SaveInventory(false);
@@ -56,15 +59,41 @@ public partial class DeviceInventoryWindow : Window
 
     private void TxtSearch_TextChanged(object sender, TextChangedEventArgs e)
     {
-        string query = sender is TextBox box ? box.Text.Trim() : string.Empty;
+        RefreshDisplayedLists();
+    }
+
+    private void IpSort_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isLoading || _isUpdatingSort || !IsLoaded || sender is not ComboBox sortComboBox) return;
+
+        _sortDescending = sortComboBox.SelectedIndex == 1;
+        _isUpdatingSort = true;
+        cboScanIpSort.SelectedIndex = _sortDescending ? 1 : 0;
+        cboInventoryIpSort.SelectedIndex = _sortDescending ? 1 : 0;
+        _isUpdatingSort = false;
+        RefreshDisplayedLists();
+    }
+
+    private void RefreshDisplayedLists()
+    {
+        dgScanList.ItemsSource = GetFilteredInventory(txtScanSearch?.Text);
+        itemsDeviceCards.ItemsSource = GetFilteredInventory(txtDeviceSearch?.Text);
+    }
+
+    private List<InventoryDevice> GetFilteredInventory(string? searchText)
+    {
+        string query = searchText?.Trim() ?? string.Empty;
         IEnumerable<InventoryDevice> filtered = _inventory.Where(device =>
             string.IsNullOrWhiteSpace(query) ||
             device.IpAddress.Contains(query, StringComparison.OrdinalIgnoreCase) ||
             device.Hostname.Contains(query, StringComparison.OrdinalIgnoreCase) ||
             device.MacAddress.Contains(query, StringComparison.OrdinalIgnoreCase) ||
             device.DeviceType.Contains(query, StringComparison.OrdinalIgnoreCase));
-        if (sender == txtScanSearch) dgScanList.ItemsSource = filtered.ToList();
-        else itemsDeviceCards.ItemsSource = filtered.ToList();
+
+        return (_sortDescending
+                ? filtered.OrderByDescending(device => device.Ipv4SortKey)
+                : filtered.OrderBy(device => device.Ipv4SortKey))
+            .ToList();
     }
 
     private void DeviceType_SelectionChanged(object sender, SelectionChangedEventArgs e)

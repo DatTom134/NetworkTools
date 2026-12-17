@@ -1,7 +1,7 @@
 # PROJECT_CONTEXT: NetworkTools
 
-**Cập nhật gần nhất:** 2026-10-26 — bổ sung Device Inventory, hai chế độ hiển thị Danh sách scan / Thông tin thiết bị, lưu danh mục JSON cục bộ và thẻ thiết bị theo thứ bậc thông tin; build/runtime của gói cập nhật vẫn chờ kiểm thử trên Windows.  
-**Trạng thái hiện tại:** Phiên bản cũ đã được người dùng xác nhận chạy được. Source cập nhật được bàn giao gồm subnet calculator, Network Scanner, LAN Device Discovery Pro, CSV, Settings, TCP Port Tester, Liquid Glass context menu và Device Inventory. Đã kiểm tra tĩnh ở cấp source/gói; chưa có xác nhận build/runtime Windows cho toàn bộ gói mới và chưa xác nhận push bản cập nhật này lên GitHub.
+**Cập nhật gần nhất:** 2026-10-31 — thêm bộ lọc cho các danh sách và Ping lại một/nhiều IP theo selection ở Scan Results, Device Inventory và Infrastructure Management; có service ICMP riêng, cancellation, tiến độ và giới hạn concurrency (build/runtime vẫn cần kiểm thử trên Windows).  
+**Trạng thái hiện tại:** Source tích hợp có scanner/CSV/Settings, TCP Port Tester, Liquid Glass context menu, LAN Device Discovery Pro, Device Inventory, sidebar A/B, Infrastructure Management, bộ lọc danh sách và Ping lại theo nhóm IP được chọn. Đã chạy kiểm tra tĩnh XML/XAML và đối chiếu event handler; chưa có xác nhận build/runtime Windows cho bản mới.
 
 ## 1. Tổng quan dự án
 
@@ -16,35 +16,36 @@
 ```text
 NetworkTools/
 ├── NetworkTools.csproj
-├── App.xaml                         # ShutdownMode=OnMainWindowClose; startup trong App.xaml.cs
+├── App.xaml
 ├── App.xaml.cs
-├── Views/                           # Cửa sổ và giao diện WPF
-│   ├── MainWindow.xaml
-│   ├── MainWindow.xaml.cs
-│   ├── SettingsWindow.xaml
-│   ├── SettingsWindow.xaml.cs
-│   ├── TcpPortTesterWindow.xaml
-│   ├── TcpPortTesterWindow.xaml.cs
-│   ├── DeviceInventoryWindow.xaml
-│   └── DeviceInventoryWindow.xaml.cs
-├── Models/                          # Model dữ liệu
+├── Views/
+│   ├── MainWindow.xaml / MainWindow.xaml.cs
+│   ├── DeviceInventoryView.xaml / DeviceInventoryView.xaml.cs  # UserControl trong MainWindow
+│   ├── InfrastructureManagementView.xaml / InfrastructureManagementView.xaml.cs  # Quản lý hạ tầng
+│   ├── SettingsWindow.xaml / SettingsWindow.xaml.cs
+│   └── TcpPortTesterWindow.xaml / TcpPortTesterWindow.xaml.cs
+├── Models/
 │   ├── AppSettings.cs
-│   ├── SubnetInfo.cs
-│   ├── HostScanResult.cs
-│   ├── DeviceDiscoveryResult.cs
 │   ├── DeviceDiscoveryProgressInfo.cs
+│   ├── DeviceDiscoveryResult.cs
+│   ├── HostScanResult.cs
+│   ├── InventoryDevice.cs
+│   ├── InfrastructureNetworkSummary.cs
+│   ├── InfrastructureDeviceTypeSummary.cs
 │   ├── ScanProgressInfo.cs
-│   ├── TcpPortTestResult.cs
-│   └── InventoryDevice.cs
-├── Services/                        # Logic kỹ thuật/nghiệp vụ
+│   ├── SubnetInfo.cs
+│   └── TcpPortTestResult.cs
+├── Services/
 │   ├── AppSettingsService.cs
+│   ├── CsvExportService.cs
+│   ├── DeviceDiscoveryService.cs
+│   ├── DeviceInventoryService.cs
 │   ├── NetworkCalculator.cs
 │   ├── NetworkScanner.cs
-│   ├── DeviceDiscoveryService.cs
 │   ├── OuiVendorLookupService.cs
-│   ├── CsvExportService.cs
-│   ├── TcpPortTesterService.cs
-│   └── DeviceInventoryService.cs
+│   ├── SelectedIpPingService.cs
+│   └── TcpPortTesterService.cs
+├── AI_UI_LAYOUT_RULES.md
 ├── CODING_STANDARDS.md
 ├── PROJECT_CONTEXT.md
 └── wpf_xaml_ui_design_standards.md
@@ -53,10 +54,10 @@ NetworkTools/
 ### Quy ước tổ chức giao diện
 
 - Trong gói tích hợp Settings hiện tại, `Views/` nằm trực tiếp dưới thư mục project, cùng cấp với `Models/` và `Services/`.
-- `MainWindow.xaml`, `SettingsWindow.xaml`, `TcpPortTesterWindow.xaml` và `DeviceInventoryWindow.xaml` cùng code-behind tương ứng nằm trong `Views/`.
+- `MainWindow.xaml`, `SettingsWindow.xaml`, `TcpPortTesterWindow.xaml`, `DeviceInventoryView.xaml` và `InfrastructureManagementView.xaml` cùng code-behind tương ứng nằm trong `Views/`. Hai trang inventory/management là UserControl nhúng vào vùng B của MainWindow, không mở cửa sổ riêng.
 - `App.xaml.cs` mở `MainWindow` trong `OnStartup` và ghi lỗi vào `%LOCALAPPDATA%\NetworkTools\startup-error.log`. Nếu `App.xaml`/`App.xaml.cs` của repository có logic khởi động tùy chỉnh, hãy hợp nhất thay vì ghi đè mù quáng.
 - Namespace và `x:Class` vẫn là `NetworkTools`; đường dẫn thư mục không yêu cầu đổi namespace.
-- `Models/` chứa cấu trúc dữ liệu; `Services/` chứa logic nghiệp vụ/kỹ thuật. `InventoryDevice` biểu diễn một bản ghi inventory; `DeviceInventoryService` chịu trách nhiệm tải/lưu và hợp nhất dữ liệu scan với danh mục. Không đặt thuật toán quét mạng, tính subnet hoặc lưu trữ dữ liệu trong XAML.
+- `Models/` chứa cấu trúc dữ liệu; `Services/` chứa logic nghiệp vụ/kỹ thuật. Không đặt thuật toán quét mạng hoặc tính subnet trong view.
 - Với WPF SDK-style project, XAML được tự phát hiện theo mặc định; không thêm lại cùng một file vào `.csproj` nếu đã dùng wildcard mặc định.
 
 > Đây là bản đồ thành phần đã biết và cấu trúc mục tiêu được khuyến nghị, không khẳng định là danh sách đầy đủ của repository. Khi tiếp tục, đối chiếu với cây thư mục thực tế và tên class/property; không tự ý đổi đường dẫn hoặc tạo file trùng chức năng.
@@ -69,21 +70,17 @@ NetworkTools/
 
 - `CODING_STANDARDS.md`: quy tắc cốt lõi phải tuân thủ khi sửa code và XAML, bao gồm design tokens và checklist nghiệm thu UI.
 - `wpf_xaml_ui_design_standards.md`: tài liệu tham chiếu đầy đủ cho spacing, typography, kích thước control, bố cục theo tình huống, DataGrid, accessibility và Design System.
-- `AI_UI_LAYOUT_RULES.md` quy định AI phải ưu tiên không gian theo các vùng chính/phụ do người dùng chỉ định, điều chỉnh mức trang trí theo từ khóa “tối giản” hoặc “làm đẹp”, đồng thời giữ riêng vai trò của danh sách scan và danh mục thiết bị lâu dài.
-- Khi tài liệu có giá trị khuyến nghị khác nhau theo ngữ cảnh, ưu tiên yêu cầu cụ thể của người dùng, khả năng đọc/thao tác và kiểm thử thực tế; giữ bộ token nhất quán nhưng không áp máy móc tỉ lệ mặc định.
+- Khi tài liệu có giá trị khuyến nghị khác nhau theo ngữ cảnh, ưu tiên khả năng đọc/thao tác và kiểm thử thực tế; giữ một bộ token nhất quán thay vì áp máy móc mọi giá trị.
 
 ### Đã áp dụng vào `Views/MainWindow.xaml` trong gói cập nhật
 
-- Bố cục theo ưu tiên người dùng: `LAN Device Discovery Pro` và bảng kết quả là khu vực chính bên phải; bảng nhận phần lớn chiều cao còn lại. `Subnet calculator` và `Kết quả subnet` là khu vực phụ trong sidebar 300 DIP bên trái.
+- Bố cục dashboard cho công cụ subnet và quét ICMP; vùng kết quả chiếm phần không gian làm việc chính và bố cục dùng `Grid` cùng `Auto`/`*` sizing.
 - Dùng `Segoe UI`, các mức chữ có thứ bậc và màu semantic tập trung trong `Window.Resources`.
 - Thêm token spacing dùng lại; điều chỉnh padding/margin theo thang 4/8/12/16/24/32 DIP ở các vùng chính.
 - Chuẩn hóa control input/button và DataGrid theo kích thước desktop; DataGrid bật virtualization, header rõ ràng và hỗ trợ tooltip khi nội dung cell bị cắt.
 - Giữ các tên control đang dùng trong code-behind: `txtIpAddress`, `btnCalculate`, `txtResult`, `txtScanCidr`, `txtTimeoutMs`, `txtConcurrency`, `btnStartScan`, `btnStopScan`, `lblScanStatus`, `prgScanProgress`, `dgScanResults`.
 - Giữ các handler `BtnCalculate_Click`, `BtnStartScan_Click`, `BtnStopScan_Click`; bổ sung `btnExportCsv`/`BtnExportCsv_Click` cho xuất báo cáo. Không đổi tên control đang được code-behind sử dụng.
 - Giữ focus indicator cho điều hướng bàn phím và dùng nhãn trạng thái bằng chữ cùng màu.
-- `DeviceInventoryWindow` dùng sidebar tối giản bên trái với hai mục điều hướng riêng: `Danh sách scan` và `Thông tin thiết bị`; vùng nội dung bên phải đổi theo mục được chọn.
-- Mục `Thông tin thiết bị` trình bày các bản ghi thành danh sách thẻ dọc; ưu tiên IP (lớn nhất), hostname, hãng, trạng thái/MAC, loại thiết bị, TCP ports và thời điểm thấy gần nhất theo thứ bậc giảm dần.
-- Các số liệu tổng hợp được tính từ dữ liệu inventory đang lưu: tổng bản ghi, trạng thái `Online` gần nhất trong dữ liệu, có MAC và chưa phân loại. Không hard-code số liệu.
 
 ### Trạng thái kiểm chứng giao diện
 
@@ -170,11 +167,6 @@ Code-behind quản lý `CancellationTokenSource`, ghi nhận kết quả hoàn t
 - [ ] Xuất CSV khi quét hoàn tất; xác nhận header, số dòng, tiếng Việt, giá trị trống và ký tự phức tạp trong `Details`.
 - [ ] Xuất CSV sau khi bấm Stop; xác nhận file chứa toàn bộ kết quả đã thu nhận trước khi hủy.
 - [ ] Hủy hộp thoại Save As; xác nhận ứng dụng không báo lỗi và dữ liệu trên bảng không đổi.
-- [ ] Mở Device Inventory và xác nhận hai mục `Danh sách scan` / `Thông tin thiết bị` điều hướng đúng.
-- [ ] Quét lại cùng IP và xác nhận inventory hợp nhất chứ không tạo bản ghi trùng theo IP; loại thiết bị, ghi chú và `FirstSeen` được giữ.
-- [ ] Đổi loại thiết bị, lưu, đóng/mở cửa sổ rồi xác nhận dữ liệu còn lại trong `%LOCALAPPDATA%\NetworkTools\device-inventory.json`.
-- [ ] Xác nhận bộ đếm lấy từ record thật, CSV có phân loại và FirstSeen/LastSeen.
-- [ ] Thử file JSON lỗi hoặc không có quyền; xác nhận lỗi đọc/lưu không bị nhầm thành thao tác thành công.
 
 ### Ưu tiên 2 — Rà soát và hoàn thiện
 
@@ -186,7 +178,7 @@ Code-behind quản lý `CancellationTokenSource`, ghi nhận kết quả hoàn t
 ### Backlog chưa xác nhận đã triển khai
 
 - Chưa có xác nhận về hỗ trợ IPv6.
-- Đã bổ sung xuất CSV và lưu Device Inventory dạng JSON cục bộ; cả hai cần kiểm thử thủ công trên Windows. Chưa có lịch sử scan độc lập theo từng phiên, đồng bộ inventory qua nhiều máy hoặc logging giám sát lâu dài được xác nhận.
+- Đã bổ sung xuất CSV; cần kiểm thử thủ công trên Windows. Chưa có xác nhận về JSON, lịch sử scan hoặc logging bền vững.
 - Chưa có xác nhận về unit test hoặc automated integration test.
 - Các mục backlog chỉ thực hiện khi được yêu cầu hoặc sau khi thống nhất phạm vi.
 
@@ -268,49 +260,134 @@ Network Scanner đã được mở rộng bằng `DeviceDiscoveryService` (khôn
 - Chỉ các TCP port trong danh sách nhập mới được kiểm tra. `Open` nghĩa là TCP connect đã thành công; `None detected` không chứng minh máy đích hoàn toàn offline.
 - Chưa có xác nhận build/runtime Windows cho phiên tích hợp này. Trước khi commit, chạy `dotnet clean`, `dotnet build`, `dotnet run`, thử dải nhỏ /24, thử Stop và thử CSV.
 
+## Persistent Device Inventory
+The application includes a Device Inventory page with a minimal left sidebar and two distinct destinations: “Danh sách scan” for observed scan records and “Thông tin thiết bị” for persistent device cards. Device inventory is saved locally at `%LOCALAPPDATA%\NetworkTools\device-inventory.json`. Cards prioritize IP, hostname, manufacturer/MAC/status, and then open TCP ports/last-seen time. Users can classify devices as computer, industrial PC, printer, switch, Wi-Fi router, access point, firewall, core switch, laptop, phone, camera, server, other, or unclassified. The inventory merges new scan observations by IP while preserving manually selected device category and notes.
 
-## Cập nhật 2026-10-26 — Ưu tiên không gian vùng chính/phụ
 
-- Bố cục `Views/MainWindow.xaml` được tổ chức lại theo sidebar phụ bên trái và vùng làm việc chính bên phải.
-- `LAN Device Discovery Pro` nằm ở hàng `Auto` phía trên; `Kết quả quét mạng` nằm ở hàng `*` để nhận toàn bộ chiều cao còn lại. Bảng không còn bị cân diện tích gần bằng panel nhập liệu.
-- `Subnet calculator` và `Kết quả subnet` được đưa vào sidebar rộng 300 DIP; kết quả subnet có chiều cao giới hạn và vùng text cuộn, nhằm không cạnh tranh diện tích với bảng thiết bị.
-- Tạo `AI_UI_LAYOUT_RULES.md` và đưa quy tắc ưu tiên chính/phụ, minimal khi yêu cầu tối giản, high-polish khi yêu cầu làm đẹp vào `CODING_STANDARDS.md` và `wpf_xaml_ui_design_standards.md`.
-- Static XML/XAML, sự tồn tại/duy nhất của control, và đối chiếu event handler đã được kiểm tra. Build WPF, hiển thị thật và scaling còn cần xác nhận trên Windows.
+## Cập nhật 2026-10-26 — Điều hướng sidebar A/B
 
-## Cập nhật 2026-10-26 — Device Inventory / Quản lý danh mục thiết bị
+- MainWindow được tổ chức thành hai vùng cố định: **A — sidebar điều hướng bên trái** và **B — vùng nội dung chính bên phải**.
+- Sidebar có hai mục điều hướng nội dung: `Danh sách scan` và `Thông tin thiết bị`. Chọn một mục sẽ thay đổi phần hiển thị bên phải; không tạo cửa sổ mới khi chuyển sang Thông tin thiết bị.
+- `Danh sách scan` tập trung vào vùng nhập liệu quét và bảng kết quả; Subnet Calculator là công cụ phụ trong popup được mở từ nút trên header, không chiếm không gian thường trực. `Thông tin thiết bị` dùng `Views/DeviceInventoryView.xaml` / `.xaml.cs`, hiển thị số liệu tổng hợp và danh sách thẻ từ `DeviceInventoryService`.
+- `TCP Port Tester` và `Cài đặt` ở nhóm Công cụ của sidebar vẫn gọi các chức năng hiện có (TCP tester là cửa sổ công cụ; Settings là modal). Hai mục này không thay thế hai mục điều hướng nội dung.
+- `DeviceInventoryWindow.xaml` / `.xaml.cs` được loại khỏi cấu trúc mục tiêu để tránh hiểu nhầm inventory vẫn là một cửa sổ riêng.
+- Đổi trang chỉ thay đổi `Visibility` và trạng thái điều hướng; không hợp nhất dữ liệu hoặc ghi JSON trong thao tác chuyển trang.
+- Khi một lượt scan kết thúc (kể cả có kết quả một phần), `MainWindow` gọi `DeviceInventoryView.RefreshFromScanAsync()`. Việc hợp nhất dùng dictionary theo IP để tránh tìm tuyến tính lặp lại; snapshot JSON được ghi trên thread nền.
+- Danh sách thẻ dùng `ListBox` + `VirtualizingStackPanel`, `CanContentScroll=True` và virtualization mode `Recycling`, để chỉ dựng các item cần hiển thị khi danh mục lớn.
+- Static XML/XAML và kiểm tra event/control cần chạy lại sau refactor. WPF build/runtime chưa được xác nhận trong môi trường tạo source; cần kiểm thử trên Windows.
 
-### File và trách nhiệm
-- `Models/InventoryDevice.cs`: bản ghi thiết bị gồm `IpAddress`, `Hostname`, `MacAddress`, `Manufacturer`, `DeviceType`, `OpenTcpPorts`, `Status`, `PingMs`, `FirstSeen`, `LastSeen` và `Notes`.
-- `Services/DeviceInventoryService.cs`: tải/lưu danh mục JSON và hợp nhất quan sát từ `HostScanResult`.
-- `Views/DeviceInventoryWindow.xaml` / `.xaml.cs`: cửa sổ quản lý inventory, sidebar trái, các bộ đếm, bảng scan, thẻ thiết bị, tìm kiếm, phân loại và xuất CSV.
-- `Views/MainWindow.xaml` / `.xaml.cs`: có nút mở cửa sổ thiết bị và truyền các kết quả scan hiện có sang cửa sổ inventory.
 
-### Lưu trữ và hợp nhất dữ liệu
-- Đường dẫn dữ liệu cục bộ: `%LOCALAPPDATA%\NetworkTools\device-inventory.json`.
-- `DeviceInventoryService.Save` serialize JSON có định dạng dễ đọc, ghi file tạm rồi chuyển file tạm thành file chính nhằm giảm nguy cơ để lại file dở dang khi lưu.
-- Khi khởi tạo cửa sổ inventory, ứng dụng tải dữ liệu đã lưu rồi hợp nhất kết quả scan đang có theo `IpAddress`. `LastSeen`, trạng thái và những trường quan sát từ mạng được cập nhật; các trường do người dùng quản lý như `DeviceType`, `Notes` và `FirstSeen` cần được giữ lại khi bản ghi đã tồn tại.
-- `Danh sách scan` và `Thông tin thiết bị` là hai mục điều hướng/hiển thị riêng. Trong implementation hiện tại chúng cùng dựa trên collection inventory đã được hợp nhất; `Danh sách scan` tập trung vào dạng bảng/IP và `Thông tin thiết bị` tập trung vào thẻ có phân loại. Chưa phải hai kho dữ liệu độc lập hay lịch sử từng phiên scan.
-- Danh mục được tự lưu khi có kết quả scan mới; khi người dùng đổi loại thiết bị, cần bấm `Lưu thay đổi` để ghi chỉnh sửa.
+## Cập nhật 2026-10-30 — Infrastructure Management
 
-### Phân loại và hiển thị
-- Loại thiết bị được người dùng chọn thủ công: `Máy tính`, `Máy tính công nghiệp`, `Máy in`, `Switch`, `Router Wi-Fi`, `Access Point`, `Firewall`, `Switch core`, `Laptop`, `Điện thoại`, `Camera`, `Server`, `Khác`, `Chưa phân loại`.
-- Thẻ thiết bị đặt IP ở kích thước nổi bật nhất, kế đến hostname; hãng, trạng thái và MAC ở cấp thứ hai; loại thiết bị, port mở và `LastSeen` cung cấp thông tin hỗ trợ với độ nhấn thấp hơn.
-- Các bộ đếm hiện có: tổng bản ghi, số bản ghi có trạng thái `Online`, số bản ghi có MAC và số bản ghi `Chưa phân loại`. Đây là số liệu từ inventory, không phải kiểm kê vật lý tuyệt đối hay trạng thái online real-time.
-- CSV xuất các trường IP, hostname, MAC, hãng, loại thiết bị, trạng thái, Ping RTT, TCP ports, thời điểm thấy đầu tiên/cuối cùng và ghi chú.
+- Thêm mục điều hướng `Quản lý hạ tầng` vào sidebar A/B. Trang là `Views/InfrastructureManagementView.xaml` / `.xaml.cs`, một `UserControl` nằm trong `MainPageHost`, không mở cửa sổ mới.
+- Trang có ba chế độ: `Bảng` (DataGrid đầy đủ, virtualized), `Sơ đồ 2D` (nhóm thẻ theo CIDR) và `Phối cảnh 2.5D` (isometric blocks). Phối cảnh isometric là biểu diễn 2.5D trong WPF, không phải renderer 3D tương tác camera.
+- Dashboard tính từ danh mục thiết bị đã lưu: tổng bản ghi, có xác nhận ICMP/TCP-open, TCP refused/RST riêng, không phản hồi trong lần kiểm tra mới nhất, chưa xác minh/dữ liệu cũ, số CIDR khác nhau; báo cáo chi tiết theo CIDR và loại thiết bị. Không tạo số liệu giả.
+- Thêm/sửa thiết bị thủ công; chỉnh loại thiết bị, CIDR, hãng, MAC, vị trí và ghi chú; xuất báo cáo CSV. Loại thiết bị vẫn do kỹ thuật viên phân loại, không có tự động nhận diện loại phần cứng.
+- `InventoryDevice` bổ sung `NetworkCidr`, `Location`, `LastProbeAt`, `LastProbeMethod`, `LastProbeSummary`, `LastStatusReason`. Các property mới tương thích JSON cũ do có giá trị mặc định/nullable.
+- `DeviceInventoryService.MergeScanResults()` nhận CIDR scan và chuẩn hóa trạng thái theo bằng chứng: ICMP Echo Reply hoặc TCP handshake mở thành công => có xác nhận phản hồi; TCP Connection refused/RST được ghi trạng thái và thống kê riêng vì có thể do firewall/proxy trung gian; chỉ đếm port handshake thành công là port mở. Kiểm tra không có phản hồi => không phản hồi ở lần kiểm tra đó; lỗi mạng/DNS khi không có phản hồi tích cực => chưa xác minh. `LastSeen` chỉ cập nhật khi ICMP Echo Reply hoặc TCP handshake mở xác nhận; TCP refused/RST không được tính là thiết bị có xác nhận hoạt động và không tự cập nhật LastSeen của máy đích.
+- Trạng thái có hiệu lực trong 15 phút; sau đó hiển thị `Dữ liệu cũ`, không tự suy ra offline. Bảng có phương pháp, thời điểm và lý do/bằng chứng. Timeout ICMP/TCP không chứng minh thiết bị đã tắt.
+- Số lượng theo mạng được nhóm từ `NetworkCidr` gắn cho bản ghi trong lần scan gần nhất hoặc CIDR do kỹ thuật viên nhập. Bản ghi cũ chưa có CIDR nằm trong nhóm `Chưa gán dải mạng`. Không khẳng định đây là toàn bộ VLAN/subnet tồn tại nếu chưa được quét/khai báo. Tổng bản ghi hiện tính theo IP; một thiết bị có nhiều IP có thể bị đếm nhiều lần, còn hai thiết bị trùng IP có thể bị hợp nhất. Chưa có asset ID/serial để định danh vật lý ổn định.
+- Sơ đồ giới hạn tối đa 80 node mỗi dải và 300 node tổng để bảo vệ UI; chế độ Bảng vẫn hiển thị tất cả bản ghi. Sơ đồ hiện là phân nhóm logic theo CIDR, chưa thể hiện liên kết vật lý switch-port.
+- Cần SNMP/LLDP/CDP và credential được cấp quyền để có thể xác minh thiết bị mạng chuyên dụng, cổng switch, neighbor và topology vật lý. Chưa triển khai SNMP polling, LLDP/CDP, giám sát nền liên tục hoặc tự động phân loại thiết bị.
+- `DeviceInventoryService` thêm khóa đồng bộ trong tiến trình để tránh hai view ghi đồng thời cùng file JSON; danh mục lớn được nạp bằng batch collection reset, file đọc/ghi trên worker thread.
+- **Chưa nghiệm thu:** chưa có `dotnet build`/`dotnet run` và chưa đo hiệu năng trên Windows; cần test thao tác thêm/sửa/lưu, đổi trang, quét nhiều CIDR, dữ liệu cũ, lỗi ping/TCP, CSV và hiển thị bảng/sơ đồ ở vài nghìn bản ghi.
 
-### Giới hạn và công việc cần nhớ
-- Khóa hợp nhất hiện tại là IP. Nếu DHCP cấp lại IP, thiết bị thay thế xuất hiện tại IP cũ hoặc có IP conflict, một bản ghi có thể đại diện nhầm cho hai thiết bị vật lý. Không khẳng định tổng số IP record là tổng thiết bị vật lý duy nhất.
-- Phân loại thiết bị hiện là do người dùng chọn; không có xác minh loại thiết bị tự động qua SNMP, Active Directory, LLDP hoặc CMDB.
-- Bộ đếm `Online` lấy từ trạng thái lưu trong inventory được cập nhật ở lượt quét gần nhất, không phải giám sát real-time.
-- `Load()` hiện trả về danh sách rỗng khi file chưa tồn tại hoặc phát sinh lỗi đọc/deserialize. Cần xem xét bổ sung logging/thông báo rõ lỗi đọc để tránh nhầm “không đọc được dữ liệu” với “inventory chưa có thiết bị”.
-- Chưa xác nhận build/runtime Windows cho bản cập nhật này. Cần kiểm thử load/save JSON, giữ loại/notes khi quét lại, thêm/sửa loại, tìm kiếm, xuất CSV, file JSON hỏng hoặc không có quyền ghi, cùng bố cục DPI/resize.
 
-### Checklist nghiệm thu Device Inventory
-- [ ] Quét một dải mạng nhỏ và xác nhận bản ghi mới được hợp nhất vào inventory.
-- [ ] Quét lại cùng dải và xác nhận không tự tạo bản ghi trùng cho cùng IP.
-- [ ] Gán loại thiết bị/ghi chú, lưu, đóng mở ứng dụng và xác nhận dữ liệu còn lại.
-- [ ] Xác nhận `FirstSeen` và phân loại/ghi chú không bị ghi đè khi quét lại; `LastSeen` và dữ liệu scan được cập nhật.
-- [ ] Kiểm tra cả `Danh sách scan` và `Thông tin thiết bị`, tìm kiếm, bộ đếm và xuất CSV.
-- [ ] Kiểm thử IP đổi thiết bị/DHCP/IP conflict và ghi nhận giới hạn hợp nhất theo IP.
-- [ ] Kiểm tra lỗi đọc/ghi `device-inventory.json`; lỗi không được báo là lưu thành công.
-- [ ] Chạy `dotnet build` và `dotnet run` trên Windows, rồi kiểm tra scaling 100%, 125%, 150%.
+## Cập nhật 2026-10-30 — Quản lý hạ tầng (Infrastructure Management)
+
+- Bổ sung mục `Quản lý hạ tầng` trong sidebar; đây là `UserControl` hiển thị trong vùng B của MainWindow, không mở cửa sổ quản lý riêng.
+- Hỗ trợ quản lý các nhóm máy tính, máy tính công nghiệp, laptop, điện thoại, máy in, switch, switch core, router Wi-Fi, access point, firewall, camera, server, NAS và loại khác. Việc gán loại hiện do người dùng thực hiện; chưa tự nhận diện phần cứng.
+- Chế độ `Bảng` hiển thị đầy đủ danh mục, có tìm kiếm/lọc và chỉnh sửa CIDR, hostname, loại thiết bị, hãng/MAC, vị trí và ghi chú. DataGrid bật row/column virtualization.
+- Chế độ `Sơ đồ 2D` và `Phối cảnh 2.5D` nhóm node theo CIDR. 2.5D là mô hình isometric bằng WPF, không phải scene 3D tương tác camera. Sơ đồ bị giới hạn 80 node mỗi CIDR và 300 node tổng; bảng vẫn là chế độ xem đầy đủ.
+- Dashboard thống kê số bản ghi thiết bị, thiết bị có xác nhận ICMP/TCP-open, TCP refused/RST riêng, thiết bị không phản hồi trong lần probe gần nhất, bản ghi chưa xác minh/dữ liệu cũ, số CIDR và số lượng theo loại/dải mạng. Nhóm `Không phản hồi` không đồng nghĩa thiết bị đã tắt; cột lý do cung cấp phương pháp, thời điểm và giới hạn phép kiểm tra.
+- Trạng thái phân biệt nguồn evidence: `ICMP phản hồi`, `TCP có dịch vụ mở`, `TCP chủ động từ chối`, `Không phản hồi`, `Chưa xác minh` và `Dữ liệu cũ`. TCP refused/RST chỉ cho biết endpoint/firewall có phản hồi từ chối, không xác nhận chắc chắn máy đích đang hoạt động; không cộng vào KPI có xác nhận và `TcpRefusedPortCount` lưu số port RST ở lần TCP probe gần nhất (null nghĩa là lần gần nhất chưa quét TCP); `TcpRefusedCount` đếm số thiết bị có ít nhất một RST riêng theo CIDR. Đây không phải giám sát liên tục.
+- Số lượng thiết bị hiện là số bản ghi theo IP, không phải số tài sản vật lý duy nhất. Nhiều IP trên cùng thiết bị có thể bị đếm nhiều lần; xung đột IP có thể bị hợp nhất. Cần asset ID/serial/verified MAC để định danh vững chắc.
+- Sơ đồ chỉ nhóm logic theo CIDR, chưa khẳng định quan hệ cáp/uplink/switch-port. Cần SNMP/LLDP/CDP cùng thông tin truy cập được cấp quyền mới có thể xác minh physical topology.
+- Dữ liệu dùng chung `%LOCALAPPDATA%\NetworkTools\device-inventory.json`; file được load/save trên worker thread và save qua snapshot. Khóa đồng bộ trong tiến trình bảo vệ các service instance cùng ghi file.
+- `InfrastructureManagementView.SetPageActive()` dừng DispatcherTimer khi trang bị ẩn; chỉ cập nhật độ mới trạng thái mỗi phút khi trang đang hiển thị.
+- Sự kiện `IsVisibleChanged`, `Loaded`, `Unloaded` đồng bộ vòng đời timer với trạng thái điều hướng.
+- **Chưa nghiệm thu runtime:** đã chạy kiểm tra tĩnh XML/XAML, handlers, tài nguyên và dấu ngoặc; chưa có .NET SDK/WPF runtime trong môi trường tạo gói. Cần chạy `dotnet clean`, `dotnet build`, `dotnet run` trên Windows, kiểm tra các trạng thái và dữ liệu lớn.
+
+- `DeviceDiscoveryService` phân biệt TCP port mở, TCP refused/RST (có phản hồi chủ động nhưng dịch vụ đóng), timeout và lỗi mạng/DNS. `TcpRespondedCount` phản ánh Open + Closed response; `OpenPortCount` vẫn chỉ phản ánh port mở. `TcpResponseTimeMs` là thời gian phản hồi TCP nhanh nhất, gồm cả mở/refused. CSV scan có thêm các bộ đếm này.
+
+### Bổ sung 2026-10-30 — Phân tách TCP refused khỏi trạng thái hoạt động
+
+- Dashboard có KPI riêng `TCP TỪ CHỐI / RST`. KPI `CÓ XÁC NHẬN` chỉ đếm ICMP Echo Reply hoặc TCP handshake mở thành công; RST/refused không được tính như máy đích chắc chắn hoạt động vì có thể do firewall/proxy trung gian.
+- `Không phản hồi` nghĩa là không có phản hồi trong các phương pháp đã chạy ở lần kiểm tra gần nhất, không đồng nghĩa thiết bị đã tắt. Lỗi probe là `Chưa xác minh`; dữ liệu quá 15 phút là `Dữ liệu cũ`.
+- Bản ghi khai báo thủ công đặt `LastSeen = DateTime.MinValue` cho tới khi có phản hồi thực tế; không tạo thời điểm nhìn thấy giả. `TcpRefusedPortCount` là nullable: null = chưa quét TCP trong lần gần nhất, 0 = đã quét nhưng không có RST, lớn hơn 0 = có port bị từ chối/RST.
+
+- Điều hướng giữa các trang dùng dấu phiên bản file inventory (kích thước + LastWriteTimeUtc); nếu dữ liệu không đổi thì không đọc/deserialize JSON và không Reset collection lại. Nút Làm mới vẫn hỗ trợ force reload.
+
+
+## Cập nhật 2026-10-30 — Bộ lọc danh sách và Ping lại nhóm IP được chọn
+
+### Bộ lọc danh sách
+- `Danh sách scan` (`Views/MainWindow.xaml`): tìm theo IP, trạng thái, hostname, MAC, hãng OUI, TCP ports, RTT và chi tiết; bộ lọc trạng thái riêng gồm Online, Timed out, No reply và Error; hiển thị số kết quả đang thấy/tổng kết quả.
+- `Thông tin thiết bị` (`Views/DeviceInventoryView.xaml`): tìm theo IP, CIDR, hostname, MAC, hãng, loại thiết bị, trạng thái, lý do, vị trí và ghi chú; lọc riêng theo loại và trạng thái. Danh sách thẻ dùng ListBox + Extended selection + VirtualizingStackPanel.
+- `Quản lý hạ tầng` (`Views/InfrastructureManagementView.xaml`): lọc bảng theo nội dung, loại và trạng thái; hai bảng báo cáo CIDR/loại thiết bị có textbox lọc riêng. Chế độ topology dùng cùng bộ lọc dữ liệu thiết bị.
+- `TCP Port Tester` (`Views/TcpPortTesterWindow.xaml`): tìm theo target, port, trạng thái, thời gian và chi tiết; lọc trạng thái gồm Open, Closed, Timeout, DNS error, Network error và Error.
+
+### Ping lại một IP hoặc một nhóm IP
+- Thêm `Services/SelectedIpPingService.cs`. Service chỉ Ping những IPv4 được truyền vào, loại trùng, kiểm tra địa chỉ hợp lệ, giới hạn tối đa 4.096 IP/lượt và giới hạn concurrency tối đa 64. Không mở rộng thành scan CIDR.
+- Có thể chọn một hàng để Ping một IP hoặc dùng Ctrl/Shift để chọn nhiều hàng/thẻ làm một nhóm tạm thời. Nút `Ping lại lựa chọn` chỉ kiểm tra selection hiện tại trong từng danh sách. Không cần tạo/saved group riêng.
+- Tính năng có mặt ở `Danh sách scan`, danh sách thẻ `Thông tin thiết bị` và bảng `Quản lý hạ tầng`. Các màn hình này đều có nút Dừng; kết quả đã hoàn tất được giữ lại khi hủy, địa chỉ chưa chạy giữ nguyên dữ liệu lần kiểm tra trước.
+- Trên 128 IP, giao diện hỏi xác nhận; một nhóm tối đa 4.096 IP. Concurrency của Ping theo nhóm được giới hạn process-wide ở 64 slot để các trang không cộng dồn vô hạn. Ở MainWindow, timeout/concurrency lấy từ thiết lập/ô cấu hình; ở Inventory/Infrastructure hiện dùng timeout 1.200 ms và concurrency 32.
+- Sau Ping lại từ danh sách scan, các trường nhận diện trước đó (hostname/MAC/OUI/TCP ports) được giữ nguyên; chỉ cập nhật trạng thái ICMP, RTT và chi tiết ping. Các kết quả được đồng bộ lại vào inventory.
+- Trạng thái `Timed out`/`No reply` chỉ thể hiện không nhận được ICMP Echo Reply trong timeout; không được diễn giải thành máy đã tắt/offline. `Error` cũng không được tính là trạng thái offline đã xác nhận.
+- Selection là nhóm tạm thời của thao tác hiện tại; không phải nhóm thiết bị lưu bền vững. Nếu lọc khiến hàng đã chọn bị loại khỏi view, selection có thể thay đổi theo hành vi ICollectionView/WPF.
+
+### Kiểm tra và giới hạn nghiệm thu
+- Đã kiểm tra tĩnh XML/XAML và đối chiếu event handler của các view đã sửa; các tên control/filter và điểm gọi `SelectedIpPingService` được đối chiếu.
+- Chưa chạy `dotnet build`/`dotnet run` hoặc benchmark trong môi trường tạo source vì không có .NET SDK/WPF runtime. Cần xác minh trên Windows: lọc từng danh sách, chọn một IP, chọn nhiều IP bằng Ctrl/Shift, Ping lại, Stop giữa chừng, xác nhận kết quả partial và kiểm tra dữ liệu nhận diện vẫn được giữ.
+
+
+## Cập nhật 2026-10-31 — Subnet Calculator popup và bố cục scan responsive
+
+- Chuyển `Subnet calculator` và `Kết quả subnet` khỏi bố cục thường trực. Nút `btnSubnetCalculator` trên header mở `SubnetCalculatorPopup`, neo theo vị trí nút; popup chứa `txtIpAddress`, `btnCalculate` và `txtResult`.
+- Giữ nguyên thuật toán `NetworkCalculator.CalculateSubnet()` và handler `BtnCalculate_Click`; thao tác tính toán không thay đổi logic subnet hiện có. Menu chuột phải `Tính toán subnet` cũng mở popup rồi gọi lại handler hiện hữu.
+- Popup đóng bằng nút X, phím `Esc` hoặc nhấn bên ngoài (`StaysOpen=False`). Chiều cao vùng cuộn được giới hạn theo chiều cao cửa sổ; popup căn mép phải theo nút để mở vào trong vùng nội dung.
+- Ở phiên bản responsive đầu tiên, vùng nhập liệu LAN Device Discovery Pro dùng `WrapPanel`. Cách này đã được thay thế trong bản cập nhật 2026-10-31 mới hơn bằng `ScanInputGrid` với tỷ lệ cột rõ ràng và responsive theo chiều rộng thực tế; action buttons và tùy chọn được tách riêng.
+- Bảng kết quả trải hết chiều rộng/chiều cao còn lại. Toolbar bộ lọc và thao tác Ping dùng `WrapPanel` để tự xuống dòng. DataGrid giữ IP và trạng thái là hai cột cố định (`FrozenColumnCount=2`); các cột thông tin còn lại có thể truy cập bằng thanh cuộn ngang, dữ liệu dài vẫn có tooltip.
+- Cửa sổ hỗ trợ kích thước nhỏ hơn trước (`MinWidth=820`, `MinHeight=620`). `MainWindow_SizeChanged` điều chỉnh độ rộng sidebar, margin nội dung và chiều cao tối đa popup: dưới 1.000 DIP dùng bố cục compact.
+- Đã đưa khai báo `DeviceTypeOptions` vào `DeviceInventoryView` để xử lý lỗi compiler `CS0103` đã được người dùng báo trước đó.
+- **Chưa nghiệm thu runtime:** môi trường tạo source không có .NET SDK/WPF runtime; cần kiểm tra `dotnet build`, `dotnet run`, popup, resize và Display Scaling trên Windows. Không có benchmark thời gian hoặc xác nhận hiển thị thực tế được tuyên bố.
+
+
+## Cập nhật 2026-10-31 — Căn chỉnh form nhập và dropdown UI
+
+- Tái cấu trúc `Views/MainWindow.xaml` phần LAN Device Discovery Pro thành ba nhóm tách biệt: (A) trường cấu hình, (B) tùy chọn nhận diện, (C) nút thao tác và tiến độ. Nút `Cập nhật OUI` được chuyển khỏi hàng input sang action group cùng Start/Stop.
+- Bố cục nhập liệu dùng `ScanInputGrid` và `ApplyScanInputLayout()` dựa trên chiều rộng thực tế. Từ 960 DIP trở lên: CIDR, Timeout, Concurrency, TCP Ports nằm trên một hàng với tỷ lệ `1.5*:0.72*:0.92*:2.2*`. Dưới breakpoint: CIDR và TCP Ports chiếm toàn chiều ngang riêng từng hàng; Timeout và Concurrency nằm cạnh nhau. Tên control và logic đọc input giữ nguyên.
+- Tách hàng bộ lọc khỏi hàng thao tác Ping lại trong khu vực Kết quả quét; DataGrid chuyển xuống hàng co giãn `*`, vẫn giữ virtualization và hai cột IPv4/Status cố định.
+- Tạo `Styles/ControlStyles.xaml`, merge từ `App.xaml` để ComboBox trong MainWindow, UserControl và cửa sổ công cụ dùng chung style bo góc. ComboBox có nền sáng dịu, viền nhẹ, focus/hover, dropdown trắng radius 10, shadow nhẹ; ComboBoxItem có hover/selected state.
+- Chuẩn hóa button padding mặc định ở MainWindow: Primary `14,6`, Secondary `12,5`; action buttons của scan dùng padding compact `10–12,5`. TCP Port Tester và Settings button padding cũng giảm từ `16/18,0` về `14,6`.
+- **Kiểm tra tĩnh:** tất cả XAML parse XML; đã rà soát 34 tên event handler MainWindow, không phát hiện handler thiếu; kiểm tra StaticResource trên các XAML không có key thiếu; xác nhận input grid có đủ control và DataGrid nằm ở row co giãn.
+- **Chưa nghiệm thu runtime:** môi trường đóng gói không có .NET SDK/WPF runtime. Cần build/run Windows và thử resize ở 820 DIP, 960 DIP breakpoint, 1024/1360/1920 DIP; kiểm tra combo trong Inventory/Infrastructure/TCP Port Tester, keyboard navigation, selection binding và filter/ping actions.
+
+
+## 2026-10-31 — Checkbox selection và Ping trong Scan Results
+
+- `Views/MainWindow.xaml` bổ sung cột checkbox ở đầu `dgScanResults`; dấu tích accent và selected row background cùng phản ánh trạng thái chọn.
+- Checkbox header chọn/bỏ chọn toàn bộ dòng đang hiển thị theo filter; toolbar có bộ đếm, nút `Bỏ chọn`, `Ping lại lựa chọn`, `Dừng Ping`; Ctrl+A chọn tất cả dòng trong view.
+- Checkbox từng hàng bind TwoWay tới `DataGridRow.IsSelected`; nguồn selection logic vẫn là `dgScanResults.SelectedItems`, do đó không thêm cờ selection vào `HostScanResult`.
+- `SelectedIpPingService` hiện có tiếp tục thực hiện Ping ICMP thật, có validation, deduplication, giới hạn concurrency, progress và cancellation.
+- Sau Ping, metadata discovery (hostname/MAC/OUI/TCP ports) được bảo toàn; selection được khôi phục theo tập IP đã chọn.
+- Đã kiểm tra tĩnh XAML/XML, các handler được tham chiếu và resource; chưa có build/runtime WPF thực tế trên Windows.
+
+
+## 2026-10-31 — Checkbox selection trong bảng kết quả quét mạng
+
+- `Views/MainWindow.xaml`: `dgScanResults` có cột checkbox riêng ở đầu bảng; checkbox header hỗ trợ none/partial/all và chọn/bỏ chọn tất cả hàng đang hiển thị theo bộ lọc; có nút Bỏ chọn.
+- Checkbox hàng bind TwoWay tới `DataGridRow.IsSelected`; selection chính thức vẫn lấy từ `dgScanResults.SelectedItems`. Không thêm selection flag vào `HostScanResult`, inventory hoặc CSV.
+- Hỗ trợ click hàng, checkbox, Ctrl/Shift và Ctrl+A. Ba cột checkbox/IP/trạng thái được giữ cố định khi cuộn ngang.
+- `Ping lại lựa chọn` tiếp tục gọi `SelectedIpPingService.PingSelectedAsync`; chỉ ping đúng selection, có giới hạn, tiến độ và hủy. Metadata discovery được giữ lại khi cập nhật kết quả ICMP.
+- Đã kiểm tra tĩnh 7 XAML files, 37 MainWindow event handlers, binding và tham chiếu service. Build/runtime và thao tác thực tế cần xác nhận trên Windows.
+
+
+## Cập nhật 2026-11-02 — Mở Liquid Glass context menu tức thì
+
+- Đổi hook của vùng làm việc từ `PreviewMouseRightButtonDown` sang `PreviewMouseRightButtonUp`: menu mở ngay khi hoàn tất thao tác click chuột phải, không yêu cầu giữ nút.
+- Bỏ `Dispatcher.BeginInvoke(DispatcherPriority.Background)` khỏi đường mở menu; cập nhật trạng thái menu và đặt `LiquidContextPopup.IsOpen = true` đồng bộ trong cùng lượt input để tránh phải chờ hàng đợi UI ưu tiên thấp.
+- Đặt `PopupAnimation="None"` cho Liquid Context Popup để loại bỏ độ trễ hiệu ứng fade. Popup Subnet Calculator vẫn giữ animation riêng.
+- Bỏ `BlurEffect` khỏi thao tác mở context menu; chỉ giữ lớp tint nhẹ và bề mặt popup bán trong suốt/gradient/shadow. Blur Settings vẫn giữ nguyên.
+- Nhấn phải trong `TextBox`/`PasswordBox` vẫn để WPF xử lý menu chỉnh sửa mặc định. Nhấn phải trên hàng kết quả vẫn chọn hàng phù hợp trước khi hiển thị menu; nếu hàng đã nằm trong selection thì giữ nguyên selection nhiều dòng.
+- Chưa có WPF runtime trong môi trường đóng gói; cần xác nhận click vật lý, touchpad và thao tác trên DataGrid trong Windows.

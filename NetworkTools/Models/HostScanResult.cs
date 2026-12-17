@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace NetworkTools.Models;
 
 /// <summary>
@@ -5,8 +7,22 @@ namespace NetworkTools.Models;
 /// </summary>
 public sealed class HostScanResult
 {
+    private string _ipAddress = string.Empty;
+    private ulong _ipv4SortKey = Ipv4AddressSortKey.Invalid;
+
     /// <summary>Địa chỉ IPv4 đã kiểm tra.</summary>
-    public string IpAddress { get; init; } = string.Empty;
+    public string IpAddress
+    {
+        get => _ipAddress;
+        init
+        {
+            _ipAddress = value;
+            _ipv4SortKey = Ipv4AddressSortKey.Calculate(value);
+        }
+    }
+
+    [JsonIgnore]
+    public ulong Ipv4SortKey => _ipv4SortKey;
 
     /// <summary>Cho biết địa chỉ có phản hồi ICMP thành công hay không.</summary>
     public bool IsAlive { get; init; }
@@ -38,6 +54,16 @@ public sealed class HostScanResult
     /// <summary>Số TCP port có bắt tay thành công.</summary>
     public int OpenPortCount { get; init; }
 
-    /// <summary>Thời gian nhanh nhất của kết nối TCP mở, tính bằng mili giây.</summary>
+    /// <summary>Số cổng có phản hồi TCP chủ động: bắt tay thành công hoặc bị từ chối kết nối (RST).</summary>
+    public int TcpRespondedCount { get; init; }
+
+    /// <summary>Số phép thử TCP gặp lỗi mạng/DNS/lỗi kiểm tra, không bao gồm timeout.</summary>
+    public int TcpProbeErrorCount { get; init; }
+
+    /// <summary>Số phép thử TCP hết thời gian chờ; timeout không chứng minh host đã tắt.</summary>
+    public int TcpTimeoutCount { get; init; }
+
+    /// <summary>Thời gian nhanh nhất của phản hồi TCP chủ động (mở hoặc từ chối), tính bằng mili giây.</summary>
     public long? TcpResponseTimeMs { get; init; }
+
 }

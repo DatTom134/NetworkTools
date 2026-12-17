@@ -1,0 +1,358 @@
+<UserControl x:Class="NetworkTools.InfrastructureManagementView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="Segoe UI"
+             FontSize="13"
+             Background="Transparent"
+             Loaded="InfrastructureManagementView_Loaded"
+             Unloaded="InfrastructureManagementView_Unloaded"
+             IsVisibleChanged="InfrastructureManagementView_IsVisibleChanged">
+    <UserControl.Resources>
+        <SolidColorBrush x:Key="Ink" Color="#17243A" />
+        <SolidColorBrush x:Key="Muted" Color="#68778D" />
+        <SolidColorBrush x:Key="Line" Color="#E3E9F2" />
+        <SolidColorBrush x:Key="Accent" Color="#2563EB" />
+        <SolidColorBrush x:Key="Soft" Color="#F7F9FC" />
+
+
+
+        <Style TargetType="TextBox">
+            <Setter Property="MinHeight" Value="36" />
+            <Setter Property="Padding" Value="9,5" />
+            <Setter Property="Background" Value="#FAFBFE" />
+            <Setter Property="BorderBrush" Value="#DCE4F0" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+
+        <Style x:Key="ActionButtonStyle" TargetType="Button">
+            <Setter Property="MinHeight" Value="36" />
+            <Setter Property="Padding" Value="13,7" />
+            <Setter Property="Background" Value="White" />
+            <Setter Property="Foreground" Value="#17243A" />
+            <Setter Property="BorderBrush" Value="#DCE4F0" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              Margin="{TemplateBinding Padding}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="#F1F5FB" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Chrome" Property="Opacity" Value="0.78" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="#2563EB" />
+                                <Setter TargetName="Chrome" Property="BorderThickness" Value="2" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="MetricCardStyle" TargetType="Border">
+            <Setter Property="Background" Value="White" />
+            <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="14" />
+            <Setter Property="Margin" Value="0,0,10,0" />
+        </Style>
+
+        <Style TargetType="DataGrid">
+            <Setter Property="Background" Value="White" />
+            <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="RowHeight" Value="36" />
+            <Setter Property="ColumnHeaderHeight" Value="38" />
+            <Setter Property="HeadersVisibility" Value="Column" />
+            <Setter Property="GridLinesVisibility" Value="None" />
+            <Setter Property="CanUserAddRows" Value="False" />
+            <Setter Property="CanUserDeleteRows" Value="False" />
+            <Setter Property="AutoGenerateColumns" Value="False" />
+            <Setter Property="EnableRowVirtualization" Value="True" />
+            <Setter Property="EnableColumnVirtualization" Value="True" />
+            <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+            <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
+            <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
+            <Setter Property="AlternationCount" Value="2" />
+        </Style>
+
+        <DataTemplate x:Key="Topology2DDeviceTemplate">
+            <Border Width="198" Margin="0,0,10,10" Padding="11" CornerRadius="9"
+                    Background="White" BorderBrush="#E1E7F0" BorderThickness="1"
+                    ToolTip="{Binding StatusReasonDisplay}">
+                <StackPanel>
+                    <TextBlock Text="{Binding IpAddress}" FontSize="16" FontWeight="Bold" Foreground="#17243A" />
+                    <TextBlock Text="{Binding Hostname}" FontSize="12" Foreground="#2563EB" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding DeviceType}" FontSize="11" Foreground="#68778D" Margin="0,5,0,0" />
+                    <TextBlock Text="{Binding CurrentStatus}" FontSize="11" FontWeight="SemiBold" Margin="0,5,0,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="#9A6700" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding CurrentStatus}" Value="Đang phản hồi"><Setter Property="Foreground" Value="#16835D" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding CurrentStatus}" Value="ICMP phản hồi"><Setter Property="Foreground" Value="#16835D" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding CurrentStatus}" Value="TCP có dịch vụ mở"><Setter Property="Foreground" Value="#16835D" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding CurrentStatus}" Value="Không phản hồi">
+                                        <Setter Property="Foreground" Value="#B42318" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <!-- Phối cảnh isometric 2.5D: hình khối trực quan, không giả lập liên kết switch vật lý. -->
+        <DataTemplate x:Key="TopologyIsoDeviceTemplate">
+            <Border Width="150" Height="142" Margin="0,0,8,12" Padding="7" CornerRadius="9"
+                    Background="#F8FAFD" BorderBrush="#E1E7F0" BorderThickness="1"
+                    ToolTip="{Binding StatusReasonDisplay}">
+                <StackPanel HorizontalAlignment="Center">
+                    <Grid Width="82" Height="76" Margin="0,0,0,3">
+                        <Polygon Points="41,2 78,21 41,41 4,21" Fill="#DCE7F7" Stroke="#8CA3C5" StrokeThickness="1" />
+                        <Polygon Points="4,21 41,41 41,72 4,52" Fill="#AFC2DF" Stroke="#8CA3C5" StrokeThickness="1" />
+                        <Polygon Points="41,41 78,21 78,52 41,72" Fill="#829BBC" Stroke="#7188A8" StrokeThickness="1" />
+                        <Ellipse Width="8" Height="8" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,12,0,0">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Setter Property="Fill" Value="#D69E00" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding CurrentStatus}" Value="Đang phản hồi"><Setter Property="Fill" Value="#16835D" /></DataTrigger>
+                                        <DataTrigger Binding="{Binding CurrentStatus}" Value="ICMP phản hồi"><Setter Property="Fill" Value="#16835D" /></DataTrigger>
+                                        <DataTrigger Binding="{Binding CurrentStatus}" Value="TCP có dịch vụ mở"><Setter Property="Fill" Value="#16835D" /></DataTrigger>
+                                        <DataTrigger Binding="{Binding CurrentStatus}" Value="Không phản hồi"><Setter Property="Fill" Value="#B42318" /></DataTrigger>
+                                        <DataTrigger Binding="{Binding CurrentStatus}" Value="Chưa xác minh"><Setter Property="Fill" Value="#98A2B3" /></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                    </Grid>
+                    <TextBlock Text="{Binding IpAddress}" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center" />
+                    <TextBlock Text="{Binding DeviceType}" FontSize="10" Foreground="#68778D" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding CurrentStatus}" FontSize="10" HorizontalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="#9A6700" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding CurrentStatus}" Value="Đang phản hồi"><Setter Property="Foreground" Value="#16835D" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding CurrentStatus}" Value="Không phản hồi"><Setter Property="Foreground" Value="#B42318" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding CurrentStatus}" Value="Chưa xác minh"><Setter Property="Foreground" Value="#68778D" /></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <DataTemplate x:Key="Topology2DSegmentTemplate">
+            <Border Background="White" BorderBrush="#E3E9F2" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,10">
+                        <TextBlock Text="{Binding NetworkCidr}" FontSize="16" FontWeight="SemiBold" Foreground="#17243A" />
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding DeviceCount, StringFormat='{}{0:N0} thiết bị'}" Foreground="#68778D" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding Devices}" ItemTemplate="{StaticResource Topology2DDeviceTemplate}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding OmittedText}" Foreground="#68778D" FontSize="11" Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <DataTemplate x:Key="TopologyIsoSegmentTemplate">
+            <Border Background="White" BorderBrush="#E3E9F2" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,10">
+                        <TextBlock Text="{Binding NetworkCidr}" FontSize="16" FontWeight="SemiBold" Foreground="#17243A" />
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding DeviceCount, StringFormat='{}{0:N0} thiết bị'}" Foreground="#68778D" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding Devices}" ItemTemplate="{StaticResource TopologyIsoDeviceTemplate}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding OmittedText}" Foreground="#68778D" FontSize="11" Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="170" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Grid Grid.Row="0" Margin="0,0,0,14">
+            <StackPanel>
+                <TextBlock Text="Quản lý hạ tầng" FontSize="25" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
+                <TextBlock Text="Quản lý thiết bị, dải mạng và bằng chứng trạng thái trong cùng một nơi. Loại thiết bị do kỹ thuật viên phân loại; trạng thái dựa trên phép kiểm tra gần nhất."
+                           FontSize="12" Foreground="{StaticResource Muted}" Margin="0,4,0,0" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button Content="Làm mới" Style="{StaticResource ActionButtonStyle}" Click="BtnRefresh_Click" Margin="0,0,8,0" />
+                <Button Content="Thêm thiết bị" Style="{StaticResource ActionButtonStyle}" Click="BtnToggleAdd_Click" Margin="0,0,8,0" />
+                <Button Content="Lưu thay đổi" Style="{StaticResource ActionButtonStyle}" Click="BtnSave_Click" Margin="0,0,8,0" />
+                <Button Content="Xuất báo cáo" Style="{StaticResource ActionButtonStyle}" Click="BtnExport_Click" />
+            </StackPanel>
+        </Grid>
+
+        <!-- KPI cards -->
+        <UniformGrid Grid.Row="1" Columns="6" Margin="0,0,0,12">
+            <Border Style="{StaticResource MetricCardStyle}"><StackPanel><TextBlock Text="TỔNG THIẾT BỊ" FontSize="10" Foreground="{StaticResource Muted}"/><TextBlock x:Name="txtTotalDevices" Text="0" FontSize="25" FontWeight="SemiBold" Margin="0,4,0,0"/><TextBlock Text="Bản ghi quản lý" FontSize="10" Foreground="{StaticResource Muted}"/></StackPanel></Border>
+            <Border Style="{StaticResource MetricCardStyle}"><StackPanel><TextBlock Text="CÓ XÁC NHẬN" FontSize="10" Foreground="{StaticResource Muted}"/><TextBlock x:Name="txtRespondingDevices" Text="0" FontSize="25" FontWeight="SemiBold" Foreground="#16835D" Margin="0,4,0,0"/><TextBlock Text="ICMP hoặc TCP mở" FontSize="10" Foreground="{StaticResource Muted}"/></StackPanel></Border>
+            <Border Style="{StaticResource MetricCardStyle}"><StackPanel><TextBlock Text="THIẾT BỊ CÓ RST" FontSize="10" Foreground="{StaticResource Muted}"/><TextBlock x:Name="txtTcpRefusedDevices" Text="0" FontSize="25" FontWeight="SemiBold" Foreground="#9A6700" Margin="0,4,0,0"/><TextBlock Text="Có thể là firewall/proxy" FontSize="10" Foreground="{StaticResource Muted}" ToolTip="Đếm số thiết bị có ít nhất một port TCP trả Connection refused/RST; firewall hoặc proxy trung gian cũng có thể tạo phản hồi này."/></StackPanel></Border>
+            <Border Style="{StaticResource MetricCardStyle}"><StackPanel><TextBlock Text="KHÔNG PHẢN HỒI" FontSize="10" Foreground="{StaticResource Muted}"/><TextBlock x:Name="txtNoResponseDevices" Text="0" FontSize="25" FontWeight="SemiBold" Foreground="#B42318" Margin="0,4,0,0"/><TextBlock Text="Trong lần kiểm tra gần nhất" FontSize="10" Foreground="{StaticResource Muted}"/></StackPanel></Border>
+            <Border Style="{StaticResource MetricCardStyle}"><StackPanel><TextBlock Text="CHƯA XÁC MINH / DỮ LIỆU CŨ" FontSize="10" Foreground="{StaticResource Muted}"/><TextBlock x:Name="txtUnverifiedDevices" Text="0" FontSize="25" FontWeight="SemiBold" Foreground="#9A6700" Margin="0,4,0,0"/><TextBlock Text="Cần kiểm tra lại" FontSize="10" Foreground="{StaticResource Muted}"/></StackPanel></Border>
+            <Border Style="{StaticResource MetricCardStyle}" Margin="0"><StackPanel><TextBlock Text="DẢI MẠNG ĐÃ GHI NHẬN" FontSize="10" Foreground="{StaticResource Muted}"/><TextBlock x:Name="txtNetworkCount" Text="0" FontSize="25" FontWeight="SemiBold" Foreground="#175CD3" Margin="0,4,0,0"/><TextBlock Text="CIDR khác nhau" FontSize="10" Foreground="{StaticResource Muted}"/></StackPanel></Border>
+        </UniformGrid>
+
+        <!-- Reports -->
+        <Grid Grid.Row="2" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="1*"/></Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Padding="10">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Margin="2,0,0,7">
+                        <TextBlock Text="THỐNG KÊ THEO DẢI MẠNG" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource Muted}" Margin="0,0,0,6" />
+                        <TextBox x:Name="txtNetworkSummaryFilter" MinHeight="28" Padding="7,3"
+                                 ToolTip="Lọc CIDR trong bảng thống kê" TextChanged="SummaryFilter_TextChanged" />
+                    </StackPanel>
+                    <DataGrid x:Name="dgNetworkSummary" IsReadOnly="True" RowHeight="25" ColumnHeaderHeight="27" FontSize="11" CanUserSortColumns="True">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="DẢI MẠNG / CIDR" Binding="{Binding NetworkCidr}" Width="*" />
+                            <DataGridTextColumn Header="TỔNG" Binding="{Binding DeviceCount}" Width="55" />
+                            <DataGridTextColumn Header="CÓ PHẢN HỒI" Binding="{Binding RespondingCount}" Width="82" />
+                            <DataGridTextColumn Header="THIẾT BỊ CÓ RST" Binding="{Binding TcpRefusedCount}" Width="112" />
+                            <DataGridTextColumn Header="KHÔNG PHẢN HỒI" Binding="{Binding NoResponseCount}" Width="105" />
+                            <DataGridTextColumn Header="CHƯA XÁC MINH / DỮ LIỆU CŨ" Binding="{Binding UnverifiedCount}" Width="100" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Border>
+            <Border Grid.Column="2" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Padding="12">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,7">
+                        <TextBlock Text="THỐNG KÊ THEO LOẠI THIẾT BỊ" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource Muted}" Margin="0,0,0,6" />
+                        <TextBox x:Name="txtDeviceTypeSummaryFilter" MinHeight="28" Padding="7,3"
+                                 ToolTip="Lọc loại thiết bị trong báo cáo" TextChanged="SummaryFilter_TextChanged" />
+                    </StackPanel>
+                    <ListBox x:Name="lstDeviceTypeSummary" BorderThickness="0" Background="Transparent" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,2">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding DeviceType}" FontSize="11" Foreground="#344054" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Count, StringFormat='{}{0:N0}'}" FontSize="11" FontWeight="SemiBold" Foreground="#17243A" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- Toolbar + add form -->
+        <Grid Grid.Row="3" Margin="0,0,0,10">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <Grid Grid.Row="0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBox x:Name="txtSearch" Width="190" MinHeight="36" Padding="9,5" VerticalContentAlignment="Center"
+                             ToolTip="Tìm theo IP, hostname, MAC, loại, vị trí, trạng thái hoặc dải mạng" TextChanged="TxtSearch_TextChanged" />
+                    <ComboBox x:Name="cmbTypeFilter" Width="150" Height="36" Margin="7,0,0,0" SelectionChanged="CmbTypeFilter_SelectionChanged" />
+                    <ComboBox x:Name="cmbStatusFilter" Width="155" Height="36" Margin="7,0,0,0" SelectionChanged="CmbStatusFilter_SelectionChanged"
+                              ToolTip="Lọc theo trạng thái kiểm tra gần nhất" />
+                    <TextBlock x:Name="txtVisibleCount" Text="0 thiết bị" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <TextBlock x:Name="txtSelectedDeviceCount" Text="Đã chọn 0 IP" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <Button x:Name="btnPingSelectedDevices" Content="Ping lại lựa chọn" Style="{StaticResource ActionButtonStyle}"
+                            IsEnabled="False" Click="BtnPingSelectedDevices_Click" Margin="0,0,6,0"
+                            ToolTip="Ping lại các dòng đang chọn; Ctrl/Shift để chọn nhiều IP." />
+                    <Button x:Name="btnStopSelectedDevicePing" Content="Dừng" Style="{StaticResource ActionButtonStyle}"
+                            IsEnabled="False" Click="BtnStopSelectedDevicePing_Click" Margin="0,0,8,0" />
+                    <Button x:Name="btnViewTable" Content="Bảng" Style="{StaticResource ActionButtonStyle}" Click="BtnViewTable_Click" Margin="0,0,6,0" />
+                    <Button x:Name="btnView2D" Content="Sơ đồ 2D" Style="{StaticResource ActionButtonStyle}" Click="BtnView2D_Click" Margin="0,0,6,0" />
+                    <Button x:Name="btnViewIso" Content="Phối cảnh 2.5D" Style="{StaticResource ActionButtonStyle}" Click="BtnViewIso_Click" />
+                </StackPanel>
+            </Grid>
+
+            <Border x:Name="pnlAddDevice" Grid.Row="1" Visibility="Collapsed" Background="#F8FAFD" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="9" Padding="10" Margin="0,8,0,0">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="1.4*"/><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <TextBox x:Name="txtNewIp" Grid.Column="0" Margin="0,0,6,0" ToolTip="IPv4 thiết bị" />
+                    <TextBox x:Name="txtNewHostname" Grid.Column="1" Margin="0,0,6,0" ToolTip="Hostname / tên thiết bị" />
+                    <ComboBox x:Name="cmbNewDeviceType" Grid.Column="2" Margin="0,0,6,0" Height="38" />
+                    <TextBox x:Name="txtNewNetworkCidr" Grid.Column="3" Margin="0,0,6,0" ToolTip="Dải mạng CIDR, ví dụ 192.168.110.0/24" />
+                    <TextBox x:Name="txtNewLocation" Grid.Column="4" Margin="0,0,6,0" ToolTip="Vị trí / phòng ban / tủ mạng" />
+                    <Button Grid.Column="5" Content="Thêm" Style="{StaticResource ActionButtonStyle}" Click="BtnAddDeviceConfirm_Click" />
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Main management content -->
+        <Grid Grid.Row="4">
+            <DataGrid x:Name="dgInfrastructureDevices" ItemsSource="{Binding DeviceView}"
+                      Visibility="Visible" SelectionMode="Extended" SelectionUnit="FullRow"
+                      SelectionChanged="DgInfrastructureDevices_SelectionChanged"
+                      CellEditEnding="DgInfrastructureDevices_CellEditEnding">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="ĐỊA CHỈ IP" Binding="{Binding IpAddress}" Width="125"
+                                        IsReadOnly="True" SortMemberPath="Ipv4SortKey" />
+                    <DataGridTextColumn Header="DẢI MẠNG" Binding="{Binding NetworkCidr, UpdateSourceTrigger=PropertyChanged}" Width="130" />
+                    <DataGridTextColumn Header="HOSTNAME" Binding="{Binding Hostname, UpdateSourceTrigger=PropertyChanged}" Width="150" />
+                    <DataGridTemplateColumn Header="LOẠI THIẾT BỊ" Width="160">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <ComboBox ItemsSource="{Binding DataContext.DeviceTypeOptions, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
+                                          SelectedItem="{Binding DeviceType, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                          BorderThickness="0" Background="Transparent" Padding="3" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="HÃNG" Binding="{Binding Manufacturer, UpdateSourceTrigger=PropertyChanged}" Width="150" />
+                    <DataGridTextColumn Header="MAC ADDRESS" Binding="{Binding MacAddress, UpdateSourceTrigger=PropertyChanged}" Width="135" />
+                    <DataGridTextColumn Header="TCP PORT MỞ" Binding="{Binding OpenTcpPorts}" Width="150" IsReadOnly="True" />
+                    <DataGridTextColumn Header="PORT RST" Binding="{Binding TcpRefusedPortCount, TargetNullValue='—'}" Width="75" IsReadOnly="True" />
+                    <DataGridTextColumn Header="TRẠNG THÁI" Binding="{Binding CurrentStatus}" Width="125" IsReadOnly="True" />
+                    <DataGridTemplateColumn Header="LÝ DO / BẰNG CHỨNG" Width="2*" IsReadOnly="True">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding StatusReasonDisplay}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding StatusReasonDisplay}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="PHƯƠNG PHÁP" Binding="{Binding LastProbeMethod}" Width="110" IsReadOnly="True" />
+                    <DataGridTextColumn Header="KIỂM TRA GẦN NHẤT" Binding="{Binding LastProbeAt, StringFormat={}{0:dd/MM HH:mm}, TargetNullValue='Chưa kiểm tra'}" Width="125" IsReadOnly="True" />
+                    <DataGridTextColumn Header="VỊ TRÍ" Binding="{Binding Location, UpdateSourceTrigger=PropertyChanged}" Width="140" />
+                    <DataGridTextColumn Header="GHI CHÚ" Binding="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" Width="180" />
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <ScrollViewer x:Name="topologyScrollViewer" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <Border Background="#FFF8E8" BorderBrush="#F2D49B" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,10">
+                        <TextBlock Text="Sơ đồ nhóm thiết bị theo CIDR đã ghi nhận, tối đa 300 nút để giữ giao diện mượt. Đây không phải sơ đồ kết nối vật lý giữa switch; muốn xác định cổng và liên kết thực tế cần SNMP/LLDP/CDP. Trạng thái chỉ phản ánh lần kiểm tra gần nhất: dữ liệu quá 15 phút sẽ chuyển thành Dữ liệu cũ." FontSize="11" Foreground="#7A4E00" TextWrapping="Wrap" />
+                    </Border>
+                    <ItemsControl x:Name="itemsTopologySegments" />
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>

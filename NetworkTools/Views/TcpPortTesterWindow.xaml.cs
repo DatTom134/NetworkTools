@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using Microsoft.Win32;
 using NetworkTools.Models;
 using NetworkTools.Services;
@@ -23,6 +24,7 @@ public partial class TcpPortTesterWindow : Window
 
     private readonly TcpPortTesterService _tcpPortTesterService = new();
     private readonly ObservableCollection<TcpPortTestResult> _results = new();
+    private ICollectionView _resultsView = null!;
     private readonly bool _openCsvAfterExport;
     private CancellationTokenSource? _testCancellationTokenSource;
     private bool _closeWhenStopped;
@@ -38,9 +40,51 @@ public partial class TcpPortTesterWindow : Window
         _openCsvAfterExport = openCsvAfterExport;
         txtTimeoutMs.Text = Math.Clamp(defaultTimeoutMs, 1, 60000).ToString(CultureInfo.InvariantCulture);
         txtConcurrency.Text = Math.Clamp(defaultConcurrency, 1, MaxConcurrency).ToString(CultureInfo.InvariantCulture);
-        dgPortResults.ItemsSource = _results;
+        _resultsView = CollectionViewSource.GetDefaultView(_results);
+        _resultsView.Filter = FilterResult;
+        dgPortResults.ItemsSource = _resultsView;
+        cmbResultStatusFilter.ItemsSource = new[]
+        { "Tất cả trạng thái", "Open", "Closed", "Timeout", "DNS error", "Network error", "Error" };
+        cmbResultStatusFilter.SelectedIndex = 0;
+        UpdateFilteredResultCount();
         btnStopTest.IsEnabled = false;
         btnExportCsv.IsEnabled = false;
+    }
+
+    private bool FilterResult(object item)
+    {
+        if (item is not TcpPortTestResult result) return false;
+        string query = txtResultFilter?.Text?.Trim() ?? string.Empty;
+        string selectedStatus = cmbResultStatusFilter?.SelectedItem as string ?? "Tất cả trạng thái";
+        if (selectedStatus != "Tất cả trạng thái" && !string.Equals(result.Status, selectedStatus, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        return query.Length == 0 ||
+               Contains(result.Target, query) ||
+               result.Port.ToString(CultureInfo.InvariantCulture).Contains(query, StringComparison.OrdinalIgnoreCase) ||
+               Contains(result.Status, query) || Contains(result.Details, query) ||
+               result.DurationMs.ToString(CultureInfo.InvariantCulture).Contains(query, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool Contains(string? value, string query) =>
+        !string.IsNullOrWhiteSpace(value) && value.Contains(query, StringComparison.OrdinalIgnoreCase);
+
+    private void TxtResultFilter_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        _resultsView?.Refresh();
+        UpdateFilteredResultCount();
+    }
+
+    private void ResultStatusFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        _resultsView?.Refresh();
+        UpdateFilteredResultCount();
+    }
+
+    private void UpdateFilteredResultCount()
+    {
+        if (lblFilteredResultCount is not null && _resultsView is not null)
+            lblFilteredResultCount.Text = $"{_resultsView.Cast<object>().Count():N0}/{_results.Count:N0} kết quả";
     }
 
     private async void BtnStartTest_Click(object sender, RoutedEventArgs e)
@@ -123,6 +167,7 @@ public partial class TcpPortTesterWindow : Window
                     await Dispatcher.InvokeAsync(() =>
                     {
                         _results.Add(result);
+                        UpdateFilteredResultCount();
                         completedCount++;
                         if (result.IsOpen)
                         {
@@ -220,6 +265,7 @@ public partial class TcpPortTesterWindow : Window
         }
 
         _results.Clear();
+        UpdateFilteredResultCount();
         prgTestProgress.Value = 0;
         lblTestStatus.Text = "Đã xóa kết quả. Sẵn sàng kiểm tra.";
         lblResultSummary.Text = "Chưa có kết quả.";
@@ -310,6 +356,7 @@ public partial class TcpPortTesterWindow : Window
         {
             _results.Add(result);
         }
+        UpdateFilteredResultCount();
     }
 
     private static int[] ParsePorts(string input)

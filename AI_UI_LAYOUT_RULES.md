@@ -1,89 +1,84 @@
-# AI UI Layout Rules — Quy tắc ưu tiên không gian và mức độ hoàn thiện giao diện
 
-> **Quy tắc bắt buộc cho AI khi tạo mới hoặc chỉnh sửa UI của NetworkTools và các dự án khác.** Đọc cùng `CODING_STANDARDS.md` và `wpf_xaml_ui_design_standards.md`.
+## Persistent device inventory and navigation separation
+- Keep “Danh sách scan” (scan observations/results) separate from “Thông tin thiết bị” (persistent classified inventory). Do not treat a scan result as a fully curated asset record without preserving the distinction.
+- Device inventory is persistent across runs and should merge by IP as a practical starting key while refreshing last-seen/network facts. Device classification and notes must remain user-editable and persist independently from scan data.
+- Inventory cards use a clear hierarchy: IP address largest; hostname/device identity next; MAC/manufacturer and status secondary; open ports and last-seen metadata smaller. Cards should be vertically scannable rather than laid out as a dense dashboard grid.
+- Device counts must be derived from saved records, never hard-coded or fabricated. Show unclassified counts explicitly.
 
-## 1. Xác định vai trò khu vực trước khi bố trí
 
-Trước khi viết hoặc sửa XAML, phân loại mỗi khu vực theo vai trò mà người dùng mô tả:
 
-- **Khu vực chính / vùng làm việc chính / nội dung ưu tiên:** nơi người dùng dành nhiều thời gian thao tác hoặc cần đọc dữ liệu. Phải được ưu tiên không gian hiển thị lớn nhất, vị trí dễ thấy nhất và khả năng co giãn tốt nhất.
-- **Khu vực phụ / công cụ phụ / thông tin ít dùng:** chỉ chiếm diện tích cần thiết; ưu tiên card nhỏ, sidebar, hàng phụ, tab hoặc vùng có thể thu gọn khi phù hợp. Không tự động chia đều không gian giữa khu vực chính và phụ.
-- **Khu vực nhập liệu điều khiển một tác vụ chính:** giữ đủ rộng để thao tác thuận tiện, nhưng không được chiếm nhiều chiều cao hơn vùng kết quả nếu người dùng ưu tiên kết quả.
+## 7. Quy tắc điều hướng khung ứng dụng A/B
 
-Ngôn ngữ chỉ định mức ưu tiên của người dùng có giá trị cao hơn bố cục mặc định của AI. Nếu người dùng gọi một khu vực là “chính”, AI phải phân bổ phần lớn không gian hữu ích cho khu vực đó; khu vực phụ nhận ít không gian hơn. Không để card phụ lớn ngang card chính chỉ để tạo bố cục đối xứng.
+- Khi người dùng yêu cầu sidebar điều hướng, hãy tạo khung ứng dụng cố định: **A = sidebar mục tổng**, **B = vùng nội dung chính**. Mục điều hướng thay đổi nội dung trong B; không biến mục trang thành nút mở một cửa sổ độc lập nếu người dùng không yêu cầu.
+- Các trang cùng thuộc trải nghiệm chính (ví dụ `Danh sách scan`, `Thông tin thiết bị`) nên là page/UserControl được host trong vùng B. Chỉ công cụ chuyên biệt hoặc dialog cài đặt mới mở cửa sổ riêng khi có lý do UX rõ ràng.
+- Sidebar giữ độ rộng vừa đủ và nhất quán; trang đang chọn phải có trạng thái trực quan rõ ràng, keyboard focus dễ thấy, và nhãn không chỉ dựa vào icon.
+- Nếu có nhóm hành động tiện ích như TCP Port Tester/Settings, tách chúng khỏi nhóm điều hướng nội dung và gắn nhãn nhóm (ví dụ `CÔNG CỤ`).
+- Khi chuyển trang, giữ trạng thái/dữ liệu của trang trước nếu hợp lý; không khởi tạo lại tác vụ hoặc mất kết quả chỉ vì đổi mục.
 
-## 2. Phân bổ không gian có chủ đích
 
-- Dùng `Grid` với các hàng/cột `Auto` và `*`; dùng `*` cho vùng chính cần nhận phần không gian còn lại.
-- Dùng chiều rộng cố định hoặc giới hạn (`MinWidth`/`MaxWidth`) cho thanh công cụ phụ khi phù hợp; tránh để form phụ kéo giãn theo màn hình rộng.
-- Nếu có vùng nhập liệu và bảng kết quả cùng phục vụ một tác vụ, mặc định để vùng nhập liệu ở `Auto`/gọn và bảng kết quả ở `*`. Chỉ đổi quy tắc này khi yêu cầu nghiệp vụ nói rõ điều ngược lại.
-- Dữ liệu dạng bảng, log, danh sách thiết bị hoặc kết quả quét thường cần nhiều chiều cao/chiều rộng hơn phần mô tả hoặc cài đặt.
-- Đừng dùng chiều cao cố định cho vùng chính cần mở rộng. Chỉ dùng kích thước cố định có chủ đích cho khu vực phụ nhỏ và có giới hạn rõ ràng.
-- Màn hình nhỏ phải vẫn dùng được: kiểm tra wrapping, khả năng cuộn và tối thiểu hóa clipping; không xử lý bằng cách thu nhỏ chữ quá mức.
-- Không ưu tiên cân đối thị giác hơn mức độ quan trọng của tác vụ. Một bố cục bất đối xứng có chủ đích tốt hơn hai khu vực lớn ngang nhau khi mức độ ưu tiên khác nhau.
+## 8. Infrastructure Management — quản lý hạ tầng
 
-## 3. Điều chỉnh mức độ thiết kế theo từ ngữ người dùng
+- Bổ sung `Quản lý hạ tầng` như một mục page trong sidebar; nội dung thay đổi trong vùng B, không mở một cửa sổ quản lý riêng.
+- Trang quản lý có dashboard báo cáo và ba cách xem cùng một danh mục: **Bảng** là chế độ quản trị đầy đủ; **Sơ đồ 2D** là nhóm thiết bị theo dải CIDR; **Phối cảnh isometric 2.5D** là góc nhìn trực quan. Không gọi 2.5D là 3D camera/scene thật.
+- Báo cáo cần hiển thị tổng bản ghi, số đang phản hồi, số không phản hồi theo lần probe mới nhất, số chưa xác minh/dữ liệu cũ, số dải CIDR và số lượng theo loại thiết bị.
+- Bảng phải ưu tiên khả năng tìm/sửa: IP, CIDR, hostname, loại thiết bị, hãng/MAC, trạng thái, lý do/bằng chứng, thời điểm/phương pháp probe, vị trí và ghi chú. Dùng DataGrid virtualization.
+- Sơ đồ phải nhóm theo CIDR đã lưu; không suy diễn topology vật lý, VLAN hoặc kết nối switch-port nếu không có dữ liệu SNMP/LLDP/CDP. Giới hạn số node để bảo đảm hiệu năng và chỉ rõ phần còn lại xem ở chế độ Bảng.
+- Trạng thái phải có freshness và evidence: probe ICMP thành công hoặc TCP handshake mở thành công => có xác nhận phản hồi; TCP Connection refused/RST => chỉ ghi nhận endpoint/firewall trả lời, thống kê riêng và không cộng vào KPI thiết bị đã xác nhận; không có phản hồi trong probe => không phản hồi trong lần kiểm tra đó; lỗi/chưa probe => chưa xác minh; dữ liệu quá 15 phút => dữ liệu cũ. Không dùng màu đỏ/nhãn Offline như kết luận chắc chắn chỉ từ timeout.
+- Thông tin vì sao không phản hồi cần truy cập được ngay trong bảng hoặc tooltip, có phương pháp và thời gian kiểm tra.
+- Không tự động phân loại phần cứng nếu chưa có phương pháp xác minh. OUI/hostname chỉ là tín hiệu gợi ý, không phải kết luận loại thiết bị.
 
-### Khi người dùng yêu cầu “tối giản”
 
-- Dùng chuẩn **minimalist**: chỉ giữ thành phần cần thiết cho tác vụ; bỏ trang trí, badge, shadow, gradient, đường phân cách hoặc mô tả lặp lại nếu không giúp ích.
-- Dùng ít màu, viền nhẹ, thứ bậc typography rõ; giữ khoảng trắng có chủ đích nhưng không để khoảng trống lớn vô ích.
-- Không tự động thêm Liquid Glass, animation, icon trang trí hoặc thẻ số liệu nếu không được yêu cầu.
-- “Tối giản” không có nghĩa là chữ quá nhỏ, nút khó bấm, tương phản kém hoặc ẩn thông tin cần thiết.
+## 9. Trang quản lý hạ tầng — bảng, sơ đồ và báo cáo
 
-### Khi người dùng yêu cầu “làm đẹp”, “cao cấp”, “polished” hoặc “Liquid Glass”
+- Đặt dashboard báo cáo phía trên, vùng quản lý thiết bị bên dưới và để vùng bảng/sơ đồ nhận phần chiều cao còn lại. Không để KPI hoặc form thêm thiết bị chiếm phần lớn diện tích.
+- Chế độ Bảng ưu tiên đủ cột quản trị và virtualization; bộ lọc/tìm kiếm đặt ở toolbar gọn. Các trường IP, trạng thái, loại, CIDR và lý do phải dễ quét bằng mắt; phần lý do dài có tooltip/chi tiết đầy đủ.
+- Chế độ 2D/isometric dùng màu và ký hiệu trạng thái nhất quán nhưng luôn có nhãn bằng chữ. Nhóm thiết bị theo CIDR khi chỉ có dữ liệu subnet; không vẽ đường link vật lý không có bằng chứng.
+- Báo cáo phải phân biệt `ICMP phản hồi`/`TCP có dịch vụ mở`, `TCP chủ động từ chối`, `Không phản hồi trong lần kiểm tra`, `Chưa xác minh` và `Dữ liệu cũ`; không gọi timeout là Offline tuyệt đối.
+- Với danh mục lớn, giới hạn node sơ đồ và chỉ rõ số bị lược khỏi sơ đồ; chế độ Bảng phải còn khả năng truy cập toàn bộ dữ liệu. Dừng timer/refresh không cần thiết khi page bị ẩn.
+- Hiển thị đúng giới hạn nhận diện: OUI có thể gợi ý hãng giao diện mạng, không tự quyết loại phần cứng; không hứa real-time monitoring nếu chỉ có scan theo yêu cầu.
 
-- Nâng tiêu chuẩn về độ hoàn thiện thị giác: lưới căn chỉnh nhất quán, spacing có nhịp, typography phân cấp, màu semantic, trạng thái hover/focus/pressed/disabled, icon phù hợp, viền và shadow tinh tế.
-- Dùng gradient/blur/transparency/animation có chọn lọc và có mục đích; ưu tiên hiệu năng, khả năng đọc và accessibility.
-- Không đánh đồng “đẹp” với thêm nhiều màu, card, hiệu ứng hoặc khoảng trắng. Chỉ tăng chi tiết trang trí khi giúp phân cấp nội dung hoặc phản hồi tương tác.
-- Nêu đúng giới hạn kỹ thuật: hiệu ứng `BlurEffect` của WPF trên nội dung cửa sổ không phải acrylic/blur cấp hệ điều hành.
 
-## 4. Thứ tự ra quyết định khi AI thiết kế UI
+## 10. Công cụ phụ dạng popup và bố cục scan responsive
 
-1. **Yêu cầu rõ ràng của người dùng:** chức năng, khu vực chính/phụ, tối giản/làm đẹp và tỉ lệ không gian được nêu cụ thể.
-2. **Độ ưu tiên tác vụ:** thao tác thường xuyên, dữ liệu quyết định và kết quả quan trọng hơn thông tin phụ.
-3. **Khả năng sử dụng:** đọc được, thao tác được bằng chuột/bàn phím, co giãn tốt, accessibility.
-4. **Hệ thống thiết kế chung:** spacing, typography, color tokens, radius và styles nhất quán.
-5. **Trang trí:** chỉ bổ sung nếu không xung đột với bốn tầng trên.
+- Nếu người dùng xác định một công cụ là **phụ**, không để công cụ đó chiếm diện tích thường trực của vùng làm việc chính. Ưu tiên nút gọi popup/flyout neo vào vị trí nút, modal nhỏ hoặc vùng thu gọn; chọn loại phù hợp với tác vụ và khả năng thao tác.
+- Popup phải giữ đầy đủ chức năng, đóng được bằng nút đóng, `Esc` và nhấn bên ngoài khi phù hợp; kích thước phải được giới hạn theo vùng làm việc thực tế, có cuộn nội bộ thay vì bị cắt khỏi màn hình.
+- Với màn hình rộng, vùng nhập liệu có thể trình bày theo một hàng hoặc vài nhóm cân đối; với màn hình hẹp, dùng `WrapPanel`/Grid responsive để trường tự xuống hàng, không thu nhỏ chữ hoặc control đến mức khó thao tác.
+- Vùng nhập liệu của tác vụ chính cần gọn theo chiều cao; bảng/danh sách kết quả nhận phần không gian còn lại. Filter và action toolbar phải wrap thay vì đẩy DataGrid vượt khỏi viewport.
+- Khi bảng rộng hơn viewport, bật thanh cuộn ngang và cân nhắc cố định các cột nhận diện quan trọng (ví dụ IP và trạng thái). Không xóa hoặc ẩn dữ liệu quan trọng chỉ để ép tất cả cột vào màn hình nhỏ; dùng tooltip để xem đầy đủ nội dung cell bị rút gọn.
+- Cho phép cửa sổ co giãn đến kích thước nhỏ có chủ đích; kiểm tra min width/height, sidebar, popup anchor, cuộn dọc/ngang và Display Scaling. Nếu cần ngưỡng compact, điều chỉnh margin/width có kiểm soát theo `SizeChanged` thay vì tạo nhiều bản sao giao diện.
+- Ví dụ NetworkTools: Subnet Calculator là công cụ phụ, mở bằng nút `Subnet calculator` trong popup; vùng scan và DataGrid là khu vực chính, DataGrid chiếm phần còn lại và giữ hai cột IP/trạng thái khi cuộn ngang.
 
-Nếu yêu cầu có vẻ mâu thuẫn, hãy tuân thủ yêu cầu cụ thể mới nhất mà người dùng nêu cho khu vực đó. Không tự suy diễn rằng mọi cửa sổ đều phải cân đối, tối giản hoặc Liquid Glass.
 
-## 5. Checklist bắt buộc trước khi bàn giao
+## 11. Quy chuẩn căn chỉnh form nhập, nhóm thao tác và dropdown
 
-- [ ] Đã xác định rõ khu vực chính và phụ theo lời người dùng.
-- [ ] Khu vực chính thực sự nhận nhiều không gian hơn, không chỉ có màu/tiêu đề nổi bật hơn.
-- [ ] Vùng phụ không chiếm diện tích hoặc chiều cao quá mức so với giá trị sử dụng.
-- [ ] Mức độ trang trí phù hợp từ khóa “tối giản” hoặc “làm đẹp” mà người dùng yêu cầu.
-- [ ] Resize cửa sổ không khiến khu vực chính bị co lại vô lý hoặc bảng chính mất vùng cuộn.
-- [ ] Giữ nguyên tên control, event handler, binding và logic nếu yêu cầu chỉ liên quan UI.
-- [ ] Kiểm tra XAML, tài nguyên, event handler và build/runtime trên môi trường Windows trước khi khẳng định đã nghiệm thu.
+- Các trường nhập ngắn/ít ký tự như IPv4/CIDR, Timeout (ms) và Concurrency phải có chiều cao thống nhất, label căn thẳng hàng và khoảng cách label-input đồng bộ. Không dùng `WrapPanel` để tạo bố cục hàng nhập chính nếu cần các cột có tỷ lệ rõ ràng; ưu tiên `Grid` responsive.
+- Màn hình rộng: gom các trường cấu hình chính thành một hàng theo tỷ lệ nội dung (ví dụ CIDR rộng, Timeout hẹp, Concurrency vừa, TCP Ports rộng). Không đặt nút thao tác chen vào giữa các trường nhập.
+- Màn hình hẹp: bố trí CIDR và trường danh sách dài (TCP Ports) toàn chiều rộng; đặt các trường số ngắn như Timeout/Concurrency cùng hàng nếu còn đủ chỗ. Không ép nội dung nhập dài vào cột hẹp và không thu nhỏ font để nhồi giao diện.
+- Tách ba nhóm thị giác: (A) cấu hình nhập liệu, (B) checkbox/tùy chọn, (C) nút thực thi và trạng thái/tiến độ. Nút như Bắt đầu, Dừng, Cập nhật OUI phải ở action group riêng; các thao tác liên quan bộ lọc/chọn dòng cũng không chen lẫn với ô nhập.
+- Nút phải có padding vừa đủ: mức khởi điểm 12–14 DIP ngang và 5–6 DIP dọc cho nút thông thường; tránh khoảng cách chữ-viền quá rộng nhưng vẫn đảm bảo vùng bấm thoải mái. Nút chính/phụ trong cùng khu vực phải cùng chiều cao, radius và baseline.
+- Dropdown/ComboBox dùng bề mặt nền sáng hơi khác nền trang, viền mảnh, corner radius khoảng 8 DIP; menu thả có radius khoảng 10 DIP, shadow nhẹ, item có hover và selected state rõ. Giữ tương phản và focus indication bằng bàn phím.
+- Các style dropdown dùng chung nên đặt trong `Styles/ControlStyles.xaml` và merge từ `App.xaml` để các Window/UserControl nhất quán. Không thêm implicit style trùng lặp ở từng trang nếu đã có style dùng chung.
+- Kiểm tra ở ngưỡng responsive theo chiều rộng thực tế của vùng form, không chỉ theo `Window.ActualWidth`; resize qua lại breakpoint nhiều lần phải không mất giá trị input hoặc thay đổi binding/event handler.
 
-## 6. Ví dụ áp dụng cho NetworkTools
 
-- **Chính:** `LAN Device Discovery Pro` và `Kết quả quét mạng`. Cả hai nằm trong vùng làm việc bên phải; bảng kết quả nhận phần lớn chiều cao còn lại. Panel nhập cấu hình scan nằm phía trên nhưng phải gọn hơn bảng.
-- **Phụ:** `Subnet calculator` và `Kết quả subnet`. Hai phần này đặt trong sidebar hẹp bên trái; giữ công cụ hữu ích nhưng không được cạnh tranh không gian với bảng thiết bị.
-- Khi cửa sổ cao/rộng hơn, phần diện tích tăng thêm ưu tiên cho bảng quét mạng thay vì tự động tăng chiều cao các panel phụ.
+## DataGrid có thao tác chọn hàng
 
-## 7. Device Inventory: tách dữ liệu scan và danh mục thiết bị
+- Nếu người dùng yêu cầu chọn một/nhiều hàng và thao tác theo selection, hiển thị checkbox rõ ràng ở cột đầu; không chỉ dựa vào màu nền hàng.
+- Checkbox từng dòng phải phản ánh cùng trạng thái với selection thật của DataGrid; header checkbox chỉ chọn các hàng đang hiển thị sau filter.
+- Đặt bộ đếm selection và action phụ thuộc selection (ví dụ Ping lại) trong toolbar riêng, tách khỏi bộ lọc tìm kiếm. Có nút Bỏ chọn khi có selection.
+- Giữ Ctrl/Shift và bàn phím Ctrl+A nếu phù hợp; trạng thái hover/focus/checked phải đủ tương phản và có AutomationProperties.Name.
 
-- Luôn giữ hai mục điều hướng riêng: **Danh sách scan** và **Thông tin thiết bị**. `Danh sách scan` ưu tiên xem dữ liệu IP/trạng thái/quan sát mạng; `Thông tin thiết bị` ưu tiên đọc và chỉnh sửa danh mục thiết bị lâu dài.
-- Không tự mô tả hai mục này là hai kho dữ liệu độc lập nếu implementation đang dùng chung collection đã hợp nhất. Nếu người dùng cần lịch sử từng phiên scan độc lập, phải thiết kế model/store riêng và ghi rõ đó là thay đổi dữ liệu, không chỉ thay đổi UI.
-- Dùng sidebar tối giản bên trái cho điều hướng; nội dung chính bên phải. Không để sidebar rộng hơn mức cần thiết hoặc cạnh tranh diện tích với danh sách/thẻ.
-- Trong **Thông tin thiết bị**, ưu tiên danh sách thẻ dọc để có thể đọc nhanh nhiều bản ghi; chỉ dùng grid nhiều cột khi người dùng yêu cầu hoặc khi mật độ dữ liệu và kích thước cửa sổ thật sự phù hợp.
-- Thứ bậc thông tin trên thẻ: (1) IP address lớn/nổi bật nhất; (2) hostname hoặc tên thiết bị; (3) hãng, trạng thái và MAC; (4) loại thiết bị/chỉnh sửa phân loại; (5) TCP ports mở; (6) thời điểm thấy gần nhất và metadata phụ. Không làm cho metadata nhỏ hơn trở thành thông tin thị giác chính.
-- Các loại thiết bị cần hỗ trợ trong NetworkTools: Máy tính, Máy tính công nghiệp, Máy in, Switch, Router Wi-Fi, Access Point, Firewall, Switch core, Laptop, Điện thoại, Camera, Server, Khác, Chưa phân loại. Không tự gán loại thiết bị từ hostname/OUI/port nếu chưa có luật nhận diện đáng tin cậy; trạng thái chưa xác minh phải được biểu diễn rõ.
-- Số liệu tổng hợp như tổng thiết bị, online gần nhất, có MAC và chưa phân loại phải được tính từ record thực tế đang lưu; tuyệt đối không hard-code, tạo số giả hoặc gọi bộ đếm online gần nhất là giám sát real-time.
-- Lưu trữ inventory hiện dùng `%LOCALAPPDATA%\NetworkTools\device-inventory.json`. Khi hợp nhất scan mới, cập nhật trường quan sát (hostname, MAC, hãng, trạng thái, Ping/TCP, LastSeen) nhưng giữ các trường người dùng quản lý như `DeviceType`, `Notes` và `FirstSeen`.
-- Khóa hợp nhất hiện tại là IP, nên tài liệu/giao diện không được khẳng định một IP record luôn đồng nghĩa với một thiết bị vật lý duy nhất. Cần nêu giới hạn DHCP, thiết bị thay thế và IP conflict; thiết kế dùng MAC/lịch sử đổi IP như một bước nâng cấp riêng.
-- Khi thay đổi card hoặc danh mục, phải giữ tìm kiếm, khả năng cuộn, thao tác bàn phím, đọc được dữ liệu dài, responsive resize và không thu nhỏ chữ để nhét nhiều card hơn.
-- Khi thiết kế theo yêu cầu “tối giản”, giữ sidebar và thẻ sạch, ít trang trí; khi người dùng yêu cầu “làm đẹp/cao cấp/Liquid Glass”, chỉ tăng polish mà không làm giảm khả năng đọc và phân cấp IP/hostname.
 
-## 8. Checklist riêng cho Device Inventory
+## Checkbox và thao tác theo dòng
 
-- [ ] Danh sách scan và Thông tin thiết bị là hai mục dễ phân biệt về mục đích và trạng thái điều hướng.
-- [ ] IP và hostname có thứ bậc nổi bật hơn hãng/MAC; metadata ít quan trọng không lấn át tên định danh.
-- [ ] Các bộ đếm lấy từ inventory thực, có định nghĩa rõ và không giả vờ là số liệu realtime.
-- [ ] Phân loại và ghi chú do người dùng chỉnh sửa được giữ sau lần scan tiếp theo.
-- [ ] Danh mục tồn tại sau khi đóng/mở ứng dụng; lỗi đọc/ghi được phân biệt với inventory rỗng.
-- [ ] Không tuyên bố số IP record là số thiết bị vật lý duy nhất nếu chưa xử lý DHCP/IP conflict.
-- [ ] Kiểm tra resize, cuộn danh sách, tìm kiếm, bàn phím, text dài và scaling 100%/125%/150%.
+- Với danh sách dạng bảng có yêu cầu chọn một/nhiều dòng, bổ sung cột checkbox đầu bảng; không chỉ dùng highlight màu để thể hiện selection.
+- Checkbox từng dòng phải đồng bộ với selection thật của DataGrid; checkbox header có trạng thái không chọn/một phần/tất cả và chỉ áp dụng cho các dòng đang hiển thị theo filter.
+- Bộ đếm selection và thao tác phụ thuộc selection (ví dụ Ping lại lựa chọn, Bỏ chọn) đặt trong toolbar riêng, không chen vào bộ lọc.
+- Giữ hỗ trợ chuột và bàn phím (Ctrl/Shift/Ctrl+A/Space), hover, focus, checked và AutomationProperties.Name.
+
+
+## Phản hồi tức thì của menu chuột phải
+
+- Menu chuột phải phải xuất hiện sau một click chuột phải thông thường, không thiết kế hành vi long-press hoặc yêu cầu giữ nút.
+- Không đặt timer hoặc hàng đợi Dispatcher ưu tiên thấp trên đường mở popup. Ưu tiên popup không animation và tránh blur toàn màn hình gây trễ.
+- Không thay thế menu Cut/Copy/Paste mặc định trong các vùng nhập liệu.
