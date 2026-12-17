@@ -62,7 +62,6 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         PopupTransitionAnimation.Configure(RecentCidrPopup);
-        PopupTransitionAnimation.Configure(FunctionsPopup);
         PopupTransitionAnimation.Configure(SubnetCalculatorPopup);
         PopupTransitionAnimation.Configure(LiquidContextPopup);
         _scanSelectAllCheckBox = dgScanResults.Columns
@@ -585,13 +584,6 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (FunctionsPopup.IsOpen)
-        {
-            PopupTransitionAnimation.Close(FunctionsPopup);
-            e.Handled = true;
-            return;
-        }
-
         if (SubnetCalculatorPopup.IsOpen)
         {
             PopupTransitionAnimation.Close(SubnetCalculatorPopup);
@@ -604,15 +596,13 @@ public partial class MainWindow : Window
         if (e.OriginalSource is not DependencyObject source) return;
 
         ClosePopupIfOutside(RecentCidrPopup, source, btnRecentCidrPopup);
-        ClosePopupIfOutside(FunctionsPopup, source, btnFunctionsMenu);
-        ClosePopupIfOutside(SubnetCalculatorPopup, source, btnFunctionsMenu);
+        ClosePopupIfOutside(SubnetCalculatorPopup, source);
         ClosePopupIfOutside(LiquidContextPopup, source);
     }
 
     private void MainWindow_Deactivated(object? sender, EventArgs e)
     {
         PopupTransitionAnimation.Close(RecentCidrPopup);
-        PopupTransitionAnimation.Close(FunctionsPopup);
         PopupTransitionAnimation.Close(SubnetCalculatorPopup);
         PopupTransitionAnimation.Close(LiquidContextPopup);
     }
@@ -662,7 +652,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        const double compactBreakpoint = 960;
+        const double compactBreakpoint = 760;
         bool compact = availableWidth < compactBreakpoint;
         if (_isCompactScanInputLayout == compact)
         {
@@ -743,86 +733,10 @@ public partial class MainWindow : Window
             SubnetCalculatorScrollViewer.MaxHeight = Math.Max(280, ActualHeight - 120);
         }
 
-        if (FunctionsPopup.IsOpen)
-        {
-            FunctionsPopup.HorizontalOffset = btnFunctionsMenu.ActualWidth - 320;
-        }
-
         if (SubnetCalculatorPopup.IsOpen)
         {
-            SubnetCalculatorPopup.HorizontalOffset = btnFunctionsMenu.ActualWidth - 420;
+            SubnetCalculatorPopup.HorizontalOffset = Math.Max(16, MainContentRoot.ActualWidth - 440);
         }
-    }
-
-    private void BtnFunctionsMenu_Click(object sender, RoutedEventArgs e)
-    {
-        if (FunctionsPopup.IsOpen)
-        {
-            PopupTransitionAnimation.Close(FunctionsPopup);
-            return;
-        }
-
-        PopupTransitionAnimation.Close(SubnetCalculatorPopup);
-        UpdateFunctionsPopupState();
-        FunctionsPopup.HorizontalOffset = btnFunctionsMenu.ActualWidth - 320;
-        PopupTransitionAnimation.Open(FunctionsPopup);
-    }
-
-    private void UpdateFunctionsPopupState()
-    {
-        bool hasResults = _scanResults.Count > 0;
-        bool scanIsRunning = Volatile.Read(ref _scanCancellationTokenSource) is not null;
-
-        btnMenuSubnetCalculator.IsEnabled = btnCalculate.IsEnabled;
-        btnUpdateOuiDatabase.IsEnabled = !scanIsRunning && !_isOuiUpdateInProgress;
-        btnMenuTcpTester.IsEnabled = btnTcpPortTester.IsEnabled;
-        btnMenuCopySelectedIp.IsEnabled = dgScanResults.SelectedItems.Count > 0;
-        btnMenuCopyAllIps.IsEnabled = hasResults;
-        btnMenuSelectAll.IsEnabled = hasResults;
-        btnMenuClearResults.IsEnabled = hasResults && !scanIsRunning;
-        btnMenuSettings.IsEnabled = btnSettings.IsEnabled;
-    }
-
-    private void MenuSubnetCalculator_Click(object sender, RoutedEventArgs e)
-    {
-        PopupTransitionAnimation.Close(FunctionsPopup);
-        OpenSubnetCalculatorPopup();
-    }
-
-    private void MenuTcpTester_Click(object sender, RoutedEventArgs e)
-    {
-        PopupTransitionAnimation.Close(FunctionsPopup);
-        BtnTcpPortTester_Click(sender, e);
-    }
-
-    private void MenuCopySelectedIp_Click(object sender, RoutedEventArgs e)
-    {
-        PopupTransitionAnimation.Close(FunctionsPopup);
-        ContextCopySelectedIp_Click(sender, e);
-    }
-
-    private void MenuCopyAllIps_Click(object sender, RoutedEventArgs e)
-    {
-        PopupTransitionAnimation.Close(FunctionsPopup);
-        ContextCopyAllIps_Click(sender, e);
-    }
-
-    private void MenuSelectAll_Click(object sender, RoutedEventArgs e)
-    {
-        PopupTransitionAnimation.Close(FunctionsPopup);
-        ContextSelectAll_Click(sender, e);
-    }
-
-    private void MenuClearResults_Click(object sender, RoutedEventArgs e)
-    {
-        PopupTransitionAnimation.Close(FunctionsPopup);
-        ContextClearResults_Click(sender, e);
-    }
-
-    private void MenuSettings_Click(object sender, RoutedEventArgs e)
-    {
-        PopupTransitionAnimation.Close(FunctionsPopup);
-        BtnSettings_Click(sender, e);
     }
 
     private void BtnCloseSubnetPopup_Click(object sender, RoutedEventArgs e)
@@ -832,9 +746,8 @@ public partial class MainWindow : Window
 
     private void OpenSubnetCalculatorPopup()
     {
-        // Căn mép phải popup theo mép phải nút để popup mở vào trong vùng nội dung,
-        // kể cả khi cửa sổ đang ở kích thước hẹp.
-        SubnetCalculatorPopup.HorizontalOffset = btnFunctionsMenu.ActualWidth - 420;
+        SubnetCalculatorPopup.HorizontalOffset = Math.Max(16, MainContentRoot.ActualWidth - 440);
+        SubnetCalculatorPopup.VerticalOffset = 16;
         SubnetCalculatorScrollViewer.MaxHeight = Math.Max(280, ActualHeight - 120);
         PopupTransitionAnimation.Open(SubnetCalculatorPopup);
         Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
@@ -1064,7 +977,6 @@ public partial class MainWindow : Window
     /// </summary>
     private void BtnNavigateScan_Click(object sender, RoutedEventArgs e)
     {
-        PopupTransitionAnimation.Close(FunctionsPopup);
         PopupTransitionAnimation.Close(SubnetCalculatorPopup);
         MainContentRoot.Visibility = Visibility.Visible;
         DeviceInventoryPage.Visibility = Visibility.Collapsed;
@@ -1075,7 +987,6 @@ public partial class MainWindow : Window
 
     private async void BtnNavigateInventory_Click(object sender, RoutedEventArgs e)
     {
-        PopupTransitionAnimation.Close(FunctionsPopup);
         PopupTransitionAnimation.Close(SubnetCalculatorPopup);
         MainContentRoot.Visibility = Visibility.Collapsed;
         InfrastructureManagementPage.Visibility = Visibility.Collapsed;
@@ -1088,7 +999,6 @@ public partial class MainWindow : Window
 
     private async void BtnNavigateInfrastructure_Click(object sender, RoutedEventArgs e)
     {
-        PopupTransitionAnimation.Close(FunctionsPopup);
         PopupTransitionAnimation.Close(SubnetCalculatorPopup);
         MainContentRoot.Visibility = Visibility.Collapsed;
         DeviceInventoryPage.Visibility = Visibility.Collapsed;
@@ -1657,7 +1567,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        PopupTransitionAnimation.Close(FunctionsPopup);
+        CloseLiquidContextPopup();
         _isOuiUpdateInProgress = true;
         btnUpdateOuiDatabase.IsEnabled = false;
         btnStartScan.IsEnabled = false;

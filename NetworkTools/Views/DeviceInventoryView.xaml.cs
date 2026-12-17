@@ -62,6 +62,16 @@ public partial class DeviceInventoryView : UserControl
         UpdateInventorySelectionState();
     }
 
+    private void DeviceInventoryView_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (kpiInventoryGrid is null)
+        {
+            return;
+        }
+
+        kpiInventoryGrid.Columns = e.NewSize.Width < 760 ? 2 : 4;
+    }
+
     /// <summary>
     /// Hợp nhất kết quả quét gần nhất vào danh mục lưu trữ mà không mở cửa sổ riêng.
     /// </summary>

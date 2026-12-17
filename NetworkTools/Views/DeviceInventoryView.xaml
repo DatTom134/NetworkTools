@@ -3,7 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FontFamily="Segoe UI"
              FontSize="13"
-             Background="Transparent">
+             Background="Transparent"
+             SizeChanged="DeviceInventoryView_SizeChanged">
     <UserControl.Resources>
         <SolidColorBrush x:Key="Ink" Color="#17243A" />
         <SolidColorBrush x:Key="Muted" Color="#68778D" />
@@ -60,30 +61,34 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Grid Grid.Row="0" Margin="0,0,0,20">
-            <StackPanel>
-                <TextBlock Text="Thông tin thiết bị" FontSize="25" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
+        <Grid Grid.Row="0" Margin="0,0,0,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                <TextBlock Text="Thông tin thiết bị" FontSize="24" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
                 <TextBlock Text="Danh mục thiết bị đã quan sát được qua nhiều lần quét mạng. Phân loại thủ công để thống kê chính xác hơn."
-                           Foreground="{StaticResource Muted}" Margin="0,5,0,0" TextWrapping="Wrap" />
+                           Foreground="{StaticResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap" />
             </StackPanel>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                <Button Content="Lưu thay đổi" Style="{StaticResource InventoryButtonStyle}" Click="BtnSave_Click" Margin="0,0,8,0" />
-                <Button Content="Xuất CSV" Style="{StaticResource InventoryButtonStyle}" Click="BtnExport_Click" />
-            </StackPanel>
+            <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button Content="Lưu thay đổi" Style="{StaticResource AppPrimaryButtonStyle}" Click="BtnSave_Click" Margin="0,0,8,4" />
+                <Button Content="Xuất CSV" Style="{StaticResource AppSecondaryButtonStyle}" Click="BtnExport_Click" Margin="0,0,0,4" />
+            </WrapPanel>
         </Grid>
 
-        <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,18">
-            <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,0,10,0">
-                <StackPanel><TextBlock Text="TỔNG THIẾT BỊ" FontSize="10" Foreground="{StaticResource Muted}"/><TextBlock x:Name="txtTotalCount" Text="0" FontSize="27" FontWeight="SemiBold" Foreground="{StaticResource Ink}" Margin="0,4,0,0"/></StackPanel>
+        <UniformGrid x:Name="kpiInventoryGrid" Grid.Row="1" Columns="4" Margin="0,0,0,14">
+            <Border Background="#E6FFFFFF" BorderBrush="#E6FFFFFF" BorderThickness="1" CornerRadius="14" Padding="14" Margin="0,0,10,8">
+                <StackPanel><TextBlock Text="TỔNG THIẾT BỊ" FontSize="10" Foreground="{StaticResource Muted}"/><TextBlock x:Name="txtTotalCount" Text="0" FontSize="25" FontWeight="SemiBold" Foreground="{StaticResource Ink}" Margin="0,4,0,0"/></StackPanel>
             </Border>
-            <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,0,10,0">
-                <StackPanel><TextBlock Text="ICMP / TCP MỞ XÁC NHẬN" FontSize="10" Foreground="{StaticResource Muted}"/><TextBlock x:Name="txtOnlineCount" Text="0" FontSize="27" FontWeight="SemiBold" Foreground="#16835D" Margin="0,4,0,0"/></StackPanel>
+            <Border Background="#E6FFFFFF" BorderBrush="#E6FFFFFF" BorderThickness="1" CornerRadius="14" Padding="14" Margin="0,0,10,8">
+                <StackPanel><TextBlock Text="ICMP / TCP MỞ XÁC NHẬN" FontSize="10" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="txtOnlineCount" Text="0" FontSize="25" FontWeight="SemiBold" Foreground="#059669" Margin="0,4,0,0"/></StackPanel>
             </Border>
-            <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,0,10,0">
-                <StackPanel><TextBlock Text="ĐÃ CÓ MAC" FontSize="10" Foreground="{StaticResource Muted}"/><TextBlock x:Name="txtMacCount" Text="0" FontSize="27" FontWeight="SemiBold" Foreground="{StaticResource Ink}" Margin="0,4,0,0"/></StackPanel>
+            <Border Background="#E6FFFFFF" BorderBrush="#E6FFFFFF" BorderThickness="1" CornerRadius="14" Padding="14" Margin="0,0,10,8">
+                <StackPanel><TextBlock Text="ĐÃ CÓ MAC" FontSize="10" Foreground="{StaticResource Muted}"/><TextBlock x:Name="txtMacCount" Text="0" FontSize="25" FontWeight="SemiBold" Foreground="{StaticResource Ink}" Margin="0,4,0,0"/></StackPanel>
             </Border>
-            <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Padding="16">
-                <StackPanel><TextBlock Text="CHƯA PHÂN LOẠI" FontSize="10" Foreground="{StaticResource Muted}"/><TextBlock x:Name="txtUnclassifiedCount" Text="0" FontSize="27" FontWeight="SemiBold" Foreground="#9A6700" Margin="0,4,0,0"/></StackPanel>
+            <Border Background="#E6FFFFFF" BorderBrush="#E6FFFFFF" BorderThickness="1" CornerRadius="14" Padding="14" Margin="0,0,0,8">
+                <StackPanel><TextBlock Text="CHƯA PHÂN LOẠI" FontSize="10" Foreground="{StaticResource Muted}"/><TextBlock x:Name="txtUnclassifiedCount" Text="0" FontSize="25" FontWeight="SemiBold" Foreground="#D97706" Margin="0,4,0,0"/></StackPanel>
             </Border>
         </UniformGrid>
 
@@ -92,41 +97,42 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
-            <Grid Grid.Row="0" Margin="0,0,0,12">
-                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                <Grid Grid.Row="0" Margin="0,0,0,9">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock Text="Danh mục thiết bị" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
-                        <TextBlock Text="Chọn một hoặc nhiều thẻ bằng Ctrl/Shift để Ping lại đúng nhóm IP đang chọn."
-                                   FontSize="12" Foreground="{StaticResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button x:Name="btnPingSelectedInventory" Content="Ping lại lựa chọn" Style="{StaticResource InventoryButtonStyle}"
-                                IsEnabled="False" Click="BtnPingSelected_Click" Margin="0,0,8,0" />
-                        <Button x:Name="btnStopSelectedInventoryPing" Content="Dừng Ping" Style="{StaticResource InventoryButtonStyle}"
-                                IsEnabled="False" Click="BtnStopSelectedPing_Click" />
-                    </StackPanel>
+            <Border Grid.Row="0" Background="#DEFFFFFF" BorderBrush="#E6FFFFFF" BorderThickness="1" CornerRadius="14" Padding="14" Margin="0,0,0,12">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <Grid Grid.Row="0" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                            <TextBlock Text="Danh mục thiết bị" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
+                            <TextBlock Text="Chọn một hoặc nhiều thẻ bằng Ctrl/Shift để Ping lại đúng nhóm IP đang chọn."
+                                       FontSize="12" Foreground="{StaticResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <WrapPanel Grid.Column="1" VerticalAlignment="Center">
+                            <Button x:Name="btnPingSelectedInventory" Content="↻  Ping lại lựa chọn" Style="{StaticResource AppPrimaryButtonStyle}"
+                                    IsEnabled="False" Click="BtnPingSelected_Click" Margin="0,0,8,4" />
+                            <Button x:Name="btnStopSelectedInventoryPing" Content="Dừng Ping" Style="{StaticResource AppDangerButtonStyle}"
+                                    IsEnabled="False" Click="BtnStopSelectedPing_Click" Margin="0,0,0,4" />
+                        </WrapPanel>
+                    </Grid>
+                    <WrapPanel Grid.Row="1" VerticalAlignment="Center">
+                        <TextBox x:Name="txtDeviceSearch" Width="250" MinWidth="200" MinHeight="36" Margin="0,0,8,6"
+                                 ToolTip="Tìm theo IP, CIDR, hostname, MAC, hãng, loại, trạng thái, vị trí hoặc ghi chú"
+                                 TextChanged="TxtSearch_TextChanged" />
+                        <ComboBox x:Name="cboInventoryTypeFilter" Width="165" Height="36" Margin="0,0,8,6"
+                                  SelectionChanged="InventoryFilter_SelectionChanged" ToolTip="Lọc theo loại thiết bị" />
+                        <ComboBox x:Name="cboInventoryStatusFilter" Width="170" Height="36" Margin="0,0,8,6"
+                                  SelectionChanged="InventoryFilter_SelectionChanged" ToolTip="Lọc theo trạng thái kiểm tra gần nhất" />
+                        <ComboBox x:Name="cboInventoryIpSort" Width="128" Height="36" Margin="0,0,10,6"
+                                  SelectionChanged="InventoryIpSort_SelectionChanged"
+                                  ToolTip="Sắp xếp danh sách thiết bị theo giá trị số của host IP">
+                            <ComboBoxItem Content="IP tăng dần" />
+                            <ComboBoxItem Content="IP giảm dần" />
+                        </ComboBox>
+                        <TextBlock x:Name="txtInventorySelectionCount" Text="Đã chọn 0 IP" VerticalAlignment="Center"
+                                   Foreground="{StaticResource Muted}" Margin="0,0,0,6" />
+                    </WrapPanel>
                 </Grid>
-                <Grid Grid.Row="1">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <TextBox x:Name="txtDeviceSearch" Grid.Column="0" MinHeight="36" HorizontalAlignment="Stretch"
-                             ToolTip="Tìm theo IP, CIDR, hostname, MAC, hãng, loại, trạng thái, vị trí hoặc ghi chú"
-                             TextChanged="TxtSearch_TextChanged" />
-                    <ComboBox x:Name="cboInventoryTypeFilter" Grid.Column="1" Width="165" Height="36" Margin="8,0,0,0"
-                              SelectionChanged="InventoryFilter_SelectionChanged" ToolTip="Lọc theo loại thiết bị" />
-                    <ComboBox x:Name="cboInventoryStatusFilter" Grid.Column="2" Width="170" Height="36" Margin="8,0,0,0"
-                              SelectionChanged="InventoryFilter_SelectionChanged" ToolTip="Lọc theo trạng thái kiểm tra gần nhất" />
-                    <ComboBox x:Name="cboInventoryIpSort" Grid.Column="3" Width="122" Height="36" Margin="8,0,0,0"
-                              SelectionChanged="InventoryIpSort_SelectionChanged"
-                              ToolTip="Sắp xếp danh sách thiết bị theo giá trị số của host IP">
-                        <ComboBoxItem Content="IP tăng dần" />
-                        <ComboBoxItem Content="IP giảm dần" />
-                    </ComboBox>
-                    <TextBlock x:Name="txtInventorySelectionCount" Grid.Column="4" Text="Đã chọn 0 IP" VerticalAlignment="Center"
-                               Foreground="{StaticResource Muted}" Margin="10,0,0,0" />
-                </Grid>
-            </Grid>
+            </Border>
 
             <ListBox x:Name="itemsDeviceCards" Grid.Row="1"
                      SelectionMode="Extended" SelectionChanged="ItemsDeviceCards_SelectionChanged"
@@ -151,11 +157,11 @@
                     </ListBox.ItemContainerStyle>
                     <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <Border BorderThickness="1" CornerRadius="12" Padding="18" Margin="0,0,4,10">
+                            <Border BorderThickness="1" CornerRadius="14" Padding="18" Margin="0,0,4,10" MaxWidth="1120" HorizontalAlignment="Stretch">
                                 <Border.Style>
                                     <Style TargetType="Border">
-                                        <Setter Property="Background" Value="White" />
-                                        <Setter Property="BorderBrush" Value="#E3E9F2" />
+                                        <Setter Property="Background" Value="#E6FFFFFF" />
+                                        <Setter Property="BorderBrush" Value="#E6FFFFFF" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}" Value="True">
                                                 <Setter Property="Background" Value="#F1F6FF" />

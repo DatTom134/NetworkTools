@@ -168,7 +168,7 @@
                         <DataGridTextColumn Header="PORT" Binding="{Binding Port}" Width="72" />
                         <DataGridTextColumn Header="TRẠNG THÁI" Binding="{Binding Status}" Width="105" />
                         <DataGridTextColumn Header="MS" Binding="{Binding DurationMs}" Width="78" />
-                        <DataGridTextColumn Header="CHI TIẾT" Binding="{Binding Details}" Width="*" />
+                        <DataGridTextColumn Header="CHI TIẾT" Binding="{Binding Details}" Width="*" MinWidth="180" />
                         <DataGridTextColumn Header="THỜI GIAN" Binding="{Binding TestedAt, StringFormat={}{0:HH:mm:ss}}" Width="92" />
                     </DataGrid.Columns>
                 </DataGrid>

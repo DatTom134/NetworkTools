@@ -20,47 +20,80 @@
 
     <Window.Resources>
         <!-- Design tokens: Glassmorphism & high-contrast semantic colors. -->
-        <SolidColorBrush x:Key="AppBackgroundBrush" Color="#CBE0FA" />
-        <SolidColorBrush x:Key="SurfaceBrush" Color="#E6FFFFFF" />
-        <SolidColorBrush x:Key="SurfaceSubtleBrush" Color="#CCF4F8FF" />
-        <SolidColorBrush x:Key="GlassBorderBrush" Color="#E6FFFFFF" />
-        <SolidColorBrush x:Key="BorderBrush" Color="#C5D5EA" />
-        <SolidColorBrush x:Key="TextPrimaryBrush" Color="#0F172A" />
-        <SolidColorBrush x:Key="TextSecondaryBrush" Color="#475569" />
-        <SolidColorBrush x:Key="AccentBrush" Color="#2563EB" />
-        <SolidColorBrush x:Key="AccentHoverBrush" Color="#1D4ED8" />
-        <SolidColorBrush x:Key="AccentSoftBrush" Color="#DDEAFF" />
-        <SolidColorBrush x:Key="SuccessBrush" Color="#059669" />
-        <SolidColorBrush x:Key="SuccessSoftBrush" Color="#D1FAE5" />
-        <SolidColorBrush x:Key="DangerBrush" Color="#E11D48" />
-        <SolidColorBrush x:Key="DangerSoftBrush" Color="#FFE4E6" />
-        <SolidColorBrush x:Key="WarningBrush" Color="#D97706" />
-        <SolidColorBrush x:Key="InfoBrush" Color="#0284C7" />
-        <SolidColorBrush x:Key="FocusBrush" Color="#1D4ED8" />
-        <SolidColorBrush x:Key="SurfaceHoverBrush" Color="#B8FFFFFF" />
-        <SolidColorBrush x:Key="BorderStrongBrush" Color="#9EB6D6" />
-        <SolidColorBrush x:Key="DividerBrush" Color="#80CBD5E1" />
-        <SolidColorBrush x:Key="RowAlternateBrush" Color="#B3F4F8FF" />
-        <SolidColorBrush x:Key="ProgressTrackBrush" Color="#99CBD5E1" />
-        <SolidColorBrush x:Key="ResultBorderBrush" Color="#B8CBE2" />
+        <SolidColorBrush x:Key="AppBackgroundBrush"
+                         Color="#CBE0FA"/>
+        <SolidColorBrush x:Key="SurfaceBrush"
+                         Color="#E6FFFFFF"/>
+        <SolidColorBrush x:Key="SurfaceSubtleBrush"
+                         Color="#CCF4F8FF"/>
+        <SolidColorBrush x:Key="GlassBorderBrush"
+                         Color="#E6FFFFFF"/>
+        <SolidColorBrush x:Key="BorderBrush"
+                         Color="#C5D5EA"/>
+        <SolidColorBrush x:Key="TextPrimaryBrush"
+                         Color="#0F172A"/>
+        <SolidColorBrush x:Key="TextSecondaryBrush"
+                         Color="#475569"/>
+        <SolidColorBrush x:Key="AccentBrush"
+                         Color="#2563EB"/>
+        <SolidColorBrush x:Key="AccentHoverBrush"
+                         Color="#1D4ED8"/>
+        <SolidColorBrush x:Key="AccentSoftBrush"
+                         Color="#DDEAFF"/>
+        <SolidColorBrush x:Key="SuccessBrush"
+                         Color="#059669"/>
+        <SolidColorBrush x:Key="SuccessSoftBrush"
+                         Color="#D1FAE5"/>
+        <SolidColorBrush x:Key="DangerBrush"
+                         Color="#E11D48"/>
+        <SolidColorBrush x:Key="DangerSoftBrush"
+                         Color="#FFE4E6"/>
+        <SolidColorBrush x:Key="WarningBrush"
+                         Color="#D97706"/>
+        <SolidColorBrush x:Key="InfoBrush"
+                         Color="#0284C7"/>
+        <SolidColorBrush x:Key="FocusBrush"
+                         Color="#1D4ED8"/>
+        <SolidColorBrush x:Key="SurfaceHoverBrush"
+                         Color="#B8FFFFFF"/>
+        <SolidColorBrush x:Key="BorderStrongBrush"
+                         Color="#9EB6D6"/>
+        <SolidColorBrush x:Key="DividerBrush"
+                         Color="#80CBD5E1"/>
+        <SolidColorBrush x:Key="RowAlternateBrush"
+                         Color="#B3F4F8FF"/>
+        <SolidColorBrush x:Key="ProgressTrackBrush"
+                         Color="#99CBD5E1"/>
+        <SolidColorBrush x:Key="ResultBorderBrush"
+                         Color="#B8CBE2"/>
 
-        <LinearGradientBrush x:Key="GlassCardFillBrush" StartPoint="0,0" EndPoint="1,1">
-            <GradientStop Color="#EBFFFFFF" Offset="0" />
-            <GradientStop Color="#D4F4F9FF" Offset="0.55" />
-            <GradientStop Color="#CCEBF4FF" Offset="1" />
+        <LinearGradientBrush x:Key="GlassCardFillBrush"
+                             StartPoint="0,0"
+                             EndPoint="1,1">
+            <GradientStop Color="#EBFFFFFF"
+                          Offset="0"/>
+            <GradientStop Color="#D4F4F9FF"
+                          Offset="0.55"/>
+            <GradientStop Color="#CCEBF4FF"
+                          Offset="1"/>
         </LinearGradientBrush>
 
-        <LinearGradientBrush x:Key="GlassCardBorderBrush" StartPoint="0,0" EndPoint="1,1">
-            <GradientStop Color="#F7FFFFFF" Offset="0" />
-            <GradientStop Color="#B3FFFFFF" Offset="0.5" />
-            <GradientStop Color="#80CBD5E1" Offset="1" />
+        <LinearGradientBrush x:Key="GlassCardBorderBrush"
+                             StartPoint="0,0"
+                             EndPoint="1,1">
+            <GradientStop Color="#F7FFFFFF"
+                          Offset="0"/>
+            <GradientStop Color="#B3FFFFFF"
+                          Offset="0.5"/>
+            <GradientStop Color="#80CBD5E1"
+                          Offset="1"/>
         </LinearGradientBrush>
 
         <DropShadowEffect x:Key="GlassCardShadow"
                           Color="#1E3A8A"
                           BlurRadius="26"
                           ShadowDepth="6"
-                          Opacity="0.12" />
+                          Opacity="0.12"/>
 
         <!-- Reusable spacing tokens: use multiples of 4 DIP consistently. -->
         <Thickness x:Key="Spacing.WindowPadding">24</Thickness>
@@ -69,41 +102,67 @@
         <Thickness x:Key="Spacing.FieldBottom">0,0,0,16</Thickness>
 
         <Style TargetType="TextBlock">
-            <Setter Property="FontFamily" Value="Segoe UI" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-            </Style>
-
-        <Style x:Key="SectionTitleStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="18" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="FontFamily"
+                    Value="Segoe UI"/>
+            <Setter Property="Foreground"
+                    Value="{StaticResource TextPrimaryBrush}"/>
         </Style>
 
-        <Style x:Key="SectionDescriptionStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="Margin" Value="0,4,0,0" />
+        <Style x:Key="SectionTitleStyle"
+               TargetType="TextBlock">
+            <Setter Property="FontSize"
+                    Value="18"/>
+            <Setter Property="FontWeight"
+                    Value="SemiBold"/>
+            <Setter Property="Foreground"
+                    Value="{StaticResource TextPrimaryBrush}"/>
         </Style>
 
-        <Style x:Key="FieldLabelStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-            <Setter Property="Margin" Value="0,0,0,6" />
+        <Style x:Key="SectionDescriptionStyle"
+               TargetType="TextBlock">
+            <Setter Property="FontSize"
+                    Value="12"/>
+            <Setter Property="Foreground"
+                    Value="{StaticResource TextSecondaryBrush}"/>
+            <Setter Property="TextWrapping"
+                    Value="Wrap"/>
+            <Setter Property="Margin"
+                    Value="0,4,0,0"/>
+        </Style>
+
+        <Style x:Key="FieldLabelStyle"
+               TargetType="TextBlock">
+            <Setter Property="FontSize"
+                    Value="12"/>
+            <Setter Property="FontWeight"
+                    Value="SemiBold"/>
+            <Setter Property="Foreground"
+                    Value="{StaticResource TextSecondaryBrush}"/>
+            <Setter Property="Margin"
+                    Value="0,0,0,6"/>
         </Style>
 
         <Style TargetType="TextBox">
-            <Setter Property="MinHeight" Value="40" />
-            <Setter Property="Padding" Value="12,6" />
-            <Setter Property="FontFamily" Value="Segoe UI" />
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-            <Setter Property="Background" Value="{StaticResource SurfaceSubtleBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="CaretBrush" Value="{StaticResource AccentBrush}" />
+            <Setter Property="MinHeight"
+                    Value="40"/>
+            <Setter Property="Padding"
+                    Value="12,6"/>
+            <Setter Property="FontFamily"
+                    Value="Segoe UI"/>
+            <Setter Property="FontSize"
+                    Value="13"/>
+            <Setter Property="Foreground"
+                    Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="Background"
+                    Value="{StaticResource SurfaceSubtleBrush}"/>
+            <Setter Property="BorderBrush"
+                    Value="{StaticResource BorderBrush}"/>
+            <Setter Property="BorderThickness"
+                    Value="1"/>
+            <Setter Property="VerticalContentAlignment"
+                    Value="Center"/>
+            <Setter Property="CaretBrush"
+                    Value="{StaticResource AccentBrush}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TextBox">
@@ -116,15 +175,23 @@
                             <ScrollViewer x:Name="PART_ContentHost"
                                           Margin="{TemplateBinding Padding}"
                                           VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                          Focusable="False" />
+                                          Focusable="False"/>
                         </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="TextBoxChrome" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
-                                <Setter TargetName="TextBoxChrome" Property="Background" Value="{StaticResource SurfaceBrush}" />
+                            <Trigger Property="IsKeyboardFocused"
+                                     Value="True">
+                                <Setter TargetName="TextBoxChrome"
+                                        Property="BorderBrush"
+                                        Value="{StaticResource AccentBrush}"/>
+                                <Setter TargetName="TextBoxChrome"
+                                        Property="Background"
+                                        Value="{StaticResource SurfaceBrush}"/>
                             </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="TextBoxChrome" Property="Opacity" Value="0.68" />
+                            <Trigger Property="IsEnabled"
+                                     Value="False">
+                                <Setter TargetName="TextBoxChrome"
+                                        Property="Opacity"
+                                        Value="0.68"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -132,296 +199,214 @@
             </Setter>
         </Style>
 
-        <Style x:Key="PrimaryButtonStyle" TargetType="Button">
-            <Setter Property="MinHeight" Value="40" />
-            <Setter Property="Padding" Value="16,6" />
-            <Setter Property="FontFamily" Value="Segoe UI" />
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="#FFFFFF" />
-            <Setter Property="BorderBrush" Value="#60A5FA" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Background">
-                <Setter.Value>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#2563EB" Offset="0" />
-                        <GradientStop Color="#1D4ED8" Offset="1" />
-                    </LinearGradientBrush>
-                </Setter.Value>
-            </Setter>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="ButtonChrome"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="10"
-                                SnapsToDevicePixels="True">
-                            <Border.Effect>
-                                <DropShadowEffect Color="#2563EB" BlurRadius="12" ShadowDepth="3" Opacity="0.28" />
-                            </Border.Effect>
-                            <ContentPresenter HorizontalAlignment="Center"
-                                              VerticalAlignment="Center"
-                                              Margin="{TemplateBinding Padding}"
-                                              RecognizesAccessKey="True" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ButtonChrome" Property="Background" Value="#1D4ED8" />
-                                <Setter TargetName="ButtonChrome" Property="BorderBrush" Value="#93C5FD" />
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="ButtonChrome" Property="BorderBrush" Value="#1E3A8A" />
-                                <Setter TargetName="ButtonChrome" Property="BorderThickness" Value="2" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="ButtonChrome" Property="Opacity" Value="0.88" />
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="ButtonChrome" Property="Opacity" Value="0.45" />
-                                <Setter Property="Cursor" Value="Arrow" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
+        <Style x:Key="PrimaryButtonStyle"
+               TargetType="Button"
+               BasedOn="{StaticResource AppPrimaryButtonStyle}"/>
+        <Style x:Key="SecondaryButtonStyle"
+               TargetType="Button"
+               BasedOn="{StaticResource AppSecondaryButtonStyle}"/>
+        <Style x:Key="StopButtonStyle"
+               TargetType="Button"
+               BasedOn="{StaticResource AppDangerButtonStyle}"/>
+        <Style x:Key="TealActionButtonStyle"
+               TargetType="Button"
+               BasedOn="{StaticResource AppPrimaryButtonStyle}"/>
+        <Style x:Key="EmeraldActionButtonStyle"
+               TargetType="Button"
+               BasedOn="{StaticResource AppSecondaryButtonStyle}"/>
+        <Style x:Key="AmberStopButtonStyle"
+               TargetType="Button"
+               BasedOn="{StaticResource AppDangerButtonStyle}"/>
+        <Style x:Key="FunctionsMenuButtonStyle"
+               TargetType="Button"
+               BasedOn="{StaticResource AppDarkPillButtonStyle}"/>
+
+        <Style x:Key="ScanCellTextStyle"
+               TargetType="TextBlock">
+            <Setter Property="TextTrimming"
+                    Value="CharacterEllipsis"/>
+            <Setter Property="VerticalAlignment"
+                    Value="Center"/>
+            <Setter Property="ToolTip"
+                    Value="{Binding RelativeSource={RelativeSource Self}, Path=Text}"/>
         </Style>
 
-        <Style x:Key="SecondaryButtonStyle" TargetType="Button" BasedOn="{StaticResource PrimaryButtonStyle}">
-            <Setter Property="Padding" Value="12,5" />
-            <Setter Property="Background" Value="#CCFFFFFF" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-            <Setter Property="BorderBrush" Value="#C5D5EA" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="ButtonChrome"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="10">
-                            <ContentPresenter HorizontalAlignment="Center"
-                                              VerticalAlignment="Center"
-                                              Margin="{TemplateBinding Padding}"
-                                              RecognizesAccessKey="True" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ButtonChrome" Property="Background" Value="#F2FFFFFF" />
-                                <Setter TargetName="ButtonChrome" Property="BorderBrush" Value="#94A3B8" />
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="ButtonChrome" Property="BorderBrush" Value="{StaticResource FocusBrush}" />
-                                <Setter TargetName="ButtonChrome" Property="BorderThickness" Value="2" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="ButtonChrome" Property="Opacity" Value="0.85" />
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="ButtonChrome" Property="Opacity" Value="0.48" />
-                                <Setter Property="Cursor" Value="Arrow" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="StopButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
-            <Setter Property="Foreground" Value="#FFFFFF" />
-            <Setter Property="BorderBrush" Value="#FDA4AF" />
-            <Setter Property="Background">
-                <Setter.Value>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#E11D48" Offset="0" />
-                        <GradientStop Color="#BE123C" Offset="1" />
-                    </LinearGradientBrush>
-                </Setter.Value>
-            </Setter>
+        <Style x:Key="ScanDataGridCellStyle"
+               TargetType="DataGridCell">
+            <Setter Property="Padding"
+                    Value="10,6"/>
+            <Setter Property="BorderThickness"
+                    Value="0,0,0,1"/>
+            <Setter Property="BorderBrush"
+                    Value="#EDF1F6"/>
+            <Setter Property="Background"
+                    Value="Transparent"/>
+            <Setter Property="VerticalContentAlignment"
+                    Value="Center"/>
             <Style.Triggers>
-                <Trigger Property="IsEnabled" Value="False">
-                    <Setter Property="Background" Value="#99FFE4E6" />
-                    <Setter Property="Foreground" Value="#9F1239" />
-                    <Setter Property="BorderBrush" Value="#FECDD3" />
+                <Trigger Property="IsSelected"
+                         Value="True">
+                    <Setter Property="Background"
+                            Value="{StaticResource AccentSoftBrush}"/>
+                    <Setter Property="Foreground"
+                            Value="{StaticResource TextPrimaryBrush}"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
 
-        <Style x:Key="TealActionButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
-            <Setter Property="Foreground" Value="#FFFFFF" />
-            <Setter Property="BorderBrush" Value="#5EEAD4" />
-            <Setter Property="Background">
-                <Setter.Value>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#0D9488" Offset="0" />
-                        <GradientStop Color="#0F766E" Offset="1" />
-                    </LinearGradientBrush>
-                </Setter.Value>
-            </Setter>
+        <Style x:Key="ScanStatusCellStyle"
+               TargetType="DataGridCell"
+               BasedOn="{StaticResource ScanDataGridCellStyle}">
             <Style.Triggers>
-                <Trigger Property="IsEnabled" Value="False">
-                    <Setter Property="Background" Value="#99CCFBF1" />
-                    <Setter Property="Foreground" Value="#115E59" />
-                    <Setter Property="BorderBrush" Value="#99F6E4" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-
-        <Style x:Key="EmeraldActionButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
-            <Setter Property="Foreground" Value="#FFFFFF" />
-            <Setter Property="BorderBrush" Value="#6EE7B7" />
-            <Setter Property="Background">
-                <Setter.Value>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#059669" Offset="0" />
-                        <GradientStop Color="#047857" Offset="1" />
-                    </LinearGradientBrush>
-                </Setter.Value>
-            </Setter>
-            <Style.Triggers>
-                <Trigger Property="IsEnabled" Value="False">
-                    <Setter Property="Background" Value="#99D1FAE5" />
-                    <Setter Property="Foreground" Value="#065F46" />
-                    <Setter Property="BorderBrush" Value="#A7F3D0" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-
-        <Style x:Key="AmberStopButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
-            <Setter Property="Foreground" Value="#FFFFFF" />
-            <Setter Property="BorderBrush" Value="#FDBA74" />
-            <Setter Property="Background">
-                <Setter.Value>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#EA580C" Offset="0" />
-                        <GradientStop Color="#C2410C" Offset="1" />
-                    </LinearGradientBrush>
-                </Setter.Value>
-            </Setter>
-            <Style.Triggers>
-                <Trigger Property="IsEnabled" Value="False">
-                    <Setter Property="Background" Value="#99FFEDD5" />
-                    <Setter Property="Foreground" Value="#9A3412" />
-                    <Setter Property="BorderBrush" Value="#FED7AA" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-
-        <Style x:Key="FunctionsMenuButtonStyle" TargetType="Button" BasedOn="{StaticResource PrimaryButtonStyle}">
-            <Setter Property="Foreground" Value="#FFFFFF" />
-            <Setter Property="BorderBrush" Value="#818CF8" />
-            <Setter Property="Background">
-                <Setter.Value>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#1E293B" Offset="0" />
-                        <GradientStop Color="#312E81" Offset="1" />
-                    </LinearGradientBrush>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="ScanCellTextStyle" TargetType="TextBlock">
-            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="ToolTip" Value="{Binding RelativeSource={RelativeSource Self}, Path=Text}" />
-        </Style>
-
-        <Style x:Key="ScanDataGridCellStyle" TargetType="DataGridCell">
-            <Setter Property="Padding" Value="10,6" />
-            <Setter Property="BorderThickness" Value="0,0,0,1" />
-            <Setter Property="BorderBrush" Value="#EDF1F6" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-                        <Style.Triggers>
-                <Trigger Property="IsSelected" Value="True">
-                    <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
-                    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-
-        <Style x:Key="ScanStatusCellStyle" TargetType="DataGridCell" BasedOn="{StaticResource ScanDataGridCellStyle}">
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding IsAlive}" Value="True">
-                    <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
-                    <Setter Property="FontWeight" Value="SemiBold" />
+                <DataTrigger Binding="{Binding IsAlive}"
+                             Value="True">
+                    <Setter Property="Foreground"
+                            Value="{StaticResource SuccessBrush}"/>
+                    <Setter Property="FontWeight"
+                            Value="SemiBold"/>
                 </DataTrigger>
-                <DataTrigger Binding="{Binding Status}" Value="Error">
-                    <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
-                    <Setter Property="FontWeight" Value="SemiBold" />
+                <DataTrigger Binding="{Binding Status}"
+                             Value="Error">
+                    <Setter Property="Foreground"
+                            Value="{StaticResource DangerBrush}"/>
+                    <Setter Property="FontWeight"
+                            Value="SemiBold"/>
                 </DataTrigger>
-                <Trigger Property="IsSelected" Value="True">
-                    <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
-                    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                <Trigger Property="IsSelected"
+                         Value="True">
+                    <Setter Property="Background"
+                            Value="{StaticResource AccentSoftBrush}"/>
+                    <Setter Property="Foreground"
+                            Value="{StaticResource TextPrimaryBrush}"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
 
-        <Style x:Key="ScanColumnHeaderStyle" TargetType="DataGridColumnHeader">
-            <Setter Property="Background" Value="#CCEFF5FF" />
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="Padding" Value="12,0" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
-            <Setter Property="BorderThickness" Value="0,0,0,1" />
-            <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Style x:Key="ScanColumnHeaderStyle"
+               TargetType="DataGridColumnHeader">
+            <Setter Property="Background"
+                    Value="#CCEFF5FF"/>
+            <Setter Property="Foreground"
+                    Value="{StaticResource TextSecondaryBrush}"/>
+            <Setter Property="FontWeight"
+                    Value="SemiBold"/>
+            <Setter Property="FontSize"
+                    Value="12"/>
+            <Setter Property="Padding"
+                    Value="12,0"/>
+            <Setter Property="BorderBrush"
+                    Value="{StaticResource BorderBrush}"/>
+            <Setter Property="BorderThickness"
+                    Value="0,0,0,1"/>
+            <Setter Property="HorizontalContentAlignment"
+                    Value="Left"/>
         </Style>
 
         <!-- Checkbox chọn dòng: nút tích bo góc, phản hồi hover/focus rõ nhưng tối giản. -->
-        <Style x:Key="ScanRowSelectionCheckBoxStyle" TargetType="CheckBox">
-            <Setter Property="Width" Value="18" />
-            <Setter Property="Height" Value="18" />
-            <Setter Property="MinWidth" Value="18" />
-            <Setter Property="MinHeight" Value="18" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="HorizontalAlignment" Value="Center" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Focusable" Value="True" />
+        <Style x:Key="ScanRowSelectionCheckBoxStyle"
+               TargetType="CheckBox">
+            <Setter Property="Width"
+                    Value="18"/>
+            <Setter Property="Height"
+                    Value="18"/>
+            <Setter Property="MinWidth"
+                    Value="18"/>
+            <Setter Property="MinHeight"
+                    Value="18"/>
+            <Setter Property="Padding"
+                    Value="0"/>
+            <Setter Property="HorizontalAlignment"
+                    Value="Center"/>
+            <Setter Property="VerticalAlignment"
+                    Value="Center"/>
+            <Setter Property="Cursor"
+                    Value="Hand"/>
+            <Setter Property="Focusable"
+                    Value="True"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
-                        <Grid Width="20" Height="20" SnapsToDevicePixels="True">
-                            <Border x:Name="CheckChrome" Width="17" Height="17"
-                                    CornerRadius="5" Background="White"
-                                    BorderBrush="#B8C5D6" BorderThickness="1.2" />
-                            <Path x:Name="CheckMark" Width="12" Height="12"
-                                  HorizontalAlignment="Center" VerticalAlignment="Center"
-                                  Stretch="Uniform" Data="M 1,6 L 4.4,9.4 L 11,2.4"
-                                  Stroke="White" StrokeThickness="1.8"
-                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                                  StrokeLineJoin="Round" Visibility="Collapsed" />
-                            <Rectangle x:Name="IndeterminateMark" Width="8" Height="2.5"
-                                       RadiusX="1.2" RadiusY="1.2"
+                        <Grid Width="20"
+                              Height="20"
+                              SnapsToDevicePixels="True">
+                            <Border x:Name="CheckChrome"
+                                    Width="17"
+                                    Height="17"
+                                    CornerRadius="5"
+                                    Background="White"
+                                    BorderBrush="#B8C5D6"
+                                    BorderThickness="1.2"/>
+                            <Path x:Name="CheckMark"
+                                  Width="12"
+                                  Height="12"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"
+                                  Stretch="Uniform"
+                                  Data="M 1,6 L 4.4,9.4 L 11,2.4"
+                                  Stroke="White"
+                                  StrokeThickness="1.8"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  StrokeLineJoin="Round"
+                                  Visibility="Collapsed"/>
+                            <Rectangle x:Name="IndeterminateMark"
+                                       Width="8"
+                                       Height="2.5"
+                                       RadiusX="1.2"
+                                       RadiusY="1.2"
                                        Fill="{StaticResource AccentBrush}"
-                                       VerticalAlignment="Center" Visibility="Collapsed" />
-                            <Border x:Name="FocusRing" CornerRadius="7"
-                                    BorderBrush="Transparent" BorderThickness="1.5"
-                                    Background="Transparent" />
+                                       VerticalAlignment="Center"
+                                       Visibility="Collapsed"/>
+                            <Border x:Name="FocusRing"
+                                    CornerRadius="7"
+                                    BorderBrush="Transparent"
+                                    BorderThickness="1.5"
+                                    Background="Transparent"/>
                         </Grid>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="CheckChrome" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
-                                <Setter TargetName="CheckChrome" Property="Background" Value="{StaticResource AccentSoftBrush}" />
+                            <Trigger Property="IsMouseOver"
+                                     Value="True">
+                                <Setter TargetName="CheckChrome"
+                                        Property="BorderBrush"
+                                        Value="{StaticResource AccentBrush}"/>
+                                <Setter TargetName="CheckChrome"
+                                        Property="Background"
+                                        Value="{StaticResource AccentSoftBrush}"/>
                             </Trigger>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="CheckChrome" Property="Background" Value="{StaticResource AccentBrush}" />
-                                <Setter TargetName="CheckChrome" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
-                                <Setter TargetName="CheckMark" Property="Visibility" Value="Visible" />
+                            <Trigger Property="IsChecked"
+                                     Value="True">
+                                <Setter TargetName="CheckChrome"
+                                        Property="Background"
+                                        Value="{StaticResource AccentBrush}"/>
+                                <Setter TargetName="CheckChrome"
+                                        Property="BorderBrush"
+                                        Value="{StaticResource AccentBrush}"/>
+                                <Setter TargetName="CheckMark"
+                                        Property="Visibility"
+                                        Value="Visible"/>
                             </Trigger>
-                            <Trigger Property="IsChecked" Value="{x:Null}">
-                                <Setter TargetName="CheckChrome" Property="Background" Value="{StaticResource AccentSoftBrush}" />
-                                <Setter TargetName="CheckChrome" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
-                                <Setter TargetName="IndeterminateMark" Property="Visibility" Value="Visible" />
+                            <Trigger Property="IsChecked"
+                                     Value="{x:Null}">
+                                <Setter TargetName="CheckChrome"
+                                        Property="Background"
+                                        Value="{StaticResource AccentSoftBrush}"/>
+                                <Setter TargetName="CheckChrome"
+                                        Property="BorderBrush"
+                                        Value="{StaticResource AccentBrush}"/>
+                                <Setter TargetName="IndeterminateMark"
+                                        Property="Visibility"
+                                        Value="Visible"/>
                             </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="FocusRing" Property="BorderBrush" Value="{StaticResource FocusBrush}" />
+                            <Trigger Property="IsKeyboardFocused"
+                                     Value="True">
+                                <Setter TargetName="FocusRing"
+                                        Property="BorderBrush"
+                                        Value="{StaticResource FocusBrush}"/>
                             </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Opacity" Value="0.45" />
+                            <Trigger Property="IsEnabled"
+                                     Value="False">
+                                <Setter Property="Opacity"
+                                        Value="0.45"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -429,45 +414,83 @@
             </Setter>
         </Style>
 
-        <Style x:Key="ScanDataGridStyle" TargetType="DataGrid">
-            <Setter Property="Background" Value="#88FFFFFF" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="GridLinesVisibility" Value="Horizontal" />
-            <Setter Property="HorizontalGridLinesBrush" Value="#80DCE6F5" />
-            <Setter Property="VerticalGridLinesBrush" Value="Transparent" />
-            <Setter Property="HeadersVisibility" Value="Column" />
-            <Setter Property="ColumnHeaderHeight" Value="40" />
-            <Setter Property="RowHeight" Value="38" />
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="IsReadOnly" Value="True" />
-            <Setter Property="CanUserAddRows" Value="False" />
-            <Setter Property="CanUserResizeRows" Value="False" />
-            <Setter Property="CanUserSortColumns" Value="True" />
-            <Setter Property="AutoGenerateColumns" Value="False" />
-            <Setter Property="CanUserReorderColumns" Value="True" />
-            <Setter Property="SelectionMode" Value="Extended" />
-            <Setter Property="SelectionUnit" Value="FullRow" />
-            <Setter Property="AlternatingRowBackground" Value="#B3F4F8FF" />
-            <Setter Property="RowBackground" Value="#A6FFFFFF" />
-            <Setter Property="CellStyle" Value="{StaticResource ScanDataGridCellStyle}" />
-            <Setter Property="ColumnHeaderStyle" Value="{StaticResource ScanColumnHeaderStyle}" />
-            <Setter Property="EnableRowVirtualization" Value="True" />
-            <Setter Property="EnableColumnVirtualization" Value="True" />
-            <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
-            <Setter Property="ClipboardCopyMode" Value="IncludeHeader" />
+        <Style x:Key="ScanDataGridStyle"
+               TargetType="DataGrid">
+            <Setter Property="Background"
+                    Value="#88FFFFFF"/>
+            <Setter Property="Foreground"
+                    Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="BorderThickness"
+                    Value="0"/>
+            <Setter Property="GridLinesVisibility"
+                    Value="Horizontal"/>
+            <Setter Property="HorizontalGridLinesBrush"
+                    Value="#80DCE6F5"/>
+            <Setter Property="VerticalGridLinesBrush"
+                    Value="Transparent"/>
+            <Setter Property="HeadersVisibility"
+                    Value="Column"/>
+            <Setter Property="ColumnHeaderHeight"
+                    Value="40"/>
+            <Setter Property="RowHeight"
+                    Value="38"/>
+            <Setter Property="FontSize"
+                    Value="13"/>
+            <Setter Property="IsReadOnly"
+                    Value="True"/>
+            <Setter Property="CanUserAddRows"
+                    Value="False"/>
+            <Setter Property="CanUserResizeRows"
+                    Value="False"/>
+            <Setter Property="CanUserSortColumns"
+                    Value="True"/>
+            <Setter Property="AutoGenerateColumns"
+                    Value="False"/>
+            <Setter Property="CanUserReorderColumns"
+                    Value="True"/>
+            <Setter Property="SelectionMode"
+                    Value="Extended"/>
+            <Setter Property="SelectionUnit"
+                    Value="FullRow"/>
+            <Setter Property="AlternatingRowBackground"
+                    Value="#B3F4F8FF"/>
+            <Setter Property="RowBackground"
+                    Value="#A6FFFFFF"/>
+            <Setter Property="CellStyle"
+                    Value="{StaticResource ScanDataGridCellStyle}"/>
+            <Setter Property="ColumnHeaderStyle"
+                    Value="{StaticResource ScanColumnHeaderStyle}"/>
+            <Setter Property="RowStyle"
+                    Value="{StaticResource SharedDataGridRowStyle}"/>
+            <Setter Property="EnableRowVirtualization"
+                    Value="True"/>
+            <Setter Property="EnableColumnVirtualization"
+                    Value="True"/>
+            <Setter Property="ScrollViewer.CanContentScroll"
+                    Value="True"/>
+            <Setter Property="ClipboardCopyMode"
+                    Value="IncludeHeader"/>
         </Style>
         <!-- Rounded ComboBox styles are shared from App.xaml / Styles/ControlStyles.xaml. -->
         <!-- Custom liquid-glass-inspired popup item style. -->
-        <Style x:Key="GlassMenuItemStyle" TargetType="{x:Type Button}">
-            <Setter Property="MinHeight" Value="38" />
-            <Setter Property="Padding" Value="9,7" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Style x:Key="GlassMenuItemStyle"
+               TargetType="{x:Type Button}">
+            <Setter Property="MinHeight"
+                    Value="38"/>
+            <Setter Property="Padding"
+                    Value="9,7"/>
+            <Setter Property="Background"
+                    Value="Transparent"/>
+            <Setter Property="Foreground"
+                    Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="BorderThickness"
+                    Value="0"/>
+            <Setter Property="HorizontalContentAlignment"
+                    Value="Stretch"/>
+            <Setter Property="Cursor"
+                    Value="Hand"/>
+            <Setter Property="FocusVisualStyle"
+                    Value="{x:Null}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type Button}">
@@ -479,18 +502,29 @@
                             <ContentPresenter Margin="{TemplateBinding Padding}"
                                               HorizontalAlignment="Stretch"
                                               VerticalAlignment="Center"
-                                              RecognizesAccessKey="True" />
+                                              RecognizesAccessKey="True"/>
                         </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="MenuItemChrome" Property="Background" Value="#D9FFFFFF" />
-                                <Setter TargetName="MenuItemChrome" Property="BorderBrush" Value="#C5FFFFFF" />
+                            <Trigger Property="IsMouseOver"
+                                     Value="True">
+                                <Setter TargetName="MenuItemChrome"
+                                        Property="Background"
+                                        Value="#D9FFFFFF"/>
+                                <Setter TargetName="MenuItemChrome"
+                                        Property="BorderBrush"
+                                        Value="#C5FFFFFF"/>
                             </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="MenuItemChrome" Property="Background" Value="#BFE1ECFA" />
+                            <Trigger Property="IsPressed"
+                                     Value="True">
+                                <Setter TargetName="MenuItemChrome"
+                                        Property="Background"
+                                        Value="#BFE1ECFA"/>
                             </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="MenuItemChrome" Property="Opacity" Value="0.42" />
+                            <Trigger Property="IsEnabled"
+                                     Value="False">
+                                <Setter TargetName="MenuItemChrome"
+                                        Property="Opacity"
+                                        Value="0.42"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -499,18 +533,30 @@
         </Style>
 
         <!-- Sidebar navigation: vùng đang chọn được đánh dấu bằng Tag="Active". -->
-        <Style x:Key="SidebarNavButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="HorizontalContentAlignment" Value="Left" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Padding" Value="12,11" />
-            <Setter Property="Margin" Value="0,3,0,3" />
-            <Setter Property="MinHeight" Value="42" />
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="Cursor" Value="Hand" />
+        <Style x:Key="SidebarNavButtonStyle"
+               TargetType="Button">
+            <Setter Property="Background"
+                    Value="Transparent"/>
+            <Setter Property="Foreground"
+                    Value="{StaticResource TextSecondaryBrush}"/>
+            <Setter Property="BorderBrush"
+                    Value="Transparent"/>
+            <Setter Property="BorderThickness"
+                    Value="1"/>
+            <Setter Property="HorizontalContentAlignment"
+                    Value="Left"/>
+            <Setter Property="VerticalContentAlignment"
+                    Value="Center"/>
+            <Setter Property="Padding"
+                    Value="12,11"/>
+            <Setter Property="Margin"
+                    Value="0,3,0,3"/>
+            <Setter Property="MinHeight"
+                    Value="42"/>
+            <Setter Property="FontSize"
+                    Value="13"/>
+            <Setter Property="Cursor"
+                    Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -522,32 +568,51 @@
                             <ContentPresenter Margin="{TemplateBinding Padding}"
                                               HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                               VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                              RecognizesAccessKey="True" />
+                                              RecognizesAccessKey="True"/>
                         </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="NavigationChrome" Property="Background" Value="{StaticResource SurfaceHoverBrush}" />
+                            <Trigger Property="IsMouseOver"
+                                     Value="True">
+                                <Setter TargetName="NavigationChrome"
+                                        Property="Background"
+                                        Value="{StaticResource SurfaceHoverBrush}"/>
                             </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="NavigationChrome" Property="Opacity" Value="0.82" />
+                            <Trigger Property="IsPressed"
+                                     Value="True">
+                                <Setter TargetName="NavigationChrome"
+                                        Property="Opacity"
+                                        Value="0.82"/>
                             </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="NavigationChrome" Property="BorderBrush" Value="{StaticResource FocusBrush}" />
-                                <Setter TargetName="NavigationChrome" Property="BorderThickness" Value="2" />
+                            <Trigger Property="IsKeyboardFocused"
+                                     Value="True">
+                                <Setter TargetName="NavigationChrome"
+                                        Property="BorderBrush"
+                                        Value="{StaticResource FocusBrush}"/>
+                                <Setter TargetName="NavigationChrome"
+                                        Property="BorderThickness"
+                                        Value="2"/>
                             </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="NavigationChrome" Property="Opacity" Value="0.48" />
+                            <Trigger Property="IsEnabled"
+                                     Value="False">
+                                <Setter TargetName="NavigationChrome"
+                                        Property="Opacity"
+                                        Value="0.48"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
             <Style.Triggers>
-                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="Active">
-                    <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
-                    <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
-                    <Setter Property="BorderBrush" Value="{StaticResource AccentSoftBrush}" />
-                    <Setter Property="FontWeight" Value="SemiBold" />
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}"
+                             Value="Active">
+                    <Setter Property="Background"
+                            Value="{StaticResource AccentSoftBrush}"/>
+                    <Setter Property="Foreground"
+                            Value="{StaticResource AccentBrush}"/>
+                    <Setter Property="BorderBrush"
+                            Value="{StaticResource AccentSoftBrush}"/>
+                    <Setter Property="FontWeight"
+                            Value="SemiBold"/>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -556,51 +621,91 @@
 
     <Grid x:Name="WindowRoot">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="220" />
-            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="220"/>
+            <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
         <!-- Nền toàn màn hình sắc nét (KHÔNG blur) để các vùng Glassmorphism nổi bật phía trên. -->
-        <Grid x:Name="AmbientBackgroundLayer" Grid.ColumnSpan="2" IsHitTestVisible="False" ClipToBounds="True">
+        <Grid x:Name="AmbientBackgroundLayer"
+              Grid.ColumnSpan="2"
+              IsHitTestVisible="False"
+              ClipToBounds="True">
             <Grid.Background>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                    <GradientStop Color="#BDD7F8" Offset="0" />
-                    <GradientStop Color="#D7E7FF" Offset="0.48" />
-                    <GradientStop Color="#B3DFF5" Offset="1" />
+                <LinearGradientBrush StartPoint="0,0"
+                                     EndPoint="1,1">
+                    <GradientStop Color="#BDD7F8"
+                                  Offset="0"/>
+                    <GradientStop Color="#D7E7FF"
+                                  Offset="0.48"/>
+                    <GradientStop Color="#B3DFF5"
+                                  Offset="1"/>
                 </LinearGradientBrush>
             </Grid.Background>
             <!-- Các khối vector và vòng tròn mạng sắc nét không blur -->
-            <Ellipse Width="640" Height="640" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-180,-180,0,0">
+            <Ellipse Width="640"
+                     Height="640"
+                     HorizontalAlignment="Left"
+                     VerticalAlignment="Top"
+                     Margin="-180,-180,0,0">
                 <Ellipse.Fill>
                     <RadialGradientBrush>
-                        <GradientStop Color="#663B82F6" Offset="0" />
-                        <GradientStop Color="#003B82F6" Offset="1" />
+                        <GradientStop Color="#663B82F6"
+                                      Offset="0"/>
+                        <GradientStop Color="#003B82F6"
+                                      Offset="1"/>
                     </RadialGradientBrush>
                 </Ellipse.Fill>
             </Ellipse>
-            <Ellipse Width="580" Height="580" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-140,-160">
+            <Ellipse Width="580"
+                     Height="580"
+                     HorizontalAlignment="Right"
+                     VerticalAlignment="Bottom"
+                     Margin="0,0,-140,-160">
                 <Ellipse.Fill>
                     <RadialGradientBrush>
-                        <GradientStop Color="#5906B6D4" Offset="0" />
-                        <GradientStop Color="#0006B6D4" Offset="1" />
+                        <GradientStop Color="#5906B6D4"
+                                      Offset="0"/>
+                        <GradientStop Color="#0006B6D4"
+                                      Offset="1"/>
                     </RadialGradientBrush>
                 </Ellipse.Fill>
             </Ellipse>
-            <Ellipse Width="460" Height="460" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-100,120,0">
+            <Ellipse Width="460"
+                     Height="460"
+                     HorizontalAlignment="Right"
+                     VerticalAlignment="Top"
+                     Margin="0,-100,120,0">
                 <Ellipse.Fill>
                     <RadialGradientBrush>
-                        <GradientStop Color="#4D6366F1" Offset="0" />
-                        <GradientStop Color="#006366F1" Offset="1" />
+                        <GradientStop Color="#4D6366F1"
+                                      Offset="0"/>
+                        <GradientStop Color="#006366F1"
+                                      Offset="1"/>
                     </RadialGradientBrush>
                 </Ellipse.Fill>
             </Ellipse>
             <!-- Vòng radar mạng sắc nét -->
-            <Ellipse Width="720" Height="720" Stroke="#2E2563EB" StrokeThickness="1.2"
-                     HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,-220,0" />
-            <Ellipse Width="500" Height="500" Stroke="#260EA5E9" StrokeThickness="1"
-                     HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,-110,0" />
-            <Ellipse Width="280" Height="280" Stroke="#246366F1" StrokeThickness="1"
-                     HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,0,0" />
+            <Ellipse Width="720"
+                     Height="720"
+                     Stroke="#2E2563EB"
+                     StrokeThickness="1.2"
+                     HorizontalAlignment="Right"
+                     VerticalAlignment="Center"
+                     Margin="0,0,-220,0"/>
+            <Ellipse Width="500"
+                     Height="500"
+                     Stroke="#260EA5E9"
+                     StrokeThickness="1"
+                     HorizontalAlignment="Right"
+                     VerticalAlignment="Center"
+                     Margin="0,0,-110,0"/>
+            <Ellipse Width="280"
+                     Height="280"
+                     Stroke="#246366F1"
+                     StrokeThickness="1"
+                     HorizontalAlignment="Right"
+                     VerticalAlignment="Center"
+                     Margin="0,0,0,0"/>
         </Grid>
 
         <!-- A: sidebar điều hướng Glassmorphism nổi; B sẽ thay đổi theo mục được chọn. -->
@@ -616,24 +721,49 @@
                 <Border CornerRadius="19"
                         BorderBrush="#80FFFFFF"
                         BorderThickness="1"
-                        IsHitTestVisible="False" />
-                <DockPanel LastChildFill="True" Margin="14">
-                    <StackPanel DockPanel.Dock="Top" Margin="0,4,0,28">
-                        <Border Width="44" Height="44" CornerRadius="12" HorizontalAlignment="Left" Margin="0,0,0,12">
+                        IsHitTestVisible="False"/>
+                <DockPanel LastChildFill="True"
+                           Margin="14">
+                    <StackPanel DockPanel.Dock="Top"
+                                Margin="0,4,0,28">
+                        <Border Width="44"
+                                Height="44"
+                                CornerRadius="12"
+                                HorizontalAlignment="Left"
+                                Margin="0,0,0,12">
                             <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                    <GradientStop Color="#2563EB" Offset="0" />
-                                    <GradientStop Color="#0EA5E9" Offset="1" />
+                                <LinearGradientBrush StartPoint="0,0"
+                                                     EndPoint="1,1">
+                                    <GradientStop Color="#2563EB"
+                                                  Offset="0"/>
+                                    <GradientStop Color="#0EA5E9"
+                                                  Offset="1"/>
                                 </LinearGradientBrush>
                             </Border.Background>
-                            <TextBlock Text="N" FontSize="24" FontWeight="Bold" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <TextBlock Text="N"
+                                       FontSize="24"
+                                       FontWeight="Bold"
+                                       Foreground="#FFFFFF"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"/>
                         </Border>
-                        <TextBlock Text="NetworkTools" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
-                        <TextBlock Text="IPv4 Workbench" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0" />
+                        <TextBlock Text="NetworkTools"
+                                   FontSize="20"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextPrimaryBrush}"/>
+                        <TextBlock Text="IPv4 Workbench"
+                                   FontSize="12"
+                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                   Margin="0,4,0,0"/>
                     </StackPanel>
 
-                    <StackPanel DockPanel.Dock="Bottom" Margin="0,20,0,0">
-                        <TextBlock Text="CÔNG CỤ" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="12,0,0,8" />
+                    <StackPanel DockPanel.Dock="Bottom"
+                                Margin="0,20,0,0">
+                        <TextBlock Text="CÔNG CỤ"
+                                   FontSize="10"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                   Margin="12,0,0,8"/>
                         <Button x:Name="btnTcpPortTester"
                                 Style="{StaticResource SidebarNavButtonStyle}"
                                 Tag="Inactive"
@@ -641,8 +771,13 @@
                                 ToolTip="Kiểm tra cổng TCP của máy in, server và dịch vụ ứng dụng"
                                 Click="BtnTcpPortTester_Click">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="TCP" FontSize="11" FontWeight="Bold" Margin="0,0,10,0" VerticalAlignment="Center" />
-                                <TextBlock Text="Port Tester" VerticalAlignment="Center" />
+                                <TextBlock Text="TCP"
+                                           FontSize="11"
+                                           FontWeight="Bold"
+                                           Margin="0,0,10,0"
+                                           VerticalAlignment="Center"/>
+                                <TextBlock Text="Port Tester"
+                                           VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
                         <Button x:Name="btnSettings"
@@ -651,763 +786,1024 @@
                                 AutomationProperties.Name="Mở cài đặt"
                                 Click="BtnSettings_Click">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="15" Margin="0,0,10,0" VerticalAlignment="Center" />
-                                <TextBlock Text="Cài đặt" VerticalAlignment="Center" />
+                                <TextBlock Text="&#xE713;"
+                                           FontFamily="Segoe MDL2 Assets"
+                                           FontSize="15"
+                                           Margin="0,0,10,0"
+                                           VerticalAlignment="Center"/>
+                                <TextBlock Text="Cài đặt"
+                                           VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <Border Height="1" Background="{StaticResource DividerBrush}" Margin="0,16,0,12" />
-                        <TextBlock Text="DỮ LIỆU LƯU CỤC BỘ" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
-                        <TextBlock Text="%LOCALAPPDATA%\NetworkTools" FontSize="10" TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,6,0,0" />
+                        <Border Height="1"
+                                Background="{StaticResource DividerBrush}"
+                                Margin="0,16,0,12"/>
+                        <TextBlock Text="DỮ LIỆU LƯU CỤC BỘ"
+                                   FontSize="10"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextSecondaryBrush}"/>
+                        <TextBlock Text="%LOCALAPPDATA%\NetworkTools"
+                                   FontSize="10"
+                                   TextWrapping="Wrap"
+                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                   Margin="0,6,0,0"/>
                     </StackPanel>
 
                     <StackPanel>
-                        <TextBlock Text="ĐIỀU HƯỚNG" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="12,0,0,8" />
+                        <TextBlock Text="ĐIỀU HƯỚNG"
+                                   FontSize="10"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                   Margin="12,0,0,8"/>
                         <Button x:Name="btnNavigateScan"
                                 Style="{StaticResource SidebarNavButtonStyle}"
                                 Tag="Active"
                                 Click="BtnNavigateScan_Click"
-                                Content="☷   Danh sách scan" />
+                                Content="☷   Danh sách scan"/>
                         <Button x:Name="btnNavigateInventory"
                                 Style="{StaticResource SidebarNavButtonStyle}"
                                 Tag="Inactive"
                                 Click="BtnNavigateInventory_Click"
-                                Content="▦   Thông tin thiết bị" />
+                                Content="▦   Thông tin thiết bị"/>
                         <Button x:Name="btnNavigateInfrastructure"
                                 Style="{StaticResource SidebarNavButtonStyle}"
                                 Tag="Inactive"
                                 Click="BtnNavigateInfrastructure_Click"
-                                Content="▤   Quản lý hạ tầng" />
-                        <TextBlock Text="Chuyển mục để thay đổi nội dung hiển thị bên phải." FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}" Margin="12,14,8,0" />
+                                Content="▤   Quản lý hạ tầng"/>
+                        <TextBlock Text="Chuyển mục để thay đổi nội dung hiển thị bên phải."
+                                   FontSize="11"
+                                   TextWrapping="Wrap"
+                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                   Margin="12,14,8,0"/>
                     </StackPanel>
                 </DockPanel>
             </Grid>
         </Border>
 
         <!-- B: vùng nội dung chính. Chỉ một page hiển thị tại một thời điểm. -->
-        <Grid x:Name="MainPageHost" Grid.Column="1">
-          <Grid x:Name="MainContentRoot" Margin="16" PreviewMouseRightButtonUp="MainContentRoot_PreviewMouseRightButtonUp">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+        <Grid x:Name="MainPageHost"
+              Grid.Column="1">
+            <Grid x:Name="MainContentRoot"
+                  Margin="16"
+                  PreviewMouseRightButtonUp="MainContentRoot_PreviewMouseRightButtonUp">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
 
-        <!-- Header Glass Card: Tiêu đề + Nút bật/tắt Popup Menu chức năng ít dùng. -->
-        <Border Grid.Row="0"
-                CornerRadius="18"
-                Background="{StaticResource GlassCardFillBrush}"
-                BorderBrush="{StaticResource GlassCardBorderBrush}"
-                BorderThickness="1"
-                Margin="0,0,0,14"
-                Effect="{StaticResource GlassCardShadow}">
-            <Grid>
-                <Border CornerRadius="17"
-                        BorderBrush="#80FFFFFF"
+                <!-- Header Glass Card: Tiêu đề + Nút bật/tắt Popup Menu chức năng ít dùng. -->
+                <Border Grid.Row="0"
+                        CornerRadius="18"
+                        Background="{StaticResource GlassCardFillBrush}"
+                        BorderBrush="{StaticResource GlassCardBorderBrush}"
                         BorderThickness="1"
-                        IsHitTestVisible="False" />
-                <Grid Margin="18,14">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                        <TextBlock Text="Danh sách scan" FontSize="24" FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextPrimaryBrush}" />
-                        <TextBlock Text="Quét IPv4, nhận diện thiết bị và kiểm tra dịch vụ mạng trong LAN."
-                                   FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
-                                   Margin="0,4,0,0" TextWrapping="Wrap" />
-                    </StackPanel>
-                    <Button x:Name="btnFunctionsMenu"
-                            Grid.Column="1"
-                            Style="{StaticResource FunctionsMenuButtonStyle}"
-                            MinHeight="40"
-                            MinWidth="156"
-                            Padding="14,7"
-                            Margin="12,0,0,0"
-                            ToolTip="Mở popup menu chứa các chức năng mở rộng và ít sử dụng hơn"
-                            Click="BtnFunctionsMenu_Click">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="✦" FontSize="13" Margin="0,0,8,0" VerticalAlignment="Center" Foreground="#A5B4FC" />
-                            <TextBlock Text="Chức năng  ▾" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                </Grid>
-            </Grid>
-        </Border>
-
-        <!-- Form quét chính: Glassmorphism card bo tròn sạch. -->
-        <Border Grid.Row="1"
-                CornerRadius="18"
-                Background="{StaticResource GlassCardFillBrush}"
-                BorderBrush="{StaticResource GlassCardBorderBrush}"
-                BorderThickness="1"
-                Margin="0,0,0,14"
-                Effect="{StaticResource GlassCardShadow}">
-            <Grid>
-                <Border CornerRadius="17"
-                        BorderBrush="#80FFFFFF"
-                        BorderThickness="1"
-                        IsHitTestVisible="False" />
-                <Grid Margin="16">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-
-                    <Grid Grid.Row="0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Border Width="36" Height="36" CornerRadius="10"
-                                    Background="{StaticResource SuccessSoftBrush}" Margin="0,0,10,0">
-                                <TextBlock Text="ICMP" FontSize="10" FontWeight="SemiBold"
-                                           Foreground="{StaticResource SuccessBrush}"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
+                        Margin="0,0,0,14"
+                        Effect="{StaticResource GlassCardShadow}">
+                    <Grid>
+                        <Border CornerRadius="17"
+                                BorderBrush="#80FFFFFF"
+                                BorderThickness="1"
+                                IsHitTestVisible="False"/>
+                        <Grid Margin="18,14">
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="LAN Device Discovery Pro" Style="{StaticResource SectionTitleStyle}" />
-                                <TextBlock Text="ICMP + nhận diện thiết bị và dịch vụ trong LAN"
-                                           Style="{StaticResource SectionDescriptionStyle}" Margin="0,2,0,0" />
+                                <TextBlock Text="Danh sách scan"
+                                           FontSize="24"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource TextPrimaryBrush}"/>
+                                <TextBlock Text="Quét IPv4, nhận diện thiết bị và kiểm tra dịch vụ mạng trong LAN."
+                                           FontSize="12"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           Margin="0,4,0,0"
+                                           TextWrapping="Wrap"/>
                             </StackPanel>
-                        </StackPanel>
-                        <Border Grid.Column="1" Background="{StaticResource SuccessSoftBrush}"
-                                CornerRadius="10" Padding="9,5" VerticalAlignment="Center">
-                            <TextBlock Text="PING THẬT" FontSize="10" FontWeight="SemiBold"
-                                       Foreground="{StaticResource SuccessBrush}" />
-                        </Border>
+                        </Grid>
                     </Grid>
+                </Border>
 
-                    <!-- Nhóm A: các ô nhập ngắn, cùng chiều cao và căn theo lưới. -->
-                    <Grid x:Name="ScanInputGrid" Grid.Row="1" Margin="0,12,0,0"
-                          SizeChanged="ScanInputGrid_SizeChanged">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="1.5*" />
-                            <ColumnDefinition Width="0.72*" />
-                            <ColumnDefinition Width="0.92*" />
-                            <ColumnDefinition Width="2.2*" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-                        <StackPanel x:Name="pnlScanCidr" Grid.Column="0" Margin="0,0,12,0">
-                            <TextBlock Text="DẢI MẠNG IPV4 / CIDR" Style="{StaticResource FieldLabelStyle}" />
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="34" />
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="txtScanCidr" Grid.Column="0" MinHeight="38"
-                                         HorizontalAlignment="Stretch"
-                                         GotKeyboardFocus="TxtScanCidr_GotKeyboardFocus"
-                                         PreviewKeyDown="TxtScanCidr_PreviewKeyDown"
-                                         ToolTip="Nhập dải mạng được phép kiểm tra, ví dụ 192.168.110.0/24" />
-                                <Button x:Name="btnRecentCidrPopup" Grid.Column="1" Content="▾"
-                                        Style="{StaticResource SecondaryButtonStyle}"
-                                        MinHeight="38" Padding="4,0" Margin="4,0,0,0"
-                                        IsEnabled="False"
-                                        Click="BtnToggleRecentCidrPopup_Click"
-                                        ToolTip="Chọn dải mạng đã dùng gần đây" />
-                            </Grid>
-                        </StackPanel>
-                        <StackPanel x:Name="pnlScanTimeout" Grid.Column="1" Margin="0,0,12,0">
-                            <TextBlock Text="TIMEOUT (MS)" Style="{StaticResource FieldLabelStyle}" />
-                            <TextBox x:Name="txtTimeoutMs" Text="1000" MinHeight="38" HorizontalAlignment="Stretch"
-                                     ToolTip="Thời gian chờ phản hồi của mỗi Ping, tính bằng mili giây." />
-                        </StackPanel>
-                        <StackPanel x:Name="pnlScanConcurrency" Grid.Column="2" Margin="0,0,12,0">
-                            <TextBlock Text="TÁC VỤ ĐỒNG THỜI" Style="{StaticResource FieldLabelStyle}" />
-                            <TextBox x:Name="txtConcurrency" Text="64" MinHeight="38" HorizontalAlignment="Stretch"
-                                     ToolTip="Số lượng Ping tối đa thực hiện đồng thời (tối đa 256 theo service hiện tại)." />
-                        </StackPanel>
-                        <StackPanel x:Name="pnlScanPorts" Grid.Column="3">
-                            <TextBlock Text="TCP PORTS CẦN NHẬN DIỆN" Style="{StaticResource FieldLabelStyle}" />
-                            <TextBox x:Name="txtDiscoveryPorts"
-                                     Text="22,53,80,135,139,443,445,515,631,9100,3389,8080"
-                                     MinHeight="38" HorizontalAlignment="Stretch"
-                                     ToolTip="Nhập danh sách TCP port cách nhau bằng dấu phẩy; tối đa 64 port." />
-                        </StackPanel>
-                    </Grid>
-
-                    <!-- Nhóm B: tùy chọn nhận diện, tách khỏi các nút thực thi. -->
-                    <WrapPanel Grid.Row="2" Margin="0,10,0,0" VerticalAlignment="Center">
-                        <CheckBox x:Name="chkEnableDiscovery"
-                                  Content="Nhận diện thiết bị (DNS / MAC / OUI / TCP)"
-                                  IsChecked="True" VerticalAlignment="Center"
-                                  Margin="0,0,18,4" Click="DiscoveryOptions_Changed"
-                                  ToolTip="Bổ sung hostname, MAC, hãng thiết bị và TCP port mở vào kết quả quét." />
-                        <CheckBox x:Name="chkProbeNonPingHosts"
-                                  Content="Dò TCP cả IP không phản hồi Ping"
-                                  IsChecked="False" VerticalAlignment="Center"
-                                  Margin="0,0,0,4"
-                                  ToolTip="Có thể tìm máy in/server chặn ICMP nhưng mở TCP port. Nên dùng với dải nhỏ." />
-                    </WrapPanel>
-
-                    <!-- Nhóm C: các nút thao tác quan trọng nổi bật với màu riêng biệt. -->
-                    <Border Grid.Row="3" Margin="0,10,0,0" Padding="10,8"
-                            Background="#B3F4F8FF"
-                            BorderBrush="{StaticResource DividerBrush}" BorderThickness="1"
-                            CornerRadius="12">
-                        <WrapPanel VerticalAlignment="Center">
-                            <Button x:Name="btnStartScan" Content="Bắt đầu quét  ›"
-                                    Style="{StaticResource PrimaryButtonStyle}"
-                                    MinWidth="148" MinHeight="38" Padding="14,6"
-                                    Margin="0,0,10,0" IsEnabled="True"
-                                    Click="BtnStartScan_Click" />
-                            <Button x:Name="btnStopScan" Content="■  Dừng quét"
-                                    Style="{StaticResource StopButtonStyle}"
-                                    MinWidth="112" MinHeight="38" Padding="12,6"
-                                    Margin="0,0,14,0" IsEnabled="False"
-                                    Click="BtnStopScan_Click" />
-                            <StackPanel Width="260" VerticalAlignment="Center" Margin="0,2,0,2">
-                                <TextBlock x:Name="lblScanStatus" Text="Sẵn sàng quét"
-                                           FontSize="12" FontWeight="Medium" Foreground="{StaticResource TextSecondaryBrush}"
-                                           TextWrapping="Wrap" MaxHeight="34" />
-                                <ProgressBar x:Name="prgScanProgress" Height="6" Minimum="0"
-                                             Maximum="100" Value="0" Margin="0,5,0,0"
-                                             Background="{StaticResource ProgressTrackBrush}"
-                                             Foreground="{StaticResource AccentBrush}" BorderThickness="0" />
-                            </StackPanel>
-                        </WrapPanel>
-                    </Border>
-                </Grid>
-            </Grid>
-        </Border>
-
-        <!-- Kết quả nhận toàn bộ không gian còn lại; Glassmorphism card bo tròn sạch. -->
-        <Border Grid.Row="2"
-                CornerRadius="18"
-                Background="{StaticResource GlassCardFillBrush}"
-                BorderBrush="{StaticResource GlassCardBorderBrush}"
-                BorderThickness="1"
-                Effect="{StaticResource GlassCardShadow}">
-            <Grid>
-                <Border CornerRadius="17"
-                        BorderBrush="#80FFFFFF"
+                <!-- Form quét chính: Glassmorphism card bo tròn sạch. -->
+                <Border Grid.Row="1"
+                        CornerRadius="18"
+                        Background="{StaticResource GlassCardFillBrush}"
+                        BorderBrush="{StaticResource GlassCardBorderBrush}"
                         BorderThickness="1"
-                        IsHitTestVisible="False" />
-                <Grid Margin="16">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
+                        Margin="0,0,0,14"
+                        Effect="{StaticResource GlassCardShadow}">
+                    <Grid>
+                        <Border CornerRadius="17"
+                                BorderBrush="#80FFFFFF"
+                                BorderThickness="1"
+                                IsHitTestVisible="False"/>
+                        <Grid Margin="16">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
 
-                    <Grid Grid.Row="0" Margin="0,0,0,8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0">
-                            <TextBlock Text="Kết quả quét mạng" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock Text="IP, trạng thái, thời gian phản hồi, hostname, MAC/OUI và TCP service đã xác nhận mở."
-                                       Style="{StaticResource SectionDescriptionStyle}" />
-                        </StackPanel>
-                        <Button x:Name="btnExportCsv" Grid.Column="1" Content="Xuất CSV"
-                                Style="{StaticResource EmeraldActionButtonStyle}" MinWidth="108"
-                                MinHeight="38" Padding="14,6" Margin="8,0,0,0"
-                                IsEnabled="False"
-                                ToolTip="Xuất các kết quả quét đã nhận được ra tệp CSV UTF-8 tương thích Excel."
-                                AutomationProperties.Name="Xuất kết quả quét mạng ra CSV"
-                                Click="BtnExportCsv_Click" />
+                            <Grid Grid.Row="0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0"
+                                            Orientation="Horizontal"
+                                            VerticalAlignment="Center">
+                                    <Border Width="36"
+                                            Height="36"
+                                            CornerRadius="10"
+                                            Background="{StaticResource SuccessSoftBrush}"
+                                            Margin="0,0,10,0">
+                                        <TextBlock Text="ICMP"
+                                                   FontSize="10"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{StaticResource SuccessBrush}"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="LAN Device Discovery Pro"
+                                                   Style="{StaticResource SectionTitleStyle}"/>
+                                        <TextBlock Text="ICMP + nhận diện thiết bị và dịch vụ trong LAN"
+                                                   Style="{StaticResource SectionDescriptionStyle}"
+                                                   Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </StackPanel>
+                                <Border Grid.Column="1"
+                                        Background="{StaticResource SuccessSoftBrush}"
+                                        CornerRadius="10"
+                                        Padding="9,5"
+                                        VerticalAlignment="Center">
+                                    <TextBlock Text="PING THẬT"
+                                               FontSize="10"
+                                               FontWeight="SemiBold"
+                                               Foreground="{StaticResource SuccessBrush}"/>
+                                </Border>
+                            </Grid>
+
+                            <!-- Nhóm A: các ô nhập ngắn, cùng chiều cao và căn theo lưới. -->
+                            <Grid x:Name="ScanInputGrid"
+                                  Grid.Row="1"
+                                  Margin="0,12,0,0"
+                                  SizeChanged="ScanInputGrid_SizeChanged">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1.5*"/>
+                                    <ColumnDefinition Width="0.72*"/>
+                                    <ColumnDefinition Width="0.92*"/>
+                                    <ColumnDefinition Width="2.2*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <StackPanel x:Name="pnlScanCidr"
+                                            Grid.Column="0"
+                                            Margin="0,0,12,0">
+                                    <TextBlock Text="DẢI MẠNG IPV4 / CIDR"
+                                               Style="{StaticResource FieldLabelStyle}"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="34"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="txtScanCidr"
+                                                 Grid.Column="0"
+                                                 MinHeight="38"
+                                                 HorizontalAlignment="Stretch"
+                                                 GotKeyboardFocus="TxtScanCidr_GotKeyboardFocus"
+                                                 PreviewKeyDown="TxtScanCidr_PreviewKeyDown"
+                                                 ToolTip="Nhập dải mạng được phép kiểm tra, ví dụ 192.168.110.0/24"/>
+                                        <Button x:Name="btnRecentCidrPopup"
+                                                Grid.Column="1"
+                                                Content="▾"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                MinHeight="38"
+                                                Padding="4,0"
+                                                Margin="4,0,0,0"
+                                                IsEnabled="False"
+                                                Click="BtnToggleRecentCidrPopup_Click"
+                                                ToolTip="Chọn dải mạng đã dùng gần đây"/>
+                                    </Grid>
+                                </StackPanel>
+                                <StackPanel x:Name="pnlScanTimeout"
+                                            Grid.Column="1"
+                                            Margin="0,0,12,0">
+                                    <TextBlock Text="TIMEOUT (MS)"
+                                               Style="{StaticResource FieldLabelStyle}"/>
+                                    <TextBox x:Name="txtTimeoutMs"
+                                             Text="1000"
+                                             MinHeight="38"
+                                             HorizontalAlignment="Stretch"
+                                             ToolTip="Thời gian chờ phản hồi của mỗi Ping, tính bằng mili giây."/>
+                                </StackPanel>
+                                <StackPanel x:Name="pnlScanConcurrency"
+                                            Grid.Column="2"
+                                            Margin="0,0,12,0">
+                                    <TextBlock Text="TÁC VỤ ĐỒNG THỜI"
+                                               Style="{StaticResource FieldLabelStyle}"/>
+                                    <TextBox x:Name="txtConcurrency"
+                                             Text="64"
+                                             MinHeight="38"
+                                             HorizontalAlignment="Stretch"
+                                             ToolTip="Số lượng Ping tối đa thực hiện đồng thời (tối đa 256 theo service hiện tại)."/>
+                                </StackPanel>
+                                <StackPanel x:Name="pnlScanPorts"
+                                            Grid.Column="3">
+                                    <TextBlock Text="TCP PORTS CẦN NHẬN DIỆN"
+                                               Style="{StaticResource FieldLabelStyle}"/>
+                                    <TextBox x:Name="txtDiscoveryPorts"
+                                             Text="22,53,80,135,139,443,445,515,631,9100,3389,8080"
+                                             MinHeight="38"
+                                             HorizontalAlignment="Stretch"
+                                             ToolTip="Nhập danh sách TCP port cách nhau bằng dấu phẩy; tối đa 64 port."/>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Nhóm B: tùy chọn nhận diện, tách khỏi các nút thực thi. -->
+                            <WrapPanel Grid.Row="2"
+                                       Margin="0,10,0,0"
+                                       VerticalAlignment="Center">
+                                <CheckBox x:Name="chkEnableDiscovery"
+                                          Content="Nhận diện thiết bị (DNS / MAC / OUI / TCP)"
+                                          IsChecked="True"
+                                          VerticalAlignment="Center"
+                                          Margin="0,0,18,4"
+                                          Click="DiscoveryOptions_Changed"
+                                          ToolTip="Bổ sung hostname, MAC, hãng thiết bị và TCP port mở vào kết quả quét."/>
+                                <CheckBox x:Name="chkProbeNonPingHosts"
+                                          Content="Dò TCP cả IP không phản hồi Ping"
+                                          IsChecked="False"
+                                          VerticalAlignment="Center"
+                                          Margin="0,0,0,4"
+                                          ToolTip="Có thể tìm máy in/server chặn ICMP nhưng mở TCP port. Nên dùng với dải nhỏ."/>
+                            </WrapPanel>
+
+                            <!-- Nhóm C: các nút thao tác quan trọng nổi bật với màu riêng biệt. -->
+                            <Border Grid.Row="3"
+                                    Margin="0,10,0,0"
+                                    Padding="10,8"
+                                    Background="#B3F4F8FF"
+                                    BorderBrush="{StaticResource DividerBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="12">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <WrapPanel Grid.Column="0"
+                                               VerticalAlignment="Center">
+                                        <Button x:Name="btnStartScan"
+                                                Content="Bắt đầu quét  ›"
+                                                Style="{StaticResource PrimaryButtonStyle}"
+                                                MinWidth="148"
+                                                MinHeight="38"
+                                                Padding="14,6"
+                                                Margin="0,0,10,0"
+                                                IsEnabled="True"
+                                                Click="BtnStartScan_Click"/>
+                                        <Button x:Name="btnStopScan"
+                                                Content="■  Dừng quét"
+                                                Style="{StaticResource StopButtonStyle}"
+                                                MinWidth="112"
+                                                MinHeight="38"
+                                                Padding="12,6"
+                                                Margin="0,0,14,0"
+                                                IsEnabled="False"
+                                                Click="BtnStopScan_Click"/>
+                                    </WrapPanel>
+                                    <StackPanel Grid.Column="1"
+                                                MinWidth="180"
+                                                MaxWidth="420"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center"
+                                                Margin="0,2,0,2">
+                                        <TextBlock x:Name="lblScanStatus"
+                                                   Text="Sẵn sàng quét"
+                                                   FontSize="12"
+                                                   FontWeight="Medium"
+                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                   TextWrapping="Wrap"
+                                                   MaxHeight="34"/>
+                                        <ProgressBar x:Name="prgScanProgress"
+                                                     Height="6"
+                                                     Minimum="0"
+                                                     Maximum="100"
+                                                     Value="0"
+                                                     Margin="0,5,0,0"
+                                                     Background="{StaticResource ProgressTrackBrush}"
+                                                     Foreground="{StaticResource AccentBrush}"
+                                                     BorderThickness="0"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </Grid>
                     </Grid>
+                </Border>
 
-                    <!-- Lọc dữ liệu ở một hàng riêng; thao tác Ping không chen giữa các bộ lọc. -->
-                    <WrapPanel Grid.Row="1" Margin="0,0,0,4" VerticalAlignment="Center">
-                        <TextBox x:Name="txtScanResultsFilter" Width="240" MinHeight="36"
-                                 VerticalContentAlignment="Center" Padding="10,5"
-                                 Margin="0,0,8,6"
-                                 ToolTip="Lọc theo IP, trạng thái, hostname, MAC, hãng, TCP port hoặc chi tiết"
-                                 TextChanged="TxtScanResultsFilter_TextChanged" />
-                        <ComboBox x:Name="cboScanStatusFilter" Width="156" MinHeight="36"
-                                  Margin="0,0,10,6"
-                                  ToolTip="Lọc theo trạng thái Ping gần nhất"
-                                  SelectionChanged="ScanStatusFilter_SelectionChanged" />
-                        <TextBlock Text="Thứ tự IP:" VerticalAlignment="Center"
-                                   Foreground="{StaticResource TextSecondaryBrush}"
-                                   Margin="0,0,6,6" />
-                        <ComboBox x:Name="cboScanIpSort" Width="148" MinHeight="36"
-                                  Margin="0,0,10,6"
-                                  AutomationProperties.Name="Thứ tự sắp xếp địa chỉ IP"
-                                  ToolTip="Sắp xếp theo giá trị số của địa chỉ IP"
-                                  SelectionChanged="ScanIpSort_SelectionChanged">
-                            <ComboBoxItem Content="Tăng dần" />
-                            <ComboBoxItem Content="Giảm dần" />
-                        </ComboBox>
-                        <TextBlock Text="Hãng (OUI):" VerticalAlignment="Center"
-                                   Foreground="{StaticResource TextSecondaryBrush}"
-                                   Margin="0,0,6,6" />
-                        <TextBox x:Name="txtOuiVendorFilter" Width="190" MinHeight="36"
-                                 VerticalContentAlignment="Center" Padding="10,5"
-                                 Margin="0,0,10,6"
-                                 AutomationProperties.Name="Lọc theo hãng OUI"
-                                 ToolTip="Lọc riêng theo tên hãng trong cột Hãng (OUI)"
-                                 TextChanged="TxtScanResultsFilter_TextChanged" />
-                        <TextBlock x:Name="lblScanVisibleCount" Text="0 kết quả"
-                                   VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}"
-                                   Margin="2,0,12,6" />
-                    </WrapPanel>
+                <!-- Kết quả nhận toàn bộ không gian còn lại; Glassmorphism card bo tròn sạch. -->
+                <Border Grid.Row="2"
+                        CornerRadius="18"
+                        Background="{StaticResource GlassCardFillBrush}"
+                        BorderBrush="{StaticResource GlassCardBorderBrush}"
+                        BorderThickness="1"
+                        Effect="{StaticResource GlassCardShadow}">
+                    <Grid>
+                        <Border CornerRadius="17"
+                                BorderBrush="#80FFFFFF"
+                                BorderThickness="1"
+                                IsHitTestVisible="False"/>
+                        <Grid Margin="16">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
 
-                    <!-- Nhóm thao tác chọn dòng nằm riêng, với nút Ping lại màu Teal nổi bật. -->
-                    <WrapPanel Grid.Row="2" Margin="0,0,0,8" VerticalAlignment="Center">
-                        <TextBlock x:Name="lblScanSelectionCount" Text="Đã chọn 0 IP"
-                                   VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}"
-                                   Margin="0,0,8,6" />
-                        <TextBlock Text="Tích ô hoặc dùng Ctrl/Shift để chọn nhiều dòng"
-                                   VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}"
-                                   FontSize="11" Margin="0,0,12,6" />
-                        <Button x:Name="btnPingSelected" Content="↻  Ping lại lựa chọn"
-                                Style="{StaticResource TealActionButtonStyle}" Padding="12,5"
-                                MinWidth="138" MinHeight="36" IsEnabled="False"
-                                Margin="0,0,8,6" Click="BtnPingSelected_Click"
-                                ToolTip="Ping lại đúng các IP đã tích chọn hoặc chọn bằng Ctrl/Shift/Ctrl+A." />
-                        <Button x:Name="btnStopSelectedPing" Content="Dừng Ping"
-                                Style="{StaticResource AmberStopButtonStyle}" Padding="10,5"
-                                MinWidth="92" MinHeight="36" IsEnabled="False"
-                                Margin="0,0,8,6" Click="BtnStopSelectedPing_Click" />
-                        <Button x:Name="btnClearScanSelection" Content="Bỏ chọn"
-                                Style="{StaticResource SecondaryButtonStyle}" Padding="10,5"
-                                MinWidth="76" MinHeight="36" IsEnabled="False"
-                                Margin="0,0,0,6" Click="BtnClearScanSelection_Click"
-                                ToolTip="Bỏ chọn tất cả IP hiện đang được chọn." />
-                    </WrapPanel>
+                            <Grid Grid.Row="0"
+                                  Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Kết quả quét mạng"
+                                               Style="{StaticResource SectionTitleStyle}"/>
+                                    <TextBlock Text="IP, trạng thái, thời gian phản hồi, hostname, MAC/OUI và TCP service đã xác nhận mở."
+                                               Style="{StaticResource SectionDescriptionStyle}"/>
+                                </StackPanel>
+                                <Button x:Name="btnExportCsv"
+                                        Grid.Column="1"
+                                        Content="Xuất CSV"
+                                        Style="{StaticResource EmeraldActionButtonStyle}"
+                                        MinWidth="108"
+                                        MinHeight="38"
+                                        Padding="14,6"
+                                        Margin="8,0,0,0"
+                                        IsEnabled="False"
+                                        ToolTip="Xuất các kết quả quét đã nhận được ra tệp CSV UTF-8 tương thích Excel."
+                                        AutomationProperties.Name="Xuất kết quả quét mạng ra CSV"
+                                        Click="BtnExportCsv_Click"/>
+                            </Grid>
 
-                    <DataGrid Grid.Row="3" x:Name="dgScanResults"
-                              Style="{StaticResource ScanDataGridStyle}"
-                              SelectionMode="Extended" SelectionUnit="FullRow"
-                              SelectionChanged="DgScanResults_SelectionChanged"
-                              PreviewKeyDown="DgScanResults_PreviewKeyDown"
-                              FrozenColumnCount="3"
-                              ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                              ScrollViewer.VerticalScrollBarVisibility="Auto"
-                              MinHeight="120">
-                    <DataGrid.Columns>
-                        <!-- Checkbox gắn trực tiếp với trạng thái chọn của DataGridRow. -->
-                        <DataGridTemplateColumn Width="44" IsReadOnly="True" CanUserSort="False" CanUserReorder="False">
-                            <DataGridTemplateColumn.HeaderStyle>
-                                <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource ScanColumnHeaderStyle}">
-                                    <Setter Property="Padding" Value="0" />
-                                    <Setter Property="HorizontalContentAlignment" Value="Center" />
-                                </Style>
-                            </DataGridTemplateColumn.HeaderStyle>
-                            <DataGridTemplateColumn.Header>
-                                <CheckBox Style="{StaticResource ScanRowSelectionCheckBoxStyle}"
-                                          HorizontalAlignment="Center" IsThreeState="True"
-                                          Click="ScanSelectAllCheckBox_Click"
-                                          ToolTip="Chọn hoặc bỏ chọn tất cả dòng đang hiển thị"
-                                          AutomationProperties.Name="Chọn tất cả kết quả đang hiển thị" />
-                            </DataGridTemplateColumn.Header>
-                            <DataGridTemplateColumn.CellStyle>
-                                <Style TargetType="DataGridCell" BasedOn="{StaticResource ScanDataGridCellStyle}">
-                                    <Setter Property="Padding" Value="0" />
-                                    <Setter Property="HorizontalContentAlignment" Value="Center" />
-                                    <Setter Property="VerticalContentAlignment" Value="Center" />
-                                </Style>
-                            </DataGridTemplateColumn.CellStyle>
-                            <DataGridTemplateColumn.CellTemplate>
-                                <DataTemplate>
-                                    <CheckBox Style="{StaticResource ScanRowSelectionCheckBoxStyle}"
-                                              IsChecked="{Binding RelativeSource={RelativeSource AncestorType={x:Type DataGridRow}}, Path=IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                              PreviewMouseLeftButtonDown="ScanRowSelectionCheckBox_PreviewMouseLeftButtonDown"
-                                              ToolTip="Tích để chọn dòng này"
-                                              AutomationProperties.Name="Chọn địa chỉ IP này" />
-                                </DataTemplate>
-                            </DataGridTemplateColumn.CellTemplate>
-                        </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="ĐỊA CHỈ IPV4" Binding="{Binding IpAddress}"
-                                            Width="140" IsReadOnly="True" CanUserSort="False"
-                                            ElementStyle="{StaticResource ScanCellTextStyle}" />
-                        <DataGridTextColumn Header="TRẠNG THÁI" Binding="{Binding Status}"
-                                            Width="105" CellStyle="{StaticResource ScanStatusCellStyle}"
-                                            ElementStyle="{StaticResource ScanCellTextStyle}" />
-                        <DataGridTextColumn Header="PING (MS)" Binding="{Binding RoundtripTimeMs, TargetNullValue='—'}"
-                                            Width="82" ElementStyle="{StaticResource ScanCellTextStyle}" />
-                        <DataGridTextColumn Header="TCP RTT (MS)" Binding="{Binding TcpResponseTimeMs, TargetNullValue='—'}"
-                                            Width="92" ElementStyle="{StaticResource ScanCellTextStyle}" />
-                        <DataGridTextColumn Header="HOSTNAME" Binding="{Binding Hostname}"
-                                            Width="160" ElementStyle="{StaticResource ScanCellTextStyle}" />
-                        <DataGridTextColumn Header="MAC ADDRESS" Binding="{Binding MacAddress}"
-                                            Width="140" ElementStyle="{StaticResource ScanCellTextStyle}" />
-                        <DataGridTextColumn Header="HÃNG (OUI)" Binding="{Binding Manufacturer}"
-                                            Width="160" ElementStyle="{StaticResource ScanCellTextStyle}" />
-                        <DataGridTextColumn Header="TCP PORTS MỞ" Binding="{Binding OpenTcpPorts}"
-                                            Width="210" ElementStyle="{StaticResource ScanCellTextStyle}" />
-                        <DataGridTextColumn Header="CHI TIẾT" Binding="{Binding Details}"
-                                            Width="*" ElementStyle="{StaticResource ScanCellTextStyle}" />
-                    </DataGrid.Columns>
-                </DataGrid>
-                </Grid>
+                            <!-- Lọc dữ liệu ở một hàng riêng; thao tác Ping không chen giữa các bộ lọc. -->
+                            <WrapPanel Grid.Row="1"
+                                       Margin="0,0,0,4"
+                                       VerticalAlignment="Center">
+                                <TextBox x:Name="txtScanResultsFilter"
+                                         Width="240"
+                                         MinHeight="36"
+                                         VerticalContentAlignment="Center"
+                                         Padding="10,5"
+                                         Margin="0,0,8,6"
+                                         ToolTip="Lọc theo IP, trạng thái, hostname, MAC, hãng, TCP port hoặc chi tiết"
+                                         TextChanged="TxtScanResultsFilter_TextChanged"/>
+                                <ComboBox x:Name="cboScanStatusFilter"
+                                          Width="156"
+                                          MinHeight="36"
+                                          Margin="0,0,10,6"
+                                          ToolTip="Lọc theo trạng thái Ping gần nhất"
+                                          SelectionChanged="ScanStatusFilter_SelectionChanged"/>
+                                <TextBlock Text="Thứ tự IP:"
+                                           VerticalAlignment="Center"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           Margin="0,0,6,6"/>
+                                <ComboBox x:Name="cboScanIpSort"
+                                          Width="148"
+                                          MinHeight="36"
+                                          Margin="0,0,10,6"
+                                          AutomationProperties.Name="Thứ tự sắp xếp địa chỉ IP"
+                                          ToolTip="Sắp xếp theo giá trị số của địa chỉ IP"
+                                          SelectionChanged="ScanIpSort_SelectionChanged">
+                                    <ComboBoxItem Content="Tăng dần"/>
+                                    <ComboBoxItem Content="Giảm dần"/>
+                                </ComboBox>
+                                <TextBlock Text="Hãng (OUI):"
+                                           VerticalAlignment="Center"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           Margin="0,0,6,6"/>
+                                <TextBox x:Name="txtOuiVendorFilter"
+                                         Width="190"
+                                         MinHeight="36"
+                                         VerticalContentAlignment="Center"
+                                         Padding="10,5"
+                                         Margin="0,0,10,6"
+                                         AutomationProperties.Name="Lọc theo hãng OUI"
+                                         ToolTip="Lọc riêng theo tên hãng trong cột Hãng (OUI)"
+                                         TextChanged="TxtScanResultsFilter_TextChanged"/>
+                                <TextBlock x:Name="lblScanVisibleCount"
+                                           Text="0 kết quả"
+                                           VerticalAlignment="Center"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           Margin="2,0,12,6"/>
+                            </WrapPanel>
+
+                            <!-- Nhóm thao tác chọn dòng nằm riêng, với nút Ping lại màu Teal nổi bật. -->
+                            <WrapPanel Grid.Row="2"
+                                       Margin="0,0,0,8"
+                                       VerticalAlignment="Center">
+                                <TextBlock x:Name="lblScanSelectionCount"
+                                           Text="Đã chọn 0 IP"
+                                           VerticalAlignment="Center"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           Margin="0,0,8,6"/>
+                                <TextBlock Text="Tích ô hoặc dùng Ctrl/Shift để chọn nhiều dòng"
+                                           VerticalAlignment="Center"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           FontSize="11"
+                                           Margin="0,0,12,6"/>
+                                <Button x:Name="btnPingSelected"
+                                        Content="↻  Ping lại lựa chọn"
+                                        Style="{StaticResource TealActionButtonStyle}"
+                                        Padding="12,5"
+                                        MinWidth="138"
+                                        MinHeight="36"
+                                        IsEnabled="False"
+                                        Margin="0,0,8,6"
+                                        Click="BtnPingSelected_Click"
+                                        ToolTip="Ping lại đúng các IP đã tích chọn hoặc chọn bằng Ctrl/Shift/Ctrl+A."/>
+                                <Button x:Name="btnStopSelectedPing"
+                                        Content="Dừng Ping"
+                                        Style="{StaticResource AmberStopButtonStyle}"
+                                        Padding="10,5"
+                                        MinWidth="92"
+                                        MinHeight="36"
+                                        IsEnabled="False"
+                                        Margin="0,0,8,6"
+                                        Click="BtnStopSelectedPing_Click"/>
+                                <Button x:Name="btnClearScanSelection"
+                                        Content="Bỏ chọn"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Padding="10,5"
+                                        MinWidth="76"
+                                        MinHeight="36"
+                                        IsEnabled="False"
+                                        Margin="0,0,0,6"
+                                        Click="BtnClearScanSelection_Click"
+                                        ToolTip="Bỏ chọn tất cả IP hiện đang được chọn."/>
+                            </WrapPanel>
+
+                            <DataGrid Grid.Row="3"
+                                      x:Name="dgScanResults"
+                                      Style="{StaticResource ScanDataGridStyle}"
+                                      SelectionMode="Extended"
+                                      SelectionUnit="FullRow"
+                                      SelectionChanged="DgScanResults_SelectionChanged"
+                                      PreviewKeyDown="DgScanResults_PreviewKeyDown"
+                                      FrozenColumnCount="3"
+                                      ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                      ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                      MinHeight="160">
+                                <DataGrid.Columns>
+                                    <!-- Checkbox gắn trực tiếp với trạng thái chọn của DataGridRow. -->
+                                    <DataGridTemplateColumn Width="44"
+                                                            IsReadOnly="True"
+                                                            CanUserSort="False"
+                                                            CanUserReorder="False">
+                                        <DataGridTemplateColumn.HeaderStyle>
+                                            <Style TargetType="DataGridColumnHeader"
+                                                   BasedOn="{StaticResource ScanColumnHeaderStyle}">
+                                                <Setter Property="Padding"
+                                                        Value="0"/>
+                                                <Setter Property="HorizontalContentAlignment"
+                                                        Value="Center"/>
+                                            </Style>
+                                        </DataGridTemplateColumn.HeaderStyle>
+                                        <DataGridTemplateColumn.Header>
+                                            <CheckBox Style="{StaticResource ScanRowSelectionCheckBoxStyle}"
+                                                      HorizontalAlignment="Center"
+                                                      IsThreeState="True"
+                                                      Click="ScanSelectAllCheckBox_Click"
+                                                      ToolTip="Chọn hoặc bỏ chọn tất cả dòng đang hiển thị"
+                                                      AutomationProperties.Name="Chọn tất cả kết quả đang hiển thị"/>
+                                        </DataGridTemplateColumn.Header>
+                                        <DataGridTemplateColumn.CellStyle>
+                                            <Style TargetType="DataGridCell"
+                                                   BasedOn="{StaticResource ScanDataGridCellStyle}">
+                                                <Setter Property="Padding"
+                                                        Value="0"/>
+                                                <Setter Property="HorizontalContentAlignment"
+                                                        Value="Center"/>
+                                                <Setter Property="VerticalContentAlignment"
+                                                        Value="Center"/>
+                                            </Style>
+                                        </DataGridTemplateColumn.CellStyle>
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <CheckBox Style="{StaticResource ScanRowSelectionCheckBoxStyle}"
+                                                          IsChecked="{Binding RelativeSource={RelativeSource AncestorType={x:Type DataGridRow}}, Path=IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                          PreviewMouseLeftButtonDown="ScanRowSelectionCheckBox_PreviewMouseLeftButtonDown"
+                                                          ToolTip="Tích để chọn dòng này"
+                                                          AutomationProperties.Name="Chọn địa chỉ IP này"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="ĐỊA CHỈ IPV4"
+                                                        Binding="{Binding IpAddress}"
+                                                        Width="140"
+                                                        IsReadOnly="True"
+                                                        CanUserSort="False"
+                                                        ElementStyle="{StaticResource ScanCellTextStyle}"/>
+                                    <DataGridTextColumn Header="TRẠNG THÁI"
+                                                        Binding="{Binding Status}"
+                                                        Width="105"
+                                                        CellStyle="{StaticResource ScanStatusCellStyle}"
+                                                        ElementStyle="{StaticResource ScanCellTextStyle}"/>
+                                    <DataGridTextColumn Header="PING (MS)"
+                                                        Binding="{Binding RoundtripTimeMs, TargetNullValue='—'}"
+                                                        Width="82"
+                                                        ElementStyle="{StaticResource ScanCellTextStyle}"/>
+                                    <DataGridTextColumn Header="TCP RTT (MS)"
+                                                        Binding="{Binding TcpResponseTimeMs, TargetNullValue='—'}"
+                                                        Width="92"
+                                                        ElementStyle="{StaticResource ScanCellTextStyle}"/>
+                                    <DataGridTextColumn Header="HOSTNAME"
+                                                        Binding="{Binding Hostname}"
+                                                        Width="160"
+                                                        ElementStyle="{StaticResource ScanCellTextStyle}"/>
+                                    <DataGridTextColumn Header="MAC ADDRESS"
+                                                        Binding="{Binding MacAddress}"
+                                                        Width="140"
+                                                        ElementStyle="{StaticResource ScanCellTextStyle}"/>
+                                    <DataGridTextColumn Header="HÃNG (OUI)"
+                                                        Binding="{Binding Manufacturer}"
+                                                        Width="160"
+                                                        ElementStyle="{StaticResource ScanCellTextStyle}"/>
+                                    <DataGridTextColumn Header="TCP PORTS MỞ"
+                                                        Binding="{Binding OpenTcpPorts}"
+                                                        Width="210"
+                                                        ElementStyle="{StaticResource ScanCellTextStyle}"/>
+                                    <DataGridTextColumn Header="CHI TIẾT"
+                                                        Binding="{Binding Details}"
+                                                        Width="*"
+                                                        MinWidth="180"
+                                                        ElementStyle="{StaticResource ScanCellTextStyle}"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Grid>
+                </Border>
             </Grid>
-        </Border>
-          </Grid>
-          <local:DeviceInventoryView x:Name="DeviceInventoryPage"
-                                     Margin="24"
-                                     Visibility="Collapsed" />
-          <local:InfrastructureManagementView x:Name="InfrastructureManagementPage"
-                                              Margin="24"
-                                              Visibility="Collapsed" />
+            <local:DeviceInventoryView x:Name="DeviceInventoryPage"
+                                       Margin="24"
+                                       Visibility="Collapsed"/>
+            <local:InfrastructureManagementView x:Name="InfrastructureManagementPage"
+                                                Margin="24"
+                                                Visibility="Collapsed"/>
         </Grid>
 
-      <Popup x:Name="RecentCidrPopup"
-             PlacementTarget="{Binding ElementName=txtScanCidr}"
-             Placement="Bottom"
-             VerticalOffset="4"
-             StaysOpen="True"
-             AllowsTransparency="True"
-             PopupAnimation="None">
-          <Border x:Name="brdRecentCidrPopup"
-                  Background="{StaticResource SurfaceBrush}"
-                  BorderBrush="{StaticResource BorderStrongBrush}"
-                  BorderThickness="1"
-                  CornerRadius="10"
-                  Padding="6"
-                  MaxHeight="240">
-              <DockPanel>
-                  <TextBlock DockPanel.Dock="Top"
-                             Text="DẢI MẠNG ĐÃ DÙNG"
-                             FontSize="10"
-                             FontWeight="SemiBold"
-                             Foreground="{StaticResource TextSecondaryBrush}"
-                             Margin="8,5,8,7" />
-                  <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="200">
-                      <ItemsControl x:Name="lstRecentCidrs">
-                          <ItemsControl.ItemTemplate>
-                              <DataTemplate>
-                                  <Grid Margin="0,1">
-                                      <Grid.ColumnDefinitions>
-                                          <ColumnDefinition Width="*" />
-                                          <ColumnDefinition Width="36" />
-                                      </Grid.ColumnDefinitions>
-                                      <Button Grid.Column="0"
-                                              Content="{Binding}"
-                                              Tag="{Binding}"
-                                              HorizontalContentAlignment="Left"
-                                              Style="{StaticResource SecondaryButtonStyle}"
-                                              MinHeight="34"
-                                              Padding="10,5"
-                                              Click="BtnSelectRecentCidr_Click" />
-                                      <Button Grid.Column="1"
-                                              Content="×"
-                                              Tag="{Binding}"
-                                              Style="{StaticResource SecondaryButtonStyle}"
-                                              Foreground="{StaticResource DangerBrush}"
-                                              MinHeight="34"
-                                              Padding="4,4"
-                                              Margin="4,0,0,0"
-                                              ToolTip="Xóa dải mạng khỏi lịch sử"
-                                              Click="BtnDeleteRecentCidr_Click" />
-                                  </Grid>
-                              </DataTemplate>
-                          </ItemsControl.ItemTemplate>
-                      </ItemsControl>
-                  </ScrollViewer>
-              </DockPanel>
-          </Border>
-      </Popup>
+        <Popup x:Name="RecentCidrPopup"
+               PlacementTarget="{Binding ElementName=txtScanCidr}"
+               Placement="Bottom"
+               VerticalOffset="4"
+               StaysOpen="True"
+               AllowsTransparency="True"
+               PopupAnimation="None">
+            <Border x:Name="brdRecentCidrPopup"
+                    Background="{StaticResource SurfaceBrush}"
+                    BorderBrush="{StaticResource BorderStrongBrush}"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    Padding="6"
+                    MaxHeight="240">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top"
+                               Text="DẢI MẠNG ĐÃ DÙNG"
+                               FontSize="10"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               Margin="8,5,8,7"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  MaxHeight="200">
+                        <ItemsControl x:Name="lstRecentCidrs">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,1">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="36"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Button Grid.Column="0"
+                                                Content="{Binding}"
+                                                Tag="{Binding}"
+                                                HorizontalContentAlignment="Left"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                MinHeight="34"
+                                                Padding="10,5"
+                                                Click="BtnSelectRecentCidr_Click"/>
+                                        <Button Grid.Column="1"
+                                                Content="×"
+                                                Tag="{Binding}"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                Foreground="{StaticResource DangerBrush}"
+                                                MinHeight="34"
+                                                Padding="4,4"
+                                                Margin="4,0,0,0"
+                                                ToolTip="Xóa dải mạng khỏi lịch sử"
+                                                Click="BtnDeleteRecentCidr_Click"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Popup>
 
-      <!-- Popup menu chức năng ít sử dụng hơn: bật/tắt từ nút Chức năng ở header. -->
-      <Popup x:Name="FunctionsPopup"
-             PlacementTarget="{Binding ElementName=btnFunctionsMenu}"
-             Placement="Bottom"
-             HorizontalOffset="-164"
-             VerticalOffset="8"
-             StaysOpen="True"
-             AllowsTransparency="True"
-             PopupAnimation="None"
-             Focusable="False">
-          <Border Width="320"
-                  Margin="10"
-                  Padding="10"
-                  CornerRadius="18"
-                  BorderThickness="1"
-                  BorderBrush="#E6FFFFFF"
-                  Background="#EEF7FAFF">
-              <Border.Effect>
-                  <DropShadowEffect Color="#1E3A8A" BlurRadius="26" ShadowDepth="7" Opacity="0.20" />
-              </Border.Effect>
-              <Grid>
-                  <Border CornerRadius="15" IsHitTestVisible="False">
-                      <Border.Background>
-                          <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                              <GradientStop Color="#FAFFFFFF" Offset="0" />
-                              <GradientStop Color="#E6F0F7FF" Offset="0.5" />
-                              <GradientStop Color="#DCE8F4FA" Offset="1" />
-                          </LinearGradientBrush>
-                      </Border.Background>
-                  </Border>
-                  <StackPanel>
-                      <Grid Margin="10,6,10,8">
-                          <Grid.ColumnDefinitions>
-                              <ColumnDefinition Width="*" />
-                              <ColumnDefinition Width="Auto" />
-                          </Grid.ColumnDefinitions>
-                          <StackPanel>
-                              <TextBlock Text="CHỨC NĂNG MỞ RỘNG" FontSize="10" FontWeight="Bold" Foreground="#64748B" />
-                              <TextBlock Text="Công cụ &amp; Tiện ích" FontSize="15" FontWeight="SemiBold" Margin="0,2,0,0" />
-                          </StackPanel>
-                          <Border Grid.Column="1" Width="26" Height="26" CornerRadius="8" Background="#CCFFFFFF" BorderBrush="#BFFFFFFF" BorderThickness="1" VerticalAlignment="Center">
-                              <TextBlock Text="✦" Foreground="#4F46E5" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                          </Border>
-                      </Grid>
-                      <Border Height="1" Background="#99CBD5E1" Margin="8,0,8,6" />
+        <!-- Popup phụ: Subnet Calculator, chỉ mở khi người dùng gọi từ menu chuột phải. -->
+        <Popup x:Name="SubnetCalculatorPopup"
+               PlacementTarget="{Binding ElementName=MainContentRoot}"
+               Placement="Relative"
+               HorizontalOffset="24"
+               VerticalOffset="24"
+               StaysOpen="True"
+               AllowsTransparency="True"
+               PopupAnimation="None"
+               Focusable="False">
+            <Border Width="420"
+                    Margin="10"
+                    Padding="18"
+                    Background="#F7FFFFFF"
+                    BorderBrush="#DCE4F0"
+                    BorderThickness="1"
+                    CornerRadius="16">
+                <Border.Effect>
+                    <DropShadowEffect Color="#64748B"
+                                      BlurRadius="24"
+                                      ShadowDepth="6"
+                                      Opacity="0.20"/>
+                </Border.Effect>
+                <ScrollViewer x:Name="SubnetCalculatorScrollViewer"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              MaxHeight="560">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="SUBNET CALCULATOR"
+                                           FontSize="10"
+                                           FontWeight="Bold"
+                                           Foreground="#64748B"/>
+                                <TextBlock Text="Phân tích dải địa chỉ IPv4"
+                                           FontSize="17"
+                                           FontWeight="SemiBold"
+                                           Margin="0,3,0,0"/>
+                            </StackPanel>
+                            <Button x:Name="btnCloseSubnetPopup"
+                                    Grid.Column="1"
+                                    Content="✕"
+                                    Width="32"
+                                    Height="32"
+                                    Padding="0"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Click="BtnCloseSubnetPopup_Click"
+                                    ToolTip="Đóng Subnet Calculator"/>
+                        </Grid>
+                        <TextBlock Text="ĐỊA CHỈ IPV4 / CIDR"
+                                   Style="{StaticResource FieldLabelStyle}"
+                                   Margin="0,8,0,6"/>
+                        <TextBox x:Name="txtIpAddress"
+                                 Text="192.168.1.0/24"
+                                 MinHeight="40"
+                                 ToolTip="Nhập địa chỉ IPv4 và prefix CIDR, ví dụ 192.168.1.10/24"/>
+                        <TextBlock Text="Ví dụ: 192.168.1.10/24 · Hỗ trợ prefix từ /0 đến /32"
+                                   FontSize="11"
+                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,7,0,12"/>
+                        <Button x:Name="btnCalculate"
+                                Content="Tính toán subnet  ›"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                MinHeight="38"
+                                HorizontalAlignment="Stretch"
+                                Click="BtnCalculate_Click"/>
+                        <Border Height="1"
+                                Background="{StaticResource DividerBrush}"
+                                Margin="0,16,0,12"/>
+                        <TextBlock Text="KẾT QUẢ SUBNET"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                   Margin="0,0,0,8"/>
+                        <TextBox x:Name="txtResult"
+                                 IsReadOnly="True"
+                                 AcceptsReturn="True"
+                                 TextWrapping="NoWrap"
+                                 VerticalContentAlignment="Top"
+                                 HorizontalScrollBarVisibility="Auto"
+                                 VerticalScrollBarVisibility="Auto"
+                                 FontFamily="Consolas"
+                                 FontSize="12"
+                                 MinHeight="150"
+                                 Height="230"
+                                 MaxHeight="300"
+                                 Padding="12"
+                                 Background="#F8FAFD"
+                                 BorderBrush="{StaticResource ResultBorderBrush}"
+                                 BorderThickness="1"
+                                 ToolTip="Kết quả phân tích subnet IPv4"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Popup>
 
-                      <TextBlock Text="CÔNG CỤ &amp; DỮ LIỆU" FontSize="10" FontWeight="Bold" Foreground="#64748B" Margin="10,4,10,4" />
-                      <Button x:Name="btnMenuSubnetCalculator" Style="{StaticResource GlassMenuItemStyle}" Click="MenuSubnetCalculator_Click">
-                          <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                              <TextBlock Text="IP" FontSize="10" FontWeight="Bold" Foreground="#2563EB" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="1" Text="Subnet Calculator" VerticalAlignment="Center" />
-                          </Grid>
-                      </Button>
-                      <Button x:Name="btnUpdateOuiDatabase" Style="{StaticResource GlassMenuItemStyle}"
-                              Click="BtnUpdateOuiDatabase_Click"
-                              ToolTip="Tải registry OUI chính thức của IEEE để nhận diện hãng theo MAC. Cần Internet.">
-                          <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                              <TextBlock Text="OUI" FontSize="10" FontWeight="Bold" Foreground="#0D9488" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="1" Text="Cập nhật OUI (IEEE)" VerticalAlignment="Center" />
-                          </Grid>
-                      </Button>
-                      <Button x:Name="btnMenuTcpTester" Style="{StaticResource GlassMenuItemStyle}" Click="MenuTcpTester_Click">
-                          <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                              <TextBlock Text="TCP" FontSize="10" FontWeight="Bold" Foreground="#6D55D9" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="1" Text="Mở TCP Port Tester" VerticalAlignment="Center" />
-                          </Grid>
-                      </Button>
+        <!-- Overlay khoảng 10% và blur nhẹ chỉ bật khi SettingsWindow được mở. -->
+        <Border x:Name="SettingsBackdrop"
+                Grid.Column="1"
+                Background="#1A17243A"
+                Visibility="Collapsed"
+                IsHitTestVisible="False"/>
 
-                      <Border Height="1" Background="#99CBD5E1" Margin="8,6,8,6" />
-                      <TextBlock Text="THAO TÁC KẾT QUẢ" FontSize="10" FontWeight="Bold" Foreground="#64748B" Margin="10,2,10,4" />
-                      <Button x:Name="btnMenuCopySelectedIp" Style="{StaticResource GlassMenuItemStyle}" Click="MenuCopySelectedIp_Click">
-                          <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                              <TextBlock Text="⧉" FontSize="15" Foreground="#475569" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="1" Text="Sao chép IP đang chọn" VerticalAlignment="Center" />
-                          </Grid>
-                      </Button>
-                      <Button x:Name="btnMenuCopyAllIps" Style="{StaticResource GlassMenuItemStyle}" Click="MenuCopyAllIps_Click">
-                          <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                              <TextBlock Text="⇩" FontSize="16" Foreground="#475569" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="1" Text="Sao chép tất cả IP" VerticalAlignment="Center" />
-                          </Grid>
-                      </Button>
-                      <Button x:Name="btnMenuSelectAll" Style="{StaticResource GlassMenuItemStyle}" Click="MenuSelectAll_Click">
-                          <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                              <TextBlock Text="☷" FontSize="15" Foreground="#475569" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="1" Text="Chọn tất cả kết quả" VerticalAlignment="Center" />
-                          </Grid>
-                      </Button>
-                      <Button x:Name="btnMenuClearResults" Style="{StaticResource GlassMenuItemStyle}" Click="MenuClearResults_Click">
-                          <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                              <TextBlock Text="×" FontSize="18" Foreground="#E11D48" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="1" Text="Xóa kết quả quét" VerticalAlignment="Center" />
-                          </Grid>
-                      </Button>
+        <!-- Popup chuột phải: bề mặt kính mờ bán trong suốt, viền sáng và bóng mềm. -->
+        <Popup x:Name="LiquidContextPopup"
+               Placement="MousePoint"
+               StaysOpen="True"
+               AllowsTransparency="True"
+               PopupAnimation="None"
+               Focusable="False"
+               Opened="LiquidContextPopup_Opened"
+               Closed="LiquidContextPopup_Closed">
+            <Border Width="304"
+                    Margin="10"
+                    Padding="8"
+                    CornerRadius="18"
+                    BorderThickness="1"
+                    BorderBrush="#DFFFFFFF"
+                    Background="#EAF7FAFF"
+                    PreviewKeyDown="MainWindow_PreviewKeyDown">
+                <Border.Effect>
+                    <DropShadowEffect Color="#64748B"
+                                      BlurRadius="26"
+                                      ShadowDepth="7"
+                                      Opacity="0.22"/>
+                </Border.Effect>
+                <Grid>
+                    <Border CornerRadius="15"
+                            IsHitTestVisible="False">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0"
+                                                 EndPoint="1,1">
+                                <GradientStop Color="#F7FFFFFF"
+                                              Offset="0"/>
+                                <GradientStop Color="#DDF0F7FF"
+                                              Offset="0.48"/>
+                                <GradientStop Color="#DCEAF4FA"
+                                              Offset="1"/>
+                            </LinearGradientBrush>
+                        </Border.Background>
+                    </Border>
+                    <StackPanel>
+                        <Grid Margin="10,8,10,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="NETWORKTOOLS"
+                                           FontSize="10"
+                                           FontWeight="Bold"
+                                           Foreground="#64748B"/>
+                                <TextBlock Text="Thao tác nhanh"
+                                           FontSize="16"
+                                           FontWeight="SemiBold"
+                                           Margin="0,3,0,0"/>
+                            </StackPanel>
+                            <Border Grid.Column="1"
+                                    Width="28"
+                                    Height="28"
+                                    CornerRadius="9"
+                                    Background="#BFFFFFFF"
+                                    BorderBrush="#AFFFFFFF"
+                                    BorderThickness="1"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="✦"
+                                           Foreground="#2563EB"
+                                           FontSize="14"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"/>
+                            </Border>
+                        </Grid>
+                        <Border Height="1"
+                                Background="#9FFFFFFF"
+                                Margin="8,0,8,7"/>
 
-                      <Border Height="1" Background="#99CBD5E1" Margin="8,6,8,6" />
-                      <Button x:Name="btnMenuSettings" Style="{StaticResource GlassMenuItemStyle}" Click="MenuSettings_Click">
-                          <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                              <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="#475569" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="1" Text="Cài đặt NetworkTools" VerticalAlignment="Center" />
-                          </Grid>
-                      </Button>
-                  </StackPanel>
-              </Grid>
-          </Border>
-      </Popup>
+                        <Button x:Name="btnContextCalculate"
+                                Style="{StaticResource GlassMenuItemStyle}"
+                                Click="ContextCalculate_Click">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="30"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="IP"
+                                           FontSize="10"
+                                           FontWeight="Bold"
+                                           Foreground="#2563EB"
+                                           VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1"
+                                           Text="Tính toán subnet"
+                                           VerticalAlignment="Center"/>
+                            </Grid>
+                        </Button>
+                        <Button x:Name="btnUpdateOuiDatabase"
+                                Style="{StaticResource GlassMenuItemStyle}"
+                                Click="BtnUpdateOuiDatabase_Click"
+                                ToolTip="Tải registry OUI chính thức của IEEE để nhận diện hãng theo MAC. Cần Internet.">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="30"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="OUI"
+                                           FontSize="10"
+                                           FontWeight="Bold"
+                                           Foreground="#0D9488"
+                                           VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1"
+                                           Text="Cập nhật OUI (IEEE)"
+                                           VerticalAlignment="Center"/>
+                            </Grid>
+                        </Button>
+                        <Button x:Name="btnContextStartScan"
+                                Style="{StaticResource GlassMenuItemStyle}"
+                                Click="ContextStartScan_Click">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="30"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="▶"
+                                           FontSize="12"
+                                           Foreground="#16835D"
+                                           VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1"
+                                           Text="Bắt đầu quét mạng"
+                                           VerticalAlignment="Center"/>
+                            </Grid>
+                        </Button>
+                        <Button x:Name="btnContextStopScan"
+                                Style="{StaticResource GlassMenuItemStyle}"
+                                Click="ContextStopScan_Click">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="30"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="■"
+                                           FontSize="11"
+                                           Foreground="#B42318"
+                                           VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1"
+                                           Text="Dừng quét mạng"
+                                           VerticalAlignment="Center"/>
+                            </Grid>
+                        </Button>
 
-      <!-- Popup phụ: Subnet Calculator được neo vào nút Chức năng trên header, không chiếm diện tích thường trực. -->
-      <Popup x:Name="SubnetCalculatorPopup"
-             PlacementTarget="{Binding ElementName=btnFunctionsMenu}"
-             Placement="Bottom"
-             HorizontalOffset="-264"
-             VerticalOffset="8"
-             StaysOpen="True"
-             AllowsTransparency="True"
-             PopupAnimation="None"
-             Focusable="False">
-          <Border Width="420" Margin="10" Padding="18"
-                  Background="#F7FFFFFF" BorderBrush="#DCE4F0"
-                  BorderThickness="1" CornerRadius="16">
-              <Border.Effect>
-                  <DropShadowEffect Color="#64748B" BlurRadius="24" ShadowDepth="6" Opacity="0.20" />
-              </Border.Effect>
-              <ScrollViewer x:Name="SubnetCalculatorScrollViewer"
-                            VerticalScrollBarVisibility="Auto"
-                            HorizontalScrollBarVisibility="Disabled"
-                            MaxHeight="560">
-                  <StackPanel>
-                      <Grid Margin="0,0,0,10">
-                          <Grid.ColumnDefinitions>
-                              <ColumnDefinition Width="*" />
-                              <ColumnDefinition Width="Auto" />
-                          </Grid.ColumnDefinitions>
-                          <StackPanel Grid.Column="0">
-                              <TextBlock Text="SUBNET CALCULATOR" FontSize="10"
-                                         FontWeight="Bold" Foreground="#64748B" />
-                              <TextBlock Text="Phân tích dải địa chỉ IPv4" FontSize="17"
-                                         FontWeight="SemiBold" Margin="0,3,0,0" />
-                          </StackPanel>
-                          <Button x:Name="btnCloseSubnetPopup" Grid.Column="1"
-                                  Content="✕" Width="32" Height="32"
-                                  Padding="0" Style="{StaticResource SecondaryButtonStyle}"
-                                  Click="BtnCloseSubnetPopup_Click"
-                                  ToolTip="Đóng Subnet Calculator" />
-                      </Grid>
-                      <TextBlock Text="ĐỊA CHỈ IPV4 / CIDR" Style="{StaticResource FieldLabelStyle}"
-                                 Margin="0,8,0,6" />
-                      <TextBox x:Name="txtIpAddress" Text="192.168.1.0/24"
-                               MinHeight="40"
-                               ToolTip="Nhập địa chỉ IPv4 và prefix CIDR, ví dụ 192.168.1.10/24" />
-                      <TextBlock Text="Ví dụ: 192.168.1.10/24 · Hỗ trợ prefix từ /0 đến /32"
-                                 FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"
-                                 TextWrapping="Wrap" Margin="0,7,0,12" />
-                      <Button x:Name="btnCalculate" Content="Tính toán subnet  ›"
-                              Style="{StaticResource PrimaryButtonStyle}"
-                              MinHeight="38" HorizontalAlignment="Stretch"
-                              Click="BtnCalculate_Click" />
-                      <Border Height="1" Background="{StaticResource DividerBrush}" Margin="0,16,0,12" />
-                      <TextBlock Text="KẾT QUẢ SUBNET" FontSize="11" FontWeight="SemiBold"
-                                 Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,8" />
-                      <TextBox x:Name="txtResult" IsReadOnly="True"
-                               AcceptsReturn="True" TextWrapping="NoWrap"
-                               VerticalContentAlignment="Top"
-                               HorizontalScrollBarVisibility="Auto"
-                               VerticalScrollBarVisibility="Auto"
-                               FontFamily="Consolas" FontSize="12"
-                               MinHeight="150" Height="230" MaxHeight="300"
-                               Padding="12" Background="#F8FAFD"
-                               BorderBrush="{StaticResource ResultBorderBrush}"
-                               BorderThickness="1"
-                               ToolTip="Kết quả phân tích subnet IPv4" />
-                  </StackPanel>
-              </ScrollViewer>
-          </Border>
-      </Popup>
+                        <Border Height="1"
+                                Background="#9FFFFFFF"
+                                Margin="8,7,8,7"/>
+                        <Button x:Name="btnContextOpenTcpTester"
+                                Style="{StaticResource GlassMenuItemStyle}"
+                                Click="ContextOpenTcpTester_Click">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="30"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="TCP"
+                                           FontSize="10"
+                                           FontWeight="Bold"
+                                           Foreground="#6D55D9"
+                                           VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1"
+                                           Text="Mở TCP Port Tester"
+                                           VerticalAlignment="Center"/>
+                            </Grid>
+                        </Button>
+                        <Button x:Name="btnContextExportCsv"
+                                Style="{StaticResource GlassMenuItemStyle}"
+                                Click="ContextExportCsv_Click">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="30"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="CSV"
+                                           FontSize="9"
+                                           FontWeight="Bold"
+                                           Foreground="#16835D"
+                                           VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1"
+                                           Text="Xuất kết quả ra CSV"
+                                           VerticalAlignment="Center"/>
+                            </Grid>
+                        </Button>
 
-      <!-- Overlay khoảng 10% và blur nhẹ chỉ bật khi SettingsWindow được mở. -->
-      <Border x:Name="SettingsBackdrop"
-              Grid.Column="1"
-              Background="#1A17243A"
-              Visibility="Collapsed"
-              IsHitTestVisible="False" />
+                        <Border Height="1"
+                                Background="#9FFFFFFF"
+                                Margin="8,7,8,7"/>
+                        <Button x:Name="btnContextCopySelectedIp"
+                                Style="{StaticResource GlassMenuItemStyle}"
+                                Click="ContextCopySelectedIp_Click">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="30"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="⧉"
+                                           FontSize="15"
+                                           Foreground="#475569"
+                                           VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1"
+                                           Text="Sao chép IP đang chọn"
+                                           VerticalAlignment="Center"/>
+                            </Grid>
+                        </Button>
+                        <Button x:Name="btnContextCopyAllIps"
+                                Style="{StaticResource GlassMenuItemStyle}"
+                                Click="ContextCopyAllIps_Click">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="30"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="⇩"
+                                           FontSize="16"
+                                           Foreground="#475569"
+                                           VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1"
+                                           Text="Sao chép tất cả IP"
+                                           VerticalAlignment="Center"/>
+                            </Grid>
+                        </Button>
+                        <Button x:Name="btnContextSelectAll"
+                                Style="{StaticResource GlassMenuItemStyle}"
+                                Click="ContextSelectAll_Click">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="30"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="☷"
+                                           FontSize="15"
+                                           Foreground="#475569"
+                                           VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1"
+                                           Text="Chọn tất cả kết quả"
+                                           VerticalAlignment="Center"/>
+                            </Grid>
+                        </Button>
+                        <Button x:Name="btnContextClearResults"
+                                Style="{StaticResource GlassMenuItemStyle}"
+                                Click="ContextClearResults_Click">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="30"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="×"
+                                           FontSize="18"
+                                           Foreground="#B42318"
+                                           VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1"
+                                           Text="Xóa kết quả quét"
+                                           VerticalAlignment="Center"/>
+                            </Grid>
+                        </Button>
 
-      <!-- Popup chuột phải: bề mặt kính mờ bán trong suốt, viền sáng và bóng mềm. -->
-      <Popup x:Name="LiquidContextPopup"
-             Placement="MousePoint"
-             StaysOpen="True"
-             AllowsTransparency="True"
-             PopupAnimation="None"
-             Focusable="False"
-             Opened="LiquidContextPopup_Opened"
-             Closed="LiquidContextPopup_Closed">
-          <Border Width="304"
-                  Margin="10"
-                  Padding="8"
-                  CornerRadius="18"
-                  BorderThickness="1"
-                  BorderBrush="#DFFFFFFF"
-                  Background="#EAF7FAFF"
-                  PreviewKeyDown="MainWindow_PreviewKeyDown">
-              <Border.Effect>
-                  <DropShadowEffect Color="#64748B" BlurRadius="26" ShadowDepth="7" Opacity="0.22" />
-              </Border.Effect>
-              <Grid>
-                  <Border CornerRadius="15" IsHitTestVisible="False">
-                      <Border.Background>
-                          <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                              <GradientStop Color="#F7FFFFFF" Offset="0" />
-                              <GradientStop Color="#DDF0F7FF" Offset="0.48" />
-                              <GradientStop Color="#DCEAF4FA" Offset="1" />
-                          </LinearGradientBrush>
-                      </Border.Background>
-                  </Border>
-                  <StackPanel>
-                      <Grid Margin="10,8,10,10">
-                          <Grid.ColumnDefinitions>
-                              <ColumnDefinition Width="*" />
-                              <ColumnDefinition Width="Auto" />
-                          </Grid.ColumnDefinitions>
-                          <StackPanel>
-                              <TextBlock Text="NETWORKTOOLS" FontSize="10" FontWeight="Bold" Foreground="#64748B" />
-                              <TextBlock Text="Thao tác nhanh" FontSize="16" FontWeight="SemiBold" Margin="0,3,0,0" />
-                          </StackPanel>
-                          <Border Grid.Column="1" Width="28" Height="28" CornerRadius="9" Background="#BFFFFFFF" BorderBrush="#AFFFFFFF" BorderThickness="1" VerticalAlignment="Center">
-                              <TextBlock Text="✦" Foreground="#2563EB" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                          </Border>
-                      </Grid>
-                      <Border Height="1" Background="#9FFFFFFF" Margin="8,0,8,7" />
-
-                      <Button x:Name="btnContextCalculate" Style="{StaticResource GlassMenuItemStyle}" Click="ContextCalculate_Click">
-                          <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                              <TextBlock Text="IP" FontSize="10" FontWeight="Bold" Foreground="#2563EB" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="1" Text="Tính toán subnet" VerticalAlignment="Center" />
-                          </Grid>
-                      </Button>
-                      <Button x:Name="btnContextStartScan" Style="{StaticResource GlassMenuItemStyle}" Click="ContextStartScan_Click">
-                          <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                              <TextBlock Text="▶" FontSize="12" Foreground="#16835D" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="1" Text="Bắt đầu quét mạng" VerticalAlignment="Center" />
-                          </Grid>
-                      </Button>
-                      <Button x:Name="btnContextStopScan" Style="{StaticResource GlassMenuItemStyle}" Click="ContextStopScan_Click">
-                          <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                              <TextBlock Text="■" FontSize="11" Foreground="#B42318" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="1" Text="Dừng quét mạng" VerticalAlignment="Center" />
-                          </Grid>
-                      </Button>
-
-                      <Border Height="1" Background="#9FFFFFFF" Margin="8,7,8,7" />
-                      <Button x:Name="btnContextOpenTcpTester" Style="{StaticResource GlassMenuItemStyle}" Click="ContextOpenTcpTester_Click">
-                          <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                              <TextBlock Text="TCP" FontSize="10" FontWeight="Bold" Foreground="#6D55D9" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="1" Text="Mở TCP Port Tester" VerticalAlignment="Center" />
-                          </Grid>
-                      </Button>
-                      <Button x:Name="btnContextExportCsv" Style="{StaticResource GlassMenuItemStyle}" Click="ContextExportCsv_Click">
-                          <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                              <TextBlock Text="CSV" FontSize="9" FontWeight="Bold" Foreground="#16835D" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="1" Text="Xuất kết quả ra CSV" VerticalAlignment="Center" />
-                          </Grid>
-                      </Button>
-
-                      <Border Height="1" Background="#9FFFFFFF" Margin="8,7,8,7" />
-                      <Button x:Name="btnContextCopySelectedIp" Style="{StaticResource GlassMenuItemStyle}" Click="ContextCopySelectedIp_Click">
-                          <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                              <TextBlock Text="⧉" FontSize="15" Foreground="#475569" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="1" Text="Sao chép IP đang chọn" VerticalAlignment="Center" />
-                          </Grid>
-                      </Button>
-                      <Button x:Name="btnContextCopyAllIps" Style="{StaticResource GlassMenuItemStyle}" Click="ContextCopyAllIps_Click">
-                          <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                              <TextBlock Text="⇩" FontSize="16" Foreground="#475569" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="1" Text="Sao chép tất cả IP" VerticalAlignment="Center" />
-                          </Grid>
-                      </Button>
-                      <Button x:Name="btnContextSelectAll" Style="{StaticResource GlassMenuItemStyle}" Click="ContextSelectAll_Click">
-                          <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                              <TextBlock Text="☷" FontSize="15" Foreground="#475569" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="1" Text="Chọn tất cả kết quả" VerticalAlignment="Center" />
-                          </Grid>
-                      </Button>
-                      <Button x:Name="btnContextClearResults" Style="{StaticResource GlassMenuItemStyle}" Click="ContextClearResults_Click">
-                          <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                              <TextBlock Text="×" FontSize="18" Foreground="#B42318" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="1" Text="Xóa kết quả quét" VerticalAlignment="Center" />
-                          </Grid>
-                      </Button>
-
-                      <Border Height="1" Background="#9FFFFFFF" Margin="8,7,8,7" />
-                      <Button x:Name="btnContextSettings" Style="{StaticResource GlassMenuItemStyle}" Click="ContextSettings_Click">
-                          <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                              <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="#475569" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="1" Text="Cài đặt NetworkTools" VerticalAlignment="Center" />
-                          </Grid>
-                      </Button>
-                      <TextBlock Text="Nhấn Esc để đóng menu" FontSize="10" Foreground="#64748B" Margin="12,8,12,5" />
-                  </StackPanel>
-              </Grid>
-          </Border>
-      </Popup>
+                        <Border Height="1"
+                                Background="#9FFFFFFF"
+                                Margin="8,7,8,7"/>
+                        <Button x:Name="btnContextSettings"
+                                Style="{StaticResource GlassMenuItemStyle}"
+                                Click="ContextSettings_Click">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="30"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="&#xE713;"
+                                           FontFamily="Segoe MDL2 Assets"
+                                           FontSize="14"
+                                           Foreground="#475569"
+                                           VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1"
+                                           Text="Cài đặt NetworkTools"
+                                           VerticalAlignment="Center"/>
+                            </Grid>
+                        </Button>
+                        <TextBlock Text="Nhấn Esc để đóng menu"
+                                   FontSize="10"
+                                   Foreground="#64748B"
+                                   Margin="12,8,12,5"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Popup>
     </Grid>
 </Window>

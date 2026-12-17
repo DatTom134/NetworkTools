@@ -26,15 +26,17 @@ namespace NetworkTools;
 /// </summary>
 public partial class InfrastructureManagementView : UserControl
 {
-    private const int TOPOLOGY_DEVICE_LIMIT_PER_NETWORK = 80;
+    private const int TOPOLOGY_DEVICE_LIMIT_PER_NETWORK = 256;
     private const int TOPOLOGY_TOTAL_DEVICE_LIMIT = 300;
+    private const string ALL_NETWORKS_OPTION = "Tất cả dải mạng";
     private readonly DeviceInventoryService _service = new();
     private readonly NetworkCalculator _networkCalculator = new();
     private readonly BatchObservableCollection<InventoryDevice> _devices = new();
     private readonly SelectedIpPingService _selectedIpPingService = new();
-    private readonly ObservableCollection<InfrastructureNetworkSummary> _networkSummaries = new();
-    private readonly ObservableCollection<InfrastructureNetworkSummary> _topologySummaries = new();
-    private readonly ObservableCollection<InfrastructureDeviceTypeSummary> _deviceTypeSummaries = new();
+    private readonly BatchObservableCollection<InfrastructureNetworkSummary> _networkSummaries = new();
+    private readonly ObservableCollection<InfrastructureNetworkSummary> _networkPopupChoices = new();
+    private readonly BatchObservableCollection<object> _topologyRows = new();
+    private readonly BatchObservableCollection<InfrastructureDeviceTypeSummary> _deviceTypeSummaries = new();
     private readonly string[] _deviceTypeOptions =
     {
         "Máy tính", "Máy tính công nghiệp", "Máy in", "Switch", "Router Wi-Fi",
@@ -48,6 +50,32 @@ public partial class InfrastructureManagementView : UserControl
     private DispatcherTimer? _statusRefreshTimer;
     private bool _isRefreshing;
     private string? _loadedStorageStamp;
+    private string _selectedNetworkCidr = string.Empty;
+    private string _currentViewMode = "table";
+    private int _lastCardsPerRow;
+    private long _lastNetworkPopupClosedTick;
+
+    private void InfrastructureManagementView_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (kpiInfrastructureGrid is not null)
+        {
+            kpiInfrastructureGrid.Columns = e.NewSize.Width >= 980 ? 6 : (e.NewSize.Width >= 640 ? 3 : 2);
+        }
+
+        if (reportsRow is not null)
+        {
+            reportsRow.Height = new GridLength(e.NewSize.Height < 680 ? 116 : 156);
+        }
+
+        if (lstTopologyVirtualized is not null && lstTopologyVirtualized.Visibility == Visibility.Visible)
+        {
+            int cardsPerRow = GetCardsPerRow();
+            if (cardsPerRow != _lastCardsPerRow)
+            {
+                RefreshFilteredTopology();
+            }
+        }
+    }
 
     public IReadOnlyList<string> DeviceTypeOptions => _deviceTypeOptions;
     public ICollectionView DeviceView => _deviceView;
@@ -55,6 +83,7 @@ public partial class InfrastructureManagementView : UserControl
     public InfrastructureManagementView()
     {
         InitializeComponent();
+        PopupTransitionAnimation.Configure(NetworkSelectorPopup);
         ConfigureInfrastructureIpColumnContextMenu();
         DataContext = this;
 
@@ -68,8 +97,9 @@ public partial class InfrastructureManagementView : UserControl
         _deviceTypeSummaryView.Filter = FilterDeviceTypeSummary;
         dgInfrastructureDevices.ItemsSource = _deviceView;
         dgNetworkSummary.ItemsSource = _networkSummaryView;
-        lstDeviceTypeSummary.ItemsSource = _deviceTypeSummaryView;
-        itemsTopologySegments.ItemsSource = _topologySummaries;
+        lstNetworkChoices.ItemsSource = _networkPopupChoices;
+        dgDeviceTypeSummary.ItemsSource = _deviceTypeSummaryView;
+        lstTopologyVirtualized.ItemsSource = _topologyRows;
 
         cmbTypeFilter.ItemsSource = new[] { "Tất cả loại thiết bị" }.Concat(_deviceTypeOptions).ToList();
         cmbTypeFilter.SelectedIndex = 0;
@@ -128,9 +158,9 @@ public partial class InfrastructureManagementView : UserControl
             List<InventoryDevice> loaded = await Task.Run(() => _service.Load());
             _devices.ReplaceAll(loaded);
             _loadedStorageStamp = await Task.Run(() => _service.GetStorageStamp());
-            _deviceView.Refresh();
+            SafeRefreshDeviceView();
             RefreshReports();
-            if (topologyScrollViewer.Visibility == Visibility.Visible) RefreshFilteredTopology();
+            if (lstTopologyVirtualized.Visibility == Visibility.Visible) RefreshFilteredTopology();
         }
         finally
         {
@@ -144,10 +174,14 @@ public partial class InfrastructureManagementView : UserControl
         string query = txtSearch?.Text?.Trim() ?? string.Empty;
         string selectedType = cmbTypeFilter?.SelectedItem as string ?? "Tất cả loại thiết bị";
         string selectedStatus = cmbStatusFilter?.SelectedItem as string ?? "Tất cả trạng thái";
+        string deviceCidr = string.IsNullOrWhiteSpace(device.NetworkCidr) ? "Chưa gán dải mạng" : device.NetworkCidr.Trim();
+        bool networkMatches = string.IsNullOrEmpty(_selectedNetworkCidr) ||
+                              string.Equals(_selectedNetworkCidr, ALL_NETWORKS_OPTION, StringComparison.OrdinalIgnoreCase) ||
+                              string.Equals(deviceCidr, _selectedNetworkCidr, StringComparison.OrdinalIgnoreCase);
         bool typeMatches = selectedType == "Tất cả loại thiết bị" ||
                            string.Equals(device.DeviceType, selectedType, StringComparison.OrdinalIgnoreCase);
         bool statusMatches = selectedStatus == "Tất cả trạng thái" || device.CurrentStatus == selectedStatus;
-        if (!typeMatches || !statusMatches) return false;
+        if (!networkMatches || !typeMatches || !statusMatches) return false;
         if (query.Length == 0) return true;
 
         return Contains(device.IpAddress, query) || Contains(device.NetworkCidr, query) ||
@@ -185,7 +219,7 @@ public partial class InfrastructureManagementView : UserControl
     {
         if (item is not InfrastructureDeviceTypeSummary summary) return false;
         string query = txtDeviceTypeSummaryFilter?.Text?.Trim() ?? string.Empty;
-        return query.Length == 0 || Contains(summary.DeviceType, query);
+        return query.Length == 0 || Contains(summary.NetworkCidr, query) || Contains(summary.DeviceType, query);
     }
 
     private void SummaryFilter_TextChanged(object sender, TextChangedEventArgs e)
@@ -212,21 +246,22 @@ public partial class InfrastructureManagementView : UserControl
         txtNoResponseDevices.Text = noResponse.ToString("N0", CultureInfo.CurrentCulture);
         txtUnverifiedDevices.Text = unverified.ToString("N0", CultureInfo.CurrentCulture);
         txtNetworkCount.Text = networkCount.ToString("N0", CultureInfo.CurrentCulture);
-        txtVisibleCount.Text = $"{_deviceView.Cast<object>().Count():N0} thiết bị";
 
-        _networkSummaries.Clear();
-        foreach (IGrouping<string, InventoryDevice> group in _devices
+        var networkSummaryList = new List<InfrastructureNetworkSummary>();
+        var deviceTypeSummaryList = new List<InfrastructureDeviceTypeSummary>();
+
+        foreach (IGrouping<string, InventoryDevice> networkGroup in _devices
                      .GroupBy(device => string.IsNullOrWhiteSpace(device.NetworkCidr)
                          ? "Chưa gán dải mạng"
                          : device.NetworkCidr.Trim(), StringComparer.OrdinalIgnoreCase)
                      .OrderBy(group => group.Key, StringComparer.OrdinalIgnoreCase))
         {
-            List<InventoryDevice> devices = group.OrderBy(device => device.Ipv4SortKey).ToList();
+            List<InventoryDevice> devices = networkGroup.OrderBy(device => device.Ipv4SortKey).ToList();
             List<InventoryDevice> topologyDevices = devices.Take(TOPOLOGY_DEVICE_LIMIT_PER_NETWORK).ToList();
             int omitted = Math.Max(0, devices.Count - topologyDevices.Count);
-            _networkSummaries.Add(new InfrastructureNetworkSummary
+            networkSummaryList.Add(new InfrastructureNetworkSummary
             {
-                NetworkCidr = group.Key,
+                NetworkCidr = networkGroup.Key,
                 DeviceCount = devices.Count,
                 RespondingCount = devices.Count(IsResponding),
                 TcpRefusedCount = devices.Count(HasRecentTcpRefusal),
@@ -236,36 +271,147 @@ public partial class InfrastructureManagementView : UserControl
                 OmittedText = omitted > 0 ? $"+ {omitted:N0} thiết bị khác được hiển thị đầy đủ trong chế độ Bảng." : string.Empty,
                 Devices = topologyDevices
             });
+
+            foreach (IGrouping<string, InventoryDevice> typeGroup in devices
+                         .GroupBy(device => string.IsNullOrWhiteSpace(device.DeviceType) ? "Chưa phân loại" : device.DeviceType)
+                         .OrderByDescending(group => group.Count())
+                         .ThenBy(group => group.Key, StringComparer.OrdinalIgnoreCase))
+            {
+                deviceTypeSummaryList.Add(new InfrastructureDeviceTypeSummary
+                {
+                    NetworkCidr = networkGroup.Key,
+                    DeviceType = typeGroup.Key,
+                    Count = typeGroup.Count()
+                });
+            }
         }
 
-        _deviceTypeSummaries.Clear();
-        foreach (IGrouping<string, InventoryDevice> group in _devices
-                     .GroupBy(device => string.IsNullOrWhiteSpace(device.DeviceType) ? "Chưa phân loại" : device.DeviceType)
-                     .OrderByDescending(group => group.Count()).ThenBy(group => group.Key, StringComparer.OrdinalIgnoreCase))
-        {
-            _deviceTypeSummaries.Add(new InfrastructureDeviceTypeSummary
-            {
-                DeviceType = group.Key,
-                Count = group.Count()
-            });
-        }
+        _networkSummaries.ReplaceAll(networkSummaryList);
+        _deviceTypeSummaries.ReplaceAll(deviceTypeSummaryList);
 
         _networkSummaryView?.Refresh();
         _deviceTypeSummaryView?.Refresh();
-        dgInfrastructureDevices?.Items.Refresh();
-        if (topologyScrollViewer?.Visibility == Visibility.Visible) RefreshFilteredTopology();
+        SyncNetworkPopupChoices();
+        SafeRefreshDeviceView();
+        txtVisibleCount.Text = $"{_devices.Count(FilterDevice):N0} thiết bị";
+        if (lstTopologyVirtualized?.Visibility == Visibility.Visible) RefreshFilteredTopology();
         UpdateSelectedPingControls();
+    }
+
+    private void SafeRefreshDeviceView()
+    {
+        if (_deviceView is null)
+        {
+            return;
+        }
+
+        if (_deviceView is IEditableCollectionView editable && (editable.IsEditingItem || editable.IsAddingNew))
+        {
+            return;
+        }
+
+        _deviceView.Refresh();
+    }
+
+    private void SyncNetworkPopupChoices()
+    {
+        _networkPopupChoices.Clear();
+        foreach (InfrastructureNetworkSummary summary in _networkSummaries)
+        {
+            _networkPopupChoices.Add(summary);
+        }
+
+        if (_networkSummaries.Count > 1)
+        {
+            _networkPopupChoices.Add(new InfrastructureNetworkSummary
+            {
+                NetworkCidr = ALL_NETWORKS_OPTION,
+                DeviceCount = _devices.Count
+            });
+        }
+
+        bool validSelection = !string.IsNullOrEmpty(_selectedNetworkCidr) &&
+                              (string.Equals(_selectedNetworkCidr, ALL_NETWORKS_OPTION, StringComparison.OrdinalIgnoreCase) ||
+                               _networkSummaries.Any(s => string.Equals(s.NetworkCidr, _selectedNetworkCidr, StringComparison.OrdinalIgnoreCase)));
+
+        if (!validSelection)
+        {
+            _selectedNetworkCidr = _networkSummaries.Count > 0 ? _networkSummaries[0].NetworkCidr : ALL_NETWORKS_OPTION;
+        }
+
+        if (txtSelectedNetworkButton is not null)
+        {
+            txtSelectedNetworkButton.Text = $"Dải mạng: {_selectedNetworkCidr}  ▾";
+        }
+    }
+
+    private void NetworkSelectorPopup_Closed(object? sender, EventArgs e)
+    {
+        _lastNetworkPopupClosedTick = Environment.TickCount64;
+    }
+
+    private void BtnNetworkPopup_Click(object sender, RoutedEventArgs e)
+    {
+        if (NetworkSelectorPopup.IsOpen)
+        {
+            PopupTransitionAnimation.Close(NetworkSelectorPopup);
+            return;
+        }
+
+        // StaysOpen="False" tự đóng Popup ngay ở MouseDown trước khi Click chạy;
+        // bỏ qua Click vừa xảy ra để tránh mở lại ngay lập tức khi bấm nút để đóng.
+        if (Environment.TickCount64 - _lastNetworkPopupClosedTick < 250)
+        {
+            return;
+        }
+
+        PopupTransitionAnimation.Open(NetworkSelectorPopup);
+    }
+
+    private void BtnSelectNetworkCidr_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string cidr })
+        {
+            _selectedNetworkCidr = cidr;
+            txtSelectedNetworkButton.Text = $"Dải mạng: {_selectedNetworkCidr}  ▾";
+            PopupTransitionAnimation.Close(NetworkSelectorPopup);
+            dgInfrastructureDevices?.CommitEdit(DataGridEditingUnit.Cell, true);
+            dgInfrastructureDevices?.CommitEdit(DataGridEditingUnit.Row, true);
+            SafeRefreshDeviceView();
+            txtVisibleCount.Text = $"{_devices.Count(FilterDevice):N0} thiết bị";
+            if (lstTopologyVirtualized?.Visibility == Visibility.Visible) RefreshFilteredTopology();
+            UpdateSelectedPingControls();
+        }
+    }
+
+    private int GetCardsPerRow()
+    {
+        double hostWidth = lstTopologyVirtualized?.ActualWidth ?? 0;
+        if (hostWidth <= 0)
+        {
+            hostWidth = Math.Max(320, ActualWidth - 48);
+        }
+
+        double cardSlotWidth = _currentViewMode == "iso" ? 162 : 208;
+        return Math.Max(1, (int)Math.Floor((hostWidth - 20) / cardSlotWidth));
     }
 
     private void RefreshFilteredTopology()
     {
-        List<InventoryDevice> filtered = _devices.Where(device => FilterDevice(device)).ToList();
+        bool isIsometric = _currentViewMode == "iso";
+        int cardsPerRow = GetCardsPerRow();
+        _lastCardsPerRow = cardsPerRow;
 
+        List<InventoryDevice> filtered = _devices.Where(device => FilterDevice(device)).ToList();
         var groups = filtered
             .GroupBy(device => string.IsNullOrWhiteSpace(device.NetworkCidr) ? "Chưa gán dải mạng" : device.NetworkCidr.Trim(), StringComparer.OrdinalIgnoreCase)
             .OrderBy(group => group.Key, StringComparer.OrdinalIgnoreCase);
 
-        _topologySummaries.Clear();
+        var rows = new List<object>
+        {
+            new TopologyBannerRow("Sơ đồ nhóm thiết bị theo CIDR đã chọn và chỉ render các thẻ đang nằm trong vùng nhìn thấy (Virtualization). Đây không phải sơ đồ kết nối vật lý giữa switch; trạng thái quá 15 phút sẽ chuyển thành Dữ liệu cũ.")
+        };
+
         int remainingTopologySlots = TOPOLOGY_TOTAL_DEVICE_LIMIT;
         foreach (var group in groups)
         {
@@ -274,32 +420,46 @@ public partial class InfrastructureManagementView : UserControl
             List<InventoryDevice> topologyDevices = devices.Take(takeCount).ToList();
             remainingTopologySlots -= topologyDevices.Count;
             int omitted = Math.Max(0, devices.Count - topologyDevices.Count);
-            _topologySummaries.Add(new InfrastructureNetworkSummary
+
+            rows.Add(new TopologyHeaderRow(group.Key, devices.Count));
+            for (int index = 0; index < topologyDevices.Count; index += cardsPerRow)
             {
-                NetworkCidr = group.Key,
-                DeviceCount = devices.Count,
-                RespondingCount = devices.Count(IsResponding),
-                TcpRefusedCount = devices.Count(HasRecentTcpRefusal),
-                NoResponseCount = devices.Count(device => device.CurrentStatus == "Không phản hồi"),
-                UnverifiedCount = devices.Count(device => device.CurrentStatus is "Chưa xác minh" or "Dữ liệu cũ"),
-                OmittedFromTopologyCount = omitted,
-                OmittedText = omitted > 0 ? $"+ {omitted:N0} thiết bị khác được hiển thị đầy đủ trong chế độ Bảng." : string.Empty,
-                Devices = topologyDevices
-            });
+                int count = Math.Min(cardsPerRow, topologyDevices.Count - index);
+                rows.Add(new TopologyDeviceRow(topologyDevices.GetRange(index, count), isIsometric));
+            }
+
+            if (omitted > 0)
+            {
+                rows.Add(new TopologyFooterRow($"+ {omitted:N0} thiết bị khác được hiển thị đầy đủ trong chế độ Bảng."));
+            }
         }
+
+        _topologyRows.ReplaceAll(rows);
     }
 
     private void SetViewMode(string mode)
     {
+        _currentViewMode = mode;
         bool table = mode == "table";
         dgInfrastructureDevices.Visibility = table ? Visibility.Visible : Visibility.Collapsed;
-        topologyScrollViewer.Visibility = table ? Visibility.Collapsed : Visibility.Visible;
-        itemsTopologySegments.ItemTemplate = (DataTemplate)FindResource(
-            mode == "iso" ? "TopologyIsoSegmentTemplate" : "Topology2DSegmentTemplate");
+        lstTopologyVirtualized.Visibility = table ? Visibility.Collapsed : Visibility.Visible;
 
-        btnViewTable.Background = table ? (System.Windows.Media.Brush)new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(234, 241, 255)) : System.Windows.Media.Brushes.White;
-        btnView2D.Background = mode == "2d" ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(234, 241, 255)) : System.Windows.Media.Brushes.White;
-        btnViewIso.Background = mode == "iso" ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(234, 241, 255)) : System.Windows.Media.Brushes.White;
+        var activeBg = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(221, 234, 255));
+        var activeFg = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(37, 99, 235));
+        var inactiveBg = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(217, 255, 255, 255));
+        var inactiveFg = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(15, 23, 42));
+
+        btnViewTable.Background = table ? activeBg : inactiveBg;
+        btnViewTable.Foreground = table ? activeFg : inactiveFg;
+        btnView2D.Background = mode == "2d" ? activeBg : inactiveBg;
+        btnView2D.Foreground = mode == "2d" ? activeFg : inactiveFg;
+        btnViewIso.Background = mode == "iso" ? activeBg : inactiveBg;
+        btnViewIso.Foreground = mode == "iso" ? activeFg : inactiveFg;
+
+        if (!table)
+        {
+            RefreshFilteredTopology();
+        }
     }
 
     private async Task SaveAsync(bool showMessage)
@@ -352,15 +512,24 @@ public partial class InfrastructureManagementView : UserControl
 
     private async void BtnRefresh_Click(object sender, RoutedEventArgs e) => await RefreshFromStorageAsync(forceReload: true);
     private void BtnViewTable_Click(object sender, RoutedEventArgs e) => SetViewMode("table");
-    private void BtnView2D_Click(object sender, RoutedEventArgs e) { RefreshFilteredTopology(); SetViewMode("2d"); }
-    private void BtnViewIso_Click(object sender, RoutedEventArgs e) { RefreshFilteredTopology(); SetViewMode("iso"); }
-    private void TxtSearch_TextChanged(object sender, TextChangedEventArgs e) { _deviceView.Refresh(); txtVisibleCount.Text = $"{_deviceView.Cast<object>().Count():N0} thiết bị"; if (topologyScrollViewer.Visibility == Visibility.Visible) RefreshFilteredTopology(); }
+    private void BtnView2D_Click(object sender, RoutedEventArgs e) => SetViewMode("2d");
+    private void BtnViewIso_Click(object sender, RoutedEventArgs e) => SetViewMode("iso");
+    private void TxtSearch_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        dgInfrastructureDevices?.CommitEdit(DataGridEditingUnit.Cell, true);
+        dgInfrastructureDevices?.CommitEdit(DataGridEditingUnit.Row, true);
+        SafeRefreshDeviceView();
+        txtVisibleCount.Text = $"{_devices.Count(FilterDevice):N0} thiết bị";
+        if (lstTopologyVirtualized.Visibility == Visibility.Visible) RefreshFilteredTopology();
+    }
     private void CmbStatusFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_deviceView is null) return;
-        _deviceView.Refresh();
-        txtVisibleCount.Text = $"{_deviceView.Cast<object>().Count():N0} thiết bị";
-        if (topologyScrollViewer?.Visibility == Visibility.Visible) RefreshFilteredTopology();
+        dgInfrastructureDevices?.CommitEdit(DataGridEditingUnit.Cell, true);
+        dgInfrastructureDevices?.CommitEdit(DataGridEditingUnit.Row, true);
+        SafeRefreshDeviceView();
+        txtVisibleCount.Text = $"{_devices.Count(FilterDevice):N0} thiết bị";
+        if (lstTopologyVirtualized?.Visibility == Visibility.Visible) RefreshFilteredTopology();
     }
 
     private void DgInfrastructureDevices_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
@@ -461,12 +630,20 @@ public partial class InfrastructureManagementView : UserControl
             if (result.IsAlive) device.LastSeen = checkedAt;
         }
 
-        _deviceView.Refresh();
+        SafeRefreshDeviceView();
         RefreshReports();
-        if (topologyScrollViewer.Visibility == Visibility.Visible) RefreshFilteredTopology();
+        if (lstTopologyVirtualized.Visibility == Visibility.Visible) RefreshFilteredTopology();
     }
 
-    private void CmbTypeFilter_SelectionChanged(object sender, SelectionChangedEventArgs e) { if (_deviceView is null) return; _deviceView.Refresh(); if (txtVisibleCount is not null) txtVisibleCount.Text = $"{_deviceView.Cast<object>().Count():N0} thiết bị"; if (topologyScrollViewer?.Visibility == Visibility.Visible) RefreshFilteredTopology(); }
+    private void CmbTypeFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_deviceView is null) return;
+        dgInfrastructureDevices?.CommitEdit(DataGridEditingUnit.Cell, true);
+        dgInfrastructureDevices?.CommitEdit(DataGridEditingUnit.Row, true);
+        SafeRefreshDeviceView();
+        if (txtVisibleCount is not null) txtVisibleCount.Text = $"{_devices.Count(FilterDevice):N0} thiết bị";
+        if (lstTopologyVirtualized?.Visibility == Visibility.Visible) RefreshFilteredTopology();
+    }
 
     private void SortInfrastructureIpAscending_Click(object sender, RoutedEventArgs e) =>
         SortInfrastructureDevicesByIp(ListSortDirection.Ascending);
@@ -476,10 +653,12 @@ public partial class InfrastructureManagementView : UserControl
 
     private void SortInfrastructureDevicesByIp(ListSortDirection direction)
     {
+        dgInfrastructureDevices?.CommitEdit(DataGridEditingUnit.Cell, true);
+        dgInfrastructureDevices?.CommitEdit(DataGridEditingUnit.Row, true);
         _deviceView.SortDescriptions.Clear();
         _deviceView.SortDescriptions.Add(new SortDescription(
             nameof(InventoryDevice.Ipv4SortKey), direction));
-        _deviceView.Refresh();
+        SafeRefreshDeviceView();
         RefreshReports();
     }
 
@@ -556,7 +735,7 @@ public partial class InfrastructureManagementView : UserControl
             LastSeen = DateTime.MinValue
         });
 
-        _deviceView.Refresh();
+        SafeRefreshDeviceView();
         RefreshReports();
         txtNewIp.Clear(); txtNewHostname.Clear(); txtNewNetworkCidr.Clear(); txtNewLocation.Clear();
         cmbNewDeviceType.SelectedItem = "Chưa phân loại";
@@ -651,5 +830,9 @@ public partial class InfrastructureManagementView : UserControl
             OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
         }
     }
-
 }
+
+public sealed record TopologyBannerRow(string Message);
+public sealed record TopologyHeaderRow(string NetworkCidr, int DeviceCount);
+public sealed record TopologyDeviceRow(IReadOnlyList<InventoryDevice> Devices, bool IsIsometric);
+public sealed record TopologyFooterRow(string Text);
