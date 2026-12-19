@@ -193,7 +193,7 @@ public partial class MainWindow : Window
     {
         if (_recentScanCidrs.Count == 0) return;
 
-        brdRecentCidrPopup.Width = txtScanCidr.ActualWidth + btnRecentCidrPopup.ActualWidth + 4;
+        brdRecentCidrPopup.Width = Math.Max(220, txtScanCidr.ActualWidth);
         PopupTransitionAnimation.Open(RecentCidrPopup);
     }
 
@@ -982,6 +982,7 @@ public partial class MainWindow : Window
         DeviceInventoryPage.Visibility = Visibility.Collapsed;
         InfrastructureManagementPage.Visibility = Visibility.Collapsed;
         InfrastructureManagementPage.SetPageActive(false);
+        DeviceManagementPage.Visibility = Visibility.Collapsed;
         SetActiveNavigation("scan");
     }
 
@@ -991,6 +992,7 @@ public partial class MainWindow : Window
         MainContentRoot.Visibility = Visibility.Collapsed;
         InfrastructureManagementPage.Visibility = Visibility.Collapsed;
         InfrastructureManagementPage.SetPageActive(false);
+        DeviceManagementPage.Visibility = Visibility.Collapsed;
         DeviceInventoryPage.Visibility = Visibility.Visible;
         SetActiveNavigation("inventory");
 
@@ -1002,6 +1004,7 @@ public partial class MainWindow : Window
         PopupTransitionAnimation.Close(SubnetCalculatorPopup);
         MainContentRoot.Visibility = Visibility.Collapsed;
         DeviceInventoryPage.Visibility = Visibility.Collapsed;
+        DeviceManagementPage.Visibility = Visibility.Collapsed;
         InfrastructureManagementPage.Visibility = Visibility.Visible;
         InfrastructureManagementPage.SetPageActive(true);
         SetActiveNavigation("infrastructure");
@@ -1010,11 +1013,25 @@ public partial class MainWindow : Window
         await InfrastructureManagementPage.RefreshFromStorageAsync();
     }
 
+    private async void BtnNavigateDeviceManager_Click(object sender, RoutedEventArgs e)
+    {
+        PopupTransitionAnimation.Close(SubnetCalculatorPopup);
+        MainContentRoot.Visibility = Visibility.Collapsed;
+        DeviceInventoryPage.Visibility = Visibility.Collapsed;
+        InfrastructureManagementPage.Visibility = Visibility.Collapsed;
+        InfrastructureManagementPage.SetPageActive(false);
+        DeviceManagementPage.Visibility = Visibility.Visible;
+        SetActiveNavigation("devicemanager");
+
+        await DeviceManagementPage.ReloadFromStorageAsync();
+    }
+
     private void SetActiveNavigation(string selectedPage)
     {
         btnNavigateScan.Tag = selectedPage == "scan" ? "Active" : "Inactive";
         btnNavigateInventory.Tag = selectedPage == "inventory" ? "Active" : "Inactive";
         btnNavigateInfrastructure.Tag = selectedPage == "infrastructure" ? "Active" : "Inactive";
+        btnNavigateDeviceManager.Tag = selectedPage == "devicemanager" ? "Active" : "Inactive";
     }
 
     private string NormalizeNetworkCidr(string cidrInput)
@@ -1070,6 +1087,15 @@ public partial class MainWindow : Window
             }
         };
         testerWindow.Show();
+    }
+
+    private void BtnDiagnostics_Click(object sender, RoutedEventArgs e)
+    {
+        var diagnosticsWindow = new NetworkDiagnosticsWindow
+        {
+            Owner = this
+        };
+        diagnosticsWindow.Show();
     }
 
     private void ApplyAppSettings()

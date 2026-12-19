@@ -27,7 +27,7 @@ public partial class DeviceInventoryView : UserControl
     // Các loại thiết bị dùng trong bộ lọc danh mục; đồng bộ với nhóm phân loại hạ tầng.
     private static readonly string[] DeviceTypeOptions =
     {
-        "Máy tính", "Máy tính công nghiệp", "Máy in", "Switch", "Router Wi-Fi",
+        "Máy tính", "Máy tính nhỏ (Mini PC)", "Máy tính công nghiệp", "Máy in", "Switch", "Router Wi-Fi",
         "Access Point", "Firewall", "Switch core", "Laptop", "Điện thoại",
         "Camera", "Server", "NAS", "Khác", "Chưa phân loại"
     };
@@ -418,8 +418,11 @@ public partial class DeviceInventoryView : UserControl
             });
             RefreshCounters();
             if (showMessage)
-                MessageBox.Show(Window.GetWindow(this), "Danh mục thiết bị đã được lưu.", "NetworkTools",
-                    MessageBoxButton.OK, MessageBoxImage.Information);
+                ToastHost.Show(
+                    "Đã lưu danh mục",
+                    "Danh mục thiết bị đã được lưu cục bộ.",
+                    ToastKind.Success,
+                    details: $"Tổng số bản ghi đã lưu: {snapshot.Count:N0} thiết bị.\nLưu cục bộ tại: %LOCALAPPDATA%\\NetworkTools");
         }
         catch (Exception ex)
         {
@@ -493,7 +496,11 @@ public partial class DeviceInventoryView : UserControl
             }.Select(EscapeCsv))));
 
             File.WriteAllText(dialog.FileName, string.Join(Environment.NewLine, lines), new UTF8Encoding(true));
-            MessageBox.Show(Window.GetWindow(this), "Đã xuất danh mục thiết bị.", "NetworkTools", MessageBoxButton.OK, MessageBoxImage.Information);
+            ToastHost.Show(
+                "Xuất CSV thành công",
+                $"Đã xuất {lines.Count - 1:N0} thiết bị ra tệp CSV.",
+                ToastKind.Success,
+                details: $"Đường dẫn tệp:\n{dialog.FileName}");
         }
         catch (Exception ex)
         {

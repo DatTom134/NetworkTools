@@ -7,6 +7,7 @@
         Height="820"
         MinWidth="820"
         MinHeight="620"
+        WindowState="Maximized"
         WindowStartupLocation="CenterScreen"
         SizeChanged="MainWindow_SizeChanged"
         Background="{DynamicResource AppBackgroundBrush}"
@@ -140,63 +141,6 @@
                     Value="{StaticResource TextSecondaryBrush}"/>
             <Setter Property="Margin"
                     Value="0,0,0,6"/>
-        </Style>
-
-        <Style TargetType="TextBox">
-            <Setter Property="MinHeight"
-                    Value="40"/>
-            <Setter Property="Padding"
-                    Value="12,6"/>
-            <Setter Property="FontFamily"
-                    Value="Segoe UI"/>
-            <Setter Property="FontSize"
-                    Value="13"/>
-            <Setter Property="Foreground"
-                    Value="{StaticResource TextPrimaryBrush}"/>
-            <Setter Property="Background"
-                    Value="{StaticResource SurfaceSubtleBrush}"/>
-            <Setter Property="BorderBrush"
-                    Value="{StaticResource BorderBrush}"/>
-            <Setter Property="BorderThickness"
-                    Value="1"/>
-            <Setter Property="VerticalContentAlignment"
-                    Value="Center"/>
-            <Setter Property="CaretBrush"
-                    Value="{StaticResource AccentBrush}"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="TextBox">
-                        <Border x:Name="TextBoxChrome"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="8"
-                                SnapsToDevicePixels="True">
-                            <ScrollViewer x:Name="PART_ContentHost"
-                                          Margin="{TemplateBinding Padding}"
-                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                          Focusable="False"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsKeyboardFocused"
-                                     Value="True">
-                                <Setter TargetName="TextBoxChrome"
-                                        Property="BorderBrush"
-                                        Value="{StaticResource AccentBrush}"/>
-                                <Setter TargetName="TextBoxChrome"
-                                        Property="Background"
-                                        Value="{StaticResource SurfaceBrush}"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled"
-                                     Value="False">
-                                <Setter TargetName="TextBoxChrome"
-                                        Property="Opacity"
-                                        Value="0.68"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
 
         <Style x:Key="PrimaryButtonStyle"
@@ -780,6 +724,22 @@
                                            VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
+                        <Button x:Name="btnDiagnostics"
+                                Style="{StaticResource SidebarNavButtonStyle}"
+                                Tag="Inactive"
+                                AutomationProperties.Name="Mở công cụ chẩn đoán mạng"
+                                ToolTip="Traceroute, tra cứu DNS (A / PTR) và Wake-on-LAN"
+                                Click="BtnDiagnostics_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE9D9;"
+                                           FontFamily="Segoe MDL2 Assets"
+                                           FontSize="15"
+                                           Margin="0,0,10,0"
+                                           VerticalAlignment="Center"/>
+                                <TextBlock Text="Chẩn đoán mạng"
+                                           VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
                         <Button x:Name="btnSettings"
                                 Style="{StaticResource SidebarNavButtonStyle}"
                                 Tag="Inactive"
@@ -830,6 +790,11 @@
                                 Tag="Inactive"
                                 Click="BtnNavigateInfrastructure_Click"
                                 Content="▤   Quản lý hạ tầng"/>
+                        <Button x:Name="btnNavigateDeviceManager"
+                                Style="{StaticResource SidebarNavButtonStyle}"
+                                Tag="Inactive"
+                                Click="BtnNavigateDeviceManager_Click"
+                                Content="✎   Hồ sơ thiết bị"/>
                         <TextBlock Text="Chuyển mục để thay đổi nội dung hiển thị bên phải."
                                    FontSize="11"
                                    TextWrapping="Wrap"
@@ -962,24 +927,26 @@
                                     <TextBlock Text="DẢI MẠNG IPV4 / CIDR"
                                                Style="{StaticResource FieldLabelStyle}"/>
                                     <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="34"/>
-                                        </Grid.ColumnDefinitions>
                                         <TextBox x:Name="txtScanCidr"
-                                                 Grid.Column="0"
                                                  MinHeight="38"
+                                                 Padding="12,6,34,6"
                                                  HorizontalAlignment="Stretch"
+                                                 local:TextBoxHelper.Placeholder="VD: 192.168.110.0/24"
                                                  GotKeyboardFocus="TxtScanCidr_GotKeyboardFocus"
                                                  PreviewKeyDown="TxtScanCidr_PreviewKeyDown"
                                                  ToolTip="Nhập dải mạng được phép kiểm tra, ví dụ 192.168.110.0/24"/>
                                         <Button x:Name="btnRecentCidrPopup"
-                                                Grid.Column="1"
                                                 Content="▾"
                                                 Style="{StaticResource SecondaryButtonStyle}"
-                                                MinHeight="38"
-                                                Padding="4,0"
-                                                Margin="4,0,0,0"
+                                                HorizontalAlignment="Right"
+                                                VerticalAlignment="Center"
+                                                Width="28"
+                                                Height="28"
+                                                MinHeight="28"
+                                                Padding="0"
+                                                Margin="0,0,5,0"
+                                                Background="Transparent"
+                                                BorderThickness="0"
                                                 IsEnabled="False"
                                                 Click="BtnToggleRecentCidrPopup_Click"
                                                 ToolTip="Chọn dải mạng đã dùng gần đây"/>
@@ -994,6 +961,7 @@
                                              Text="1000"
                                              MinHeight="38"
                                              HorizontalAlignment="Stretch"
+                                             local:TextBoxHelper.Placeholder="VD: 1000"
                                              ToolTip="Thời gian chờ phản hồi của mỗi Ping, tính bằng mili giây."/>
                                 </StackPanel>
                                 <StackPanel x:Name="pnlScanConcurrency"
@@ -1005,6 +973,7 @@
                                              Text="64"
                                              MinHeight="38"
                                              HorizontalAlignment="Stretch"
+                                             local:TextBoxHelper.Placeholder="VD: 64"
                                              ToolTip="Số lượng Ping tối đa thực hiện đồng thời (tối đa 256 theo service hiện tại)."/>
                                 </StackPanel>
                                 <StackPanel x:Name="pnlScanPorts"
@@ -1015,6 +984,7 @@
                                              Text="22,53,80,135,139,443,445,515,631,9100,3389,8080"
                                              MinHeight="38"
                                              HorizontalAlignment="Stretch"
+                                             local:TextBoxHelper.Placeholder="VD: 22,80,443,3389,9100"
                                              ToolTip="Nhập danh sách TCP port cách nhau bằng dấu phẩy; tối đa 64 port."/>
                                 </StackPanel>
                             </Grid>
@@ -1157,6 +1127,7 @@
                                          VerticalContentAlignment="Center"
                                          Padding="10,5"
                                          Margin="0,0,8,6"
+                                         local:TextBoxHelper.Placeholder="Lọc IP, hostname, MAC, port..."
                                          ToolTip="Lọc theo IP, trạng thái, hostname, MAC, hãng, TCP port hoặc chi tiết"
                                          TextChanged="TxtScanResultsFilter_TextChanged"/>
                                 <ComboBox x:Name="cboScanStatusFilter"
@@ -1189,6 +1160,7 @@
                                          VerticalContentAlignment="Center"
                                          Padding="10,5"
                                          Margin="0,0,10,6"
+                                         local:TextBoxHelper.Placeholder="Lọc tên hãng (VD: Dell, HP...)"
                                          AutomationProperties.Name="Lọc theo hãng OUI"
                                          ToolTip="Lọc riêng theo tên hãng trong cột Hãng (OUI)"
                                          TextChanged="TxtScanResultsFilter_TextChanged"/>
@@ -1351,6 +1323,9 @@
             <local:InfrastructureManagementView x:Name="InfrastructureManagementPage"
                                                 Margin="24"
                                                 Visibility="Collapsed"/>
+            <local:DeviceManagementView x:Name="DeviceManagementPage"
+                                        Margin="20"
+                                        Visibility="Collapsed"/>
         </Grid>
 
         <Popup x:Name="RecentCidrPopup"
@@ -1805,5 +1780,13 @@
                 </Grid>
             </Border>
         </Popup>
+
+        <!-- Vùng hiển thị Toast thông báo kiểu web dùng chung cho toàn ứng dụng. -->
+        <local:ToastHost x:Name="AppToastHost"
+                         Grid.ColumnSpan="2"
+                         HorizontalAlignment="Right"
+                         VerticalAlignment="Bottom"
+                         Margin="0,0,22,22"
+                         Panel.ZIndex="100"/>
     </Grid>
 </Window>

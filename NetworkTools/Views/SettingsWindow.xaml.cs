@@ -210,6 +210,70 @@ public partial class SettingsWindow : Window
         Close();
     }
 
+    private void BtnBackupData_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Filter = "Zip backup (*.zip)|*.zip",
+            FileName = $"NetworkTools-Backup-{DateTime.Now:yyyyMMdd-HHmm}.zip",
+            Title = "Sao lưu toàn bộ dữ liệu NetworkTools"
+        };
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+
+        try
+        {
+            var backupService = new DataBackupService();
+            int count = backupService.ExportBackupZip(dialog.FileName);
+            MessageBox.Show(this, $"Đã sao lưu {count:N0} tệp dữ liệu thành công.\n\nĐường dẫn:\n{dialog.FileName}",
+                "Sao lưu hoàn tất", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"Không thể sao lưu dữ liệu.\n{ex.Message}",
+                "Lỗi sao lưu", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void BtnRestoreData_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Filter = "Zip backup (*.zip)|*.zip",
+            Title = "Chọn tệp sao lưu NetworkTools (.zip)"
+        };
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+
+        MessageBoxResult confirm = MessageBox.Show(
+            this,
+            "Khôi phục sẽ ghi đè dữ liệu hiện tại bằng dữ liệu trong tệp sao lưu.\nBạn có chắc chắn muốn tiếp tục?",
+            "Xác nhận khôi phục dữ liệu",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning);
+        if (confirm != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        try
+        {
+            var backupService = new DataBackupService();
+            int count = backupService.RestoreBackupZip(dialog.FileName);
+            MessageBox.Show(this, $"Đã khôi phục {count:N0} tệp dữ liệu thành công.\nHãy bấm Làm mới ở các trang (hoặc khởi động lại ứng dụng) để nạp dữ liệu mới.",
+                "Khôi phục hoàn tất", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"Không thể khôi phục dữ liệu.\n{ex.Message}",
+                "Lỗi khôi phục", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
     private void SettingsWindow_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Escape)

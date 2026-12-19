@@ -16,17 +16,6 @@
         <SolidColorBrush x:Key="Accent" Color="#2563EB" />
         <SolidColorBrush x:Key="Soft" Color="#F7F9FC" />
 
-
-
-        <Style TargetType="TextBox">
-            <Setter Property="MinHeight" Value="36" />
-            <Setter Property="Padding" Value="9,5" />
-            <Setter Property="Background" Value="#FAFBFE" />
-            <Setter Property="BorderBrush" Value="#DCE4F0" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-        </Style>
-
         <Style x:Key="ActionButtonStyle" TargetType="Button" BasedOn="{StaticResource AppSecondaryButtonStyle}" />
 
         <Style x:Key="MetricCardStyle" TargetType="Border">
@@ -97,8 +86,70 @@
             </Border>
         </DataTemplate>
 
+        <Style x:Key="InfraContextMenuItemStyle" TargetType="Button">
+            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#0F172A" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ItemChrome" Background="{TemplateBinding Background}" CornerRadius="8" BorderThickness="1" BorderBrush="Transparent">
+                            <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Stretch" VerticalAlignment="Center" RecognizesAccessKey="True" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ItemChrome" Property="Background" Value="#D9E8F4FF" />
+                                <Setter TargetName="ItemChrome" Property="BorderBrush" Value="#B393C5FD" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="ItemChrome" Property="Background" Value="#BFD7EAFF" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="ItemChrome" Property="Opacity" Value="0.42" />
+                                <Setter Property="Cursor" Value="Arrow" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="InfraQuickTypePillStyle" TargetType="Button" BasedOn="{StaticResource AppSecondaryButtonStyle}">
+            <Setter Property="MinHeight" Value="26" />
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="Margin" Value="0,0,5,5" />
+            <Setter Property="FontSize" Value="11" />
+        </Style>
+
+        <Style x:Key="InfrastructureAlertCellStyle" TargetType="DataGridCell" BasedOn="{StaticResource SharedDataGridCellStyle}">
+            <Setter Property="Foreground" Value="#64748B" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding BindingAlert}" Value="Xung đột IP">
+                    <Setter Property="Foreground" Value="#E11D48" />
+                    <Setter Property="FontWeight" Value="Bold" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding BindingAlert}" Value="Đổi MAC">
+                    <Setter Property="Foreground" Value="#D97706" />
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding BindingAlert}" Value="Đổi IP">
+                    <Setter Property="Foreground" Value="#0284C7" />
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                </DataTrigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#DDEAFF" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
         <!-- Phối cảnh isometric 2.5D: icon vector Geometry dùng chung (nhẹ, không tốn tài nguyên cho 300 node). -->
         <Geometry x:Key="IsoIconDesktop">M 3,5 H 21 V 16 H 3 Z M 9,16 V 19 H 15 V 16 M 6,19 H 18</Geometry>
+        <Geometry x:Key="IsoIconMiniPc">M 4,8 H 20 V 17 H 4 Z M 6,8 L 8,5 H 16 L 18,8 M 7,12.5 H 9 M 11,12.5 H 13 M 16.5,12.5 A 1,1 0 1 1 16.5,12.6</Geometry>
         <Geometry x:Key="IsoIconIndustrialPc">M 4,4 H 20 V 20 H 4 Z M 7,8 H 17 M 7,12 H 13 M 16,12 A 1,1 0 1 1 16,12.1 M 7,16 H 17</Geometry>
         <Geometry x:Key="IsoIconPrinter">M 6,8 V 3 H 18 V 8 M 4,8 H 20 V 16 H 18 V 13 H 6 V 16 H 4 Z M 7,13 H 17 V 21 H 7 Z</Geometry>
         <Geometry x:Key="IsoIconSwitch">M 2,7 H 22 V 17 H 2 Z M 5,11 H 7 M 9,11 H 11 M 13,11 H 15 M 17,11 H 19 M 5,14 H 19</Geometry>
@@ -135,6 +186,11 @@
                                             <Setter Property="Data" Value="{StaticResource IsoIconDesktop}" />
                                             <Setter Property="Stroke" Value="#2563EB" />
                                             <Setter Property="Fill" Value="#1A2563EB" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding DeviceType}" Value="Máy tính nhỏ (Mini PC)">
+                                            <Setter Property="Data" Value="{StaticResource IsoIconMiniPc}" />
+                                            <Setter Property="Stroke" Value="#3B82F6" />
+                                            <Setter Property="Fill" Value="#1A3B82F6" />
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding DeviceType}" Value="Máy tính công nghiệp">
                                             <Setter Property="Data" Value="{StaticResource IsoIconIndustrialPc}" />
@@ -281,7 +337,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
-            <RowDefinition x:Name="reportsRow" Height="156" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
@@ -298,6 +354,14 @@
                            FontSize="12" Foreground="{StaticResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap" />
             </StackPanel>
             <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button x:Name="btnFreeIpChecker" Content="Tìm IP trống  ▾" Style="{StaticResource AppDarkPillButtonStyle}"
+                        Margin="0,0,8,4" Padding="12,6"
+                        ToolTip="Kiểm tra IP chưa được cấp phát trong danh mục theo dải CIDR (tránh cấp trùng vào máy đang tắt)"
+                        Click="BtnFreeIpChecker_Click" />
+                <Button Content="Nhật ký hệ thống" Style="{StaticResource ActionButtonStyle}" Click="BtnOpenGlobalAuditLog_Click" Margin="0,0,8,4"
+                        ToolTip="Xem toàn bộ lịch sử thêm/sửa/xóa trên toàn hệ thống" />
+                <Button Content="Nhập CSV..." Style="{StaticResource ActionButtonStyle}" Click="BtnImportCsv_Click" Margin="0,0,8,4"
+                        ToolTip="Nhập và ánh xạ cột từ tệp CSV/Excel" />
                 <Button Content="Làm mới" Style="{StaticResource ActionButtonStyle}" Click="BtnRefresh_Click" Margin="0,0,8,4" />
                 <Button Content="+ Thêm thiết bị" Style="{StaticResource ActionButtonStyle}" Click="BtnToggleAdd_Click" Margin="0,0,8,4" />
                 <Button Content="Lưu thay đổi" Style="{StaticResource AppPrimaryButtonStyle}" Click="BtnSave_Click" Margin="0,0,8,4" />
@@ -315,36 +379,50 @@
             <Border Style="{StaticResource MetricCardStyle}" Margin="0,0,0,8"><StackPanel><TextBlock Text="DẢI MẠNG GHI NHẬN" FontSize="10" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="txtNetworkCount" Text="0" FontSize="24" FontWeight="SemiBold" Foreground="#2563EB" Margin="0,4,0,0"/><TextBlock Text="CIDR khác nhau" FontSize="10" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
         </UniformGrid>
 
-        <!-- Reports -->
-        <Grid Grid.Row="2" Margin="0,0,0,10">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="1*"/></Grid.ColumnDefinitions>
+        <!-- Reports: mặc định thu gọn để ưu tiên bảng chính; bấm nút để xổ mượt xuống -->
+        <Grid x:Name="reportsDrawer" Grid.Row="2" Height="0" Opacity="0" ClipToBounds="True" Visibility="Collapsed" Margin="0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="1.35*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="1*"/></Grid.ColumnDefinitions>
             <Border Grid.Column="0" Background="#E6FFFFFF" BorderBrush="#E6FFFFFF" BorderThickness="1" CornerRadius="14" Padding="10">
                 <DockPanel>
-                    <StackPanel DockPanel.Dock="Top" Margin="2,0,0,7">
-                        <TextBlock Text="THỐNG KÊ THEO DẢI MẠNG" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource Muted}" Margin="0,0,0,6" />
-                        <TextBox x:Name="txtNetworkSummaryFilter" MinHeight="28" Padding="7,3"
+                    <Grid DockPanel.Dock="Top" Margin="2,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="THỐNG KÊ THEO DẢI MẠNG" FontSize="10.5" FontWeight="SemiBold"
+                                   Foreground="{StaticResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        <TextBox x:Name="txtNetworkSummaryFilter" Grid.Column="1" Width="170" MinHeight="26" Height="26"
+                                 Padding="8,2" FontSize="11.5"
+                                 local:TextBoxHelper.Placeholder="Lọc dải mạng..."
                                  ToolTip="Lọc CIDR trong bảng thống kê" TextChanged="SummaryFilter_TextChanged" />
-                    </StackPanel>
-                    <DataGrid x:Name="dgNetworkSummary" IsReadOnly="True" RowHeight="26" ColumnHeaderHeight="28" FontSize="11" CanUserSortColumns="True">
+                    </Grid>
+                    <DataGrid x:Name="dgNetworkSummary" IsReadOnly="True" RowHeight="26" ColumnHeaderHeight="28" FontSize="11.5" CanUserSortColumns="True">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="DẢI MẠNG / CIDR" Binding="{Binding NetworkCidr}" Width="*" MinWidth="115" ElementStyle="{StaticResource SharedDataGridCellTextStyle}" />
-                            <DataGridTextColumn Header="TỔNG" Binding="{Binding DeviceCount}" Width="50" />
-                            <DataGridTextColumn Header="PHẢN HỒI" Binding="{Binding RespondingCount}" Width="72" />
+                            <DataGridTextColumn Header="DẢI MẠNG / CIDR" Binding="{Binding NetworkCidr}" Width="*" MinWidth="120" ElementStyle="{StaticResource SharedDataGridCellTextStyle}" />
+                            <DataGridTextColumn Header="TỔNG" Binding="{Binding DeviceCount}" Width="52" />
+                            <DataGridTextColumn Header="PHẢN HỒI" Binding="{Binding RespondingCount}" Width="74" />
                             <DataGridTextColumn Header="RST" Binding="{Binding TcpRefusedCount}" Width="52" />
-                            <DataGridTextColumn Header="KO PHẢN HỒI" Binding="{Binding NoResponseCount}" Width="88" />
-                            <DataGridTextColumn Header="CHƯA XÁC MINH" Binding="{Binding UnverifiedCount}" Width="104" />
+                            <DataGridTextColumn Header="KO PHẢN HỒI" Binding="{Binding NoResponseCount}" Width="90" />
+                            <DataGridTextColumn Header="CHƯA XÁC MINH" Binding="{Binding UnverifiedCount}" Width="106" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
             </Border>
             <Border Grid.Column="2" Background="#E6FFFFFF" BorderBrush="#E6FFFFFF" BorderThickness="1" CornerRadius="14" Padding="10">
                 <DockPanel>
-                    <StackPanel DockPanel.Dock="Top" Margin="2,0,0,7">
-                        <TextBlock Text="THỐNG KÊ LOẠI THIẾT BỊ THEO DẢI MẠNG" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource Muted}" Margin="0,0,0,6" />
-                        <TextBox x:Name="txtDeviceTypeSummaryFilter" MinHeight="28" Padding="7,3"
+                    <Grid DockPanel.Dock="Top" Margin="2,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="LOẠI THIẾT BỊ THEO DẢI MẠNG" FontSize="10.5" FontWeight="SemiBold"
+                                   Foreground="{StaticResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        <TextBox x:Name="txtDeviceTypeSummaryFilter" Grid.Column="1" Width="165" MinHeight="26" Height="26"
+                                 Padding="8,2" FontSize="11.5"
+                                 local:TextBoxHelper.Placeholder="Lọc CIDR hoặc loại..."
                                  ToolTip="Lọc theo dải mạng CIDR hoặc loại thiết bị trong báo cáo" TextChanged="SummaryFilter_TextChanged" />
-                    </StackPanel>
-                    <DataGrid x:Name="dgDeviceTypeSummary" IsReadOnly="True" RowHeight="26" ColumnHeaderHeight="28" FontSize="11" CanUserSortColumns="True">
+                    </Grid>
+                    <DataGrid x:Name="dgDeviceTypeSummary" IsReadOnly="True" RowHeight="26" ColumnHeaderHeight="28" FontSize="11.5" CanUserSortColumns="True">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="DẢI MẠNG / CIDR" Binding="{Binding NetworkCidr}" Width="1.2*" MinWidth="105" ElementStyle="{StaticResource SharedDataGridCellTextStyle}" />
                             <DataGridTextColumn Header="LOẠI THIẾT BỊ" Binding="{Binding DeviceType}" Width="1*" MinWidth="95" ElementStyle="{StaticResource SharedDataGridCellTextStyle}" />
@@ -365,8 +443,23 @@
                             Click="BtnNetworkPopup_Click">
                         <TextBlock x:Name="txtSelectedNetworkButton" Text="Dải mạng: Tất cả  ▾" VerticalAlignment="Center" />
                     </Button>
+                    <Button x:Name="btnToggleReports" Style="{StaticResource AppSecondaryButtonStyle}"
+                            Margin="0,0,8,6" Padding="12,7"
+                            ToolTip="Bật/tắt bảng thống kê theo dải mạng và loại thiết bị"
+                            Click="BtnToggleReports_Click">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="▤" FontSize="12" Foreground="#2563EB" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock Text="Thống kê dải mạng" VerticalAlignment="Center" />
+                            <TextBlock x:Name="txtReportsChevron" Text="▾" FontSize="11" Margin="6,0,0,0" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                                <TextBlock.RenderTransform>
+                                    <RotateTransform x:Name="ReportsChevronTransform" Angle="0" />
+                                </TextBlock.RenderTransform>
+                            </TextBlock>
+                        </StackPanel>
+                    </Button>
                     <TextBox x:Name="txtSearch" Width="190" MinHeight="36" Padding="9,5" VerticalContentAlignment="Center"
                              Margin="0,0,8,6"
+                             local:TextBoxHelper.Placeholder="Tìm IP, tên, MAC, vị trí..."
                              ToolTip="Tìm theo IP, hostname, MAC, loại, vị trí, trạng thái hoặc dải mạng" TextChanged="TxtSearch_TextChanged" />
                     <ComboBox x:Name="cmbTypeFilter" Width="155" Height="36" Margin="0,0,8,6" SelectionChanged="CmbTypeFilter_SelectionChanged" />
                     <ComboBox x:Name="cmbStatusFilter" Width="160" Height="36" Margin="0,0,10,6" SelectionChanged="CmbStatusFilter_SelectionChanged"
@@ -380,16 +473,17 @@
                             IsEnabled="False" Click="BtnStopSelectedDevicePing_Click" Margin="0,0,10,6" />
                     <Button x:Name="btnViewTable" Content="Bảng" Style="{StaticResource ActionButtonStyle}" Click="BtnViewTable_Click" Margin="0,0,6,6" />
                     <Button x:Name="btnView2D" Content="Sơ đồ 2D" Style="{StaticResource ActionButtonStyle}" Click="BtnView2D_Click" Margin="0,0,6,6" />
-                    <Button x:Name="btnViewIso" Content="Phối cảnh 2.5D" Style="{StaticResource ActionButtonStyle}" Click="BtnViewIso_Click" Margin="0,0,0,6" />
+                    <Button x:Name="btnViewIso" Content="Phối cảnh 2.5D" Style="{StaticResource ActionButtonStyle}" Click="BtnViewIso_Click" Margin="0,0,6,6" />
+                    <Button x:Name="btnViewDiagram" Content="Sơ đồ kết nối" Style="{StaticResource ActionButtonStyle}" Click="BtnViewDiagram_Click" Margin="0,0,0,6" />
                 </WrapPanel>
 
                 <Border x:Name="pnlAddDevice" Visibility="Collapsed" Background="#CCF8FAFD" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Padding="10,10,10,4" Margin="0,6,0,4">
                     <WrapPanel VerticalAlignment="Center">
-                        <TextBox x:Name="txtNewIp" Width="140" Margin="0,0,8,6" ToolTip="IPv4 thiết bị" />
-                        <TextBox x:Name="txtNewHostname" Width="160" Margin="0,0,8,6" ToolTip="Hostname / tên thiết bị" />
+                        <TextBox x:Name="txtNewIp" Width="140" Margin="0,0,8,6" local:TextBoxHelper.Placeholder="IPv4 (VD: 192.168.1.50)" ToolTip="IPv4 thiết bị" />
+                        <TextBox x:Name="txtNewHostname" Width="160" Margin="0,0,8,6" local:TextBoxHelper.Placeholder="Hostname / Tên máy" ToolTip="Hostname / tên thiết bị" />
                         <ComboBox x:Name="cmbNewDeviceType" Width="165" Margin="0,0,8,6" Height="36" />
-                        <TextBox x:Name="txtNewNetworkCidr" Width="160" Margin="0,0,8,6" ToolTip="Dải mạng CIDR, ví dụ 192.168.110.0/24" />
-                        <TextBox x:Name="txtNewLocation" Width="150" Margin="0,0,8,6" ToolTip="Vị trí / phòng ban / tủ mạng" />
+                        <TextBox x:Name="txtNewNetworkCidr" Width="160" Margin="0,0,8,6" local:TextBoxHelper.Placeholder="CIDR (VD: 192.168.1.0/24)" ToolTip="Dải mạng CIDR, ví dụ 192.168.110.0/24" />
+                        <TextBox x:Name="txtNewLocation" Width="150" Margin="0,0,8,6" local:TextBoxHelper.Placeholder="Vị trí / Tủ mạng" ToolTip="Vị trí / phòng ban / tủ mạng" />
                         <Button Content="Thêm" Style="{StaticResource AppPrimaryButtonStyle}" Margin="0,0,0,6" Click="BtnAddDeviceConfirm_Click" />
                     </WrapPanel>
                 </Border>
@@ -404,7 +498,8 @@
                           FrozenColumnCount="1"
                           BorderThickness="0" Background="Transparent"
                           SelectionChanged="DgInfrastructureDevices_SelectionChanged"
-                          CellEditEnding="DgInfrastructureDevices_CellEditEnding">
+                          CellEditEnding="DgInfrastructureDevices_CellEditEnding"
+                          PreviewMouseRightButtonUp="DgInfrastructureDevices_PreviewMouseRightButtonUp">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="ĐỊA CHỈ IP" Binding="{Binding IpAddress}" Width="125"
                                         IsReadOnly="True" SortMemberPath="Ipv4SortKey"
@@ -442,6 +537,34 @@
                     <DataGridTextColumn Header="TRẠNG THÁI" Binding="{Binding CurrentStatus}" Width="135" IsReadOnly="True"
                                         CellStyle="{StaticResource InfrastructureStatusCellStyle}"
                                         ElementStyle="{StaticResource SharedDataGridCellTextStyle}" />
+                    <DataGridTemplateColumn Header="CẢNH BÁO IP-MAC" Width="128" IsReadOnly="True"
+                                            CellStyle="{StaticResource InfrastructureAlertCellStyle}">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding BindingAlert}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                           ToolTip="{Binding BindingAlertDetails}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="CẤP PHÁT IP" Width="142">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <DockPanel VerticalAlignment="Center">
+                                    <TextBlock Text="▾" FontSize="10" Foreground="#94A3B8" DockPanel.Dock="Right" Margin="4,0,0,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding AllocationState}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                               ToolTip="Đặt 'Giữ chỗ / Tạm vắng' cho Laptop mang ra ngoài để không cấp trùng IP" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                        <DataGridTemplateColumn.CellEditingTemplate>
+                            <DataTemplate>
+                                <ComboBox ItemsSource="{Binding DataContext.AllocationStateOptions, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
+                                          SelectedItem="{Binding AllocationState, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                          IsDropDownOpen="True"
+                                          BorderThickness="0" Background="Transparent" Padding="3" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellEditingTemplate>
+                    </DataGridTemplateColumn>
                     <DataGridTemplateColumn Header="LÝ DO / BẰNG CHỨNG" Width="2*" MinWidth="180" IsReadOnly="True">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
@@ -493,6 +616,37 @@
                     </Style>
                 </ListBox.ItemContainerStyle>
             </ListBox>
+
+            <!-- Sơ đồ kết nối thủ công: Kéo-thả vị trí + Khai báo dây nối giữa các thiết bị -->
+            <Grid x:Name="diagramEditorPanel" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Border Grid.Row="0" Background="#CCF4F8FF" BorderBrush="#DCE6F5" BorderThickness="1" CornerRadius="10" Padding="10,8" Margin="0,0,0,8">
+                    <WrapPanel VerticalAlignment="Center">
+                        <ComboBox x:Name="cmbLinkFrom" Width="155" Height="32" Margin="0,0,6,4" ToolTip="Thiết bị nguồn" />
+                        <TextBox x:Name="txtLinkFromPort" Width="85" MinHeight="32" Height="32" Margin="0,0,6,4" Padding="6,2"
+                                 local:TextBoxHelper.Placeholder="Cổng A" ToolTip="Cổng trên thiết bị nguồn (VD: Port 5)" />
+                        <TextBlock Text="↔" VerticalAlignment="Center" FontWeight="Bold" Foreground="#2563EB" Margin="0,0,6,4" />
+                        <ComboBox x:Name="cmbLinkTo" Width="155" Height="32" Margin="0,0,6,4" ToolTip="Thiết bị đích" />
+                        <TextBox x:Name="txtLinkToPort" Width="85" MinHeight="32" Height="32" Margin="0,0,6,4" Padding="6,2"
+                                 local:TextBoxHelper.Placeholder="Cổng B" ToolTip="Cổng trên thiết bị đích (VD: LAN)" />
+                        <ComboBox x:Name="cmbLinkType" Width="100" Height="32" Margin="0,0,8,4">
+                            <ComboBoxItem Content="Ethernet" IsSelected="True" />
+                            <ComboBoxItem Content="Fiber" />
+                            <ComboBoxItem Content="Wi-Fi" />
+                        </ComboBox>
+                        <Button Content="+ Nối dây" Style="{StaticResource AppSecondaryButtonStyle}" MinHeight="32" Padding="10,4" Margin="0,0,6,4" Click="BtnAddDiagramLink_Click" />
+                        <Button Content="Xóa dây" Style="{StaticResource AppSecondaryButtonStyle}" MinHeight="32" Padding="10,4" Margin="0,0,8,4" Click="BtnRemoveDiagramLink_Click" />
+                        <Button Content="Lưu sơ đồ" Style="{StaticResource AppPrimaryButtonStyle}" MinHeight="32" Padding="12,4" Margin="0,0,6,4" Click="BtnSaveDiagram_Click" />
+                        <Button Content="Xếp tự động" Style="{StaticResource AppSecondaryButtonStyle}" MinHeight="32" Padding="10,4" Margin="0,0,0,4" Click="BtnAutoArrangeDiagram_Click" />
+                    </WrapPanel>
+                </Border>
+                <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                    <Canvas x:Name="diagramCanvas" Width="1800" Height="1100" Background="#4DFFFFFF" />
+                </ScrollViewer>
+            </Grid>
             </Grid>
         </Border>
 
@@ -565,6 +719,214 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </ScrollViewer>
+                </StackPanel>
+            </Border>
+        </Popup>
+
+        <!-- Popup kiểm tra cấp phát và gợi ý IP trống theo danh mục lưu bền vững (tránh cấp trùng máy đang tắt). -->
+        <Popup x:Name="FreeIpPopup"
+               PlacementTarget="{Binding ElementName=btnFreeIpChecker}"
+               Placement="Bottom"
+               HorizontalOffset="-220"
+               VerticalOffset="6"
+               StaysOpen="False"
+               AllowsTransparency="True"
+               PopupAnimation="None"
+               Focusable="False"
+               Closed="FreeIpPopup_Closed">
+            <Border Width="400"
+                    Margin="8"
+                    Padding="14"
+                    CornerRadius="16"
+                    BorderThickness="1"
+                    BorderBrush="#E6FFFFFF"
+                    Background="#F5F8FBFF">
+                <Border.Effect>
+                    <DropShadowEffect Color="#1E3A8A" BlurRadius="24" ShadowDepth="6" Opacity="0.20" />
+                </Border.Effect>
+                <StackPanel>
+                    <TextBlock Text="KIỂM TRA CẤP PHÁT &amp; TÌM IP TRỐNG" FontSize="10" FontWeight="Bold" Foreground="#64748B" />
+                    <TextBlock Text="Đối chiếu với danh mục đã lưu (kể cả máy đang tắt) để tránh cấp trùng IP."
+                               FontSize="11" Foreground="#475569" TextWrapping="Wrap" Margin="0,2,0,10" />
+
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="txtFreeIpCidr" Grid.Column="0" MinHeight="34" Padding="8,4"
+                                 local:TextBoxHelper.Placeholder="VD: 192.168.1.0/24"
+                                 ToolTip="Nhập dải CIDR cần kiểm tra, ví dụ 192.168.1.0/24" />
+                        <Button Grid.Column="1" Content="Kiểm tra" Style="{StaticResource AppPrimaryButtonStyle}"
+                                MinHeight="34" Padding="12,4" Margin="6,0,0,0" Click="BtnAnalyzeFreeIps_Click" />
+                    </Grid>
+
+                    <TextBlock Text="KIỂM TRA NHANH 1 IP CỤ THỂ" FontSize="10" FontWeight="SemiBold" Foreground="#64748B" Margin="0,2,0,4" />
+                    <TextBox x:Name="txtCheckIpAllocation" MinHeight="34" Padding="8,4"
+                             local:TextBoxHelper.Placeholder="Nhập IPv4 cần kiểm tra (VD: 192.168.1.50)"
+                             ToolTip="Nhập địa chỉ IPv4 để kiểm tra đã được cấp phát cho thiết bị nào chưa"
+                             TextChanged="TxtCheckIpAllocation_TextChanged" />
+                    <TextBlock x:Name="lblCheckIpAllocationResult" Text="Nhập IP để kiểm tra trạng thái cấp phát."
+                               FontSize="11" Foreground="#475569" TextWrapping="Wrap" Margin="0,5,0,8" />
+
+                    <Border Height="1" Background="#99CBD5E1" Margin="0,2,0,8" />
+                    <TextBlock x:Name="lblFreeIpSummary" Text="Chọn dải CIDR rồi bấm Kiểm tra." FontSize="11" FontWeight="SemiBold" Foreground="#1E3A8A" Margin="0,0,0,6" />
+                    <ListBox x:Name="lstFreeIps" MaxHeight="220" BorderThickness="1" BorderBrush="#DCE6F5" Background="#CCFFFFFF"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="2,2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding}" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#0F172A" />
+                                    <Button Grid.Column="1" Content="+ Cấp phát" Tag="{Binding}"
+                                            Style="{StaticResource AppSecondaryButtonStyle}"
+                                            MinHeight="26" Padding="8,2" FontSize="11"
+                                            Click="BtnReserveFreeIp_Click" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </StackPanel>
+            </Border>
+        </Popup>
+
+        <!-- Liquid Glass Context Popup Menu cho bảng Quản lý hạ tầng -->
+        <Popup x:Name="InfrastructureContextPopup"
+               Placement="MousePoint"
+               StaysOpen="False"
+               AllowsTransparency="True"
+               PopupAnimation="None"
+               Focusable="False">
+            <Border Width="318"
+                    Margin="10"
+                    Padding="10"
+                    CornerRadius="18"
+                    BorderThickness="1"
+                    BorderBrush="#E6FFFFFF"
+                    Background="#F2F7FAFF">
+                <Border.Effect>
+                    <DropShadowEffect Color="#1E3A8A" BlurRadius="26" ShadowDepth="7" Opacity="0.22" />
+                </Border.Effect>
+                <StackPanel>
+                    <Grid Margin="8,4,8,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock x:Name="lblCtxInfraHeaderSub" Text="QUẢN LÝ HẠ TẦNG" FontSize="10" FontWeight="Bold" Foreground="#64748B" />
+                            <TextBlock x:Name="lblCtxInfraHeaderTitle" Text="Thao tác thiết bị" FontSize="15" FontWeight="SemiBold" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <Border Grid.Column="1" Width="26" Height="26" CornerRadius="8" Background="#CCFFFFFF" BorderBrush="#BFFFFFFF" BorderThickness="1" VerticalAlignment="Center">
+                            <TextBlock Text="✦" Foreground="#2563EB" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </Grid>
+                    <Border Height="1" Background="#99CBD5E1" Margin="6,0,6,6" />
+
+                    <!-- Nhóm 1: Chẩn đoán nhanh -->
+                    <Button x:Name="btnCtxInfraPingSelected" Style="{StaticResource InfraContextMenuItemStyle}" Click="CtxInfraPingSelected_Click">
+                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="↻" FontSize="13" FontWeight="Bold" Foreground="#2563EB" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="Ping lại IP / nhóm IP đang chọn" VerticalAlignment="Center" />
+                        </Grid>
+                    </Button>
+                    <Button x:Name="btnCtxInfraWol" Style="{StaticResource InfraContextMenuItemStyle}" Click="CtxInfraWol_Click">
+                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="⚡" FontSize="13" Foreground="#D97706" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="Bật máy từ xa (Wake-on-LAN)" VerticalAlignment="Center" />
+                        </Grid>
+                    </Button>
+                    <Button x:Name="btnCtxInfraTcpTester" Style="{StaticResource InfraContextMenuItemStyle}" Click="CtxInfraTcpTester_Click">
+                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="TCP" FontSize="9.5" FontWeight="Bold" Foreground="#4F46E5" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="Mở TCP Port Tester với IP này" VerticalAlignment="Center" />
+                        </Grid>
+                    </Button>
+                    <Button x:Name="btnCtxInfraDiagnostics" Style="{StaticResource InfraContextMenuItemStyle}" Click="CtxInfraDiagnostics_Click">
+                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="↗" FontSize="13" FontWeight="Bold" Foreground="#0284C7" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="Traceroute &amp; DNS Lookup..." VerticalAlignment="Center" />
+                        </Grid>
+                    </Button>
+                    <Button x:Name="btnCtxInfraViewDetails" Style="{StaticResource InfraContextMenuItemStyle}" Click="CtxInfraViewDetails_Click">
+                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="ⓘ" FontSize="13" Foreground="#0284C7" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="Xem chi tiết trạng thái &amp; cảnh báo" VerticalAlignment="Center" />
+                        </Grid>
+                    </Button>
+                    <Button x:Name="btnCtxInfraHistory" Style="{StaticResource InfraContextMenuItemStyle}" Click="CtxInfraHistory_Click">
+                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="◷" FontSize="13" Foreground="#4F46E5" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="Lịch sử &amp; Thuộc tính mở rộng..." VerticalAlignment="Center" />
+                        </Grid>
+                    </Button>
+
+                    <Border Height="1" Background="#99CBD5E1" Margin="6,6,6,6" />
+                    <!-- Nhóm 2: Sao chép nhanh -->
+                    <Button x:Name="btnCtxInfraCopyIp" Style="{StaticResource InfraContextMenuItemStyle}" Click="CtxInfraCopyIp_Click">
+                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="⧉" FontSize="14" Foreground="#475569" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="Sao chép IP đang chọn" VerticalAlignment="Center" />
+                        </Grid>
+                    </Button>
+                    <Button x:Name="btnCtxInfraCopyMac" Style="{StaticResource InfraContextMenuItemStyle}" Click="CtxInfraCopyMac_Click">
+                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="MAC" FontSize="9" FontWeight="Bold" Foreground="#475569" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="Sao chép MAC Address" VerticalAlignment="Center" />
+                        </Grid>
+                    </Button>
+                    <Button x:Name="btnCtxInfraCopySummary" Style="{StaticResource InfraContextMenuItemStyle}" Click="CtxInfraCopySummary_Click">
+                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="⇩" FontSize="14" Foreground="#475569" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="Sao chép thông tin thiết bị" VerticalAlignment="Center" />
+                        </Grid>
+                    </Button>
+
+                    <Border Height="1" Background="#99CBD5E1" Margin="6,6,6,6" />
+                    <!-- Nhóm 3: Gán nhanh loại thiết bị & Lọc/Sắp xếp -->
+                    <TextBlock Text="GÁN NHANH LOẠI THIẾT BỊ" FontSize="10" FontWeight="Bold" Foreground="#64748B" Margin="8,2,8,6" />
+                    <WrapPanel Margin="8,0,4,2">
+                        <Button Content="Máy tính" Tag="Máy tính" Style="{StaticResource InfraQuickTypePillStyle}" Click="CtxInfraQuickAssignType_Click" />
+                        <Button Content="Mini PC" Tag="Máy tính nhỏ (Mini PC)" Style="{StaticResource InfraQuickTypePillStyle}" Click="CtxInfraQuickAssignType_Click" />
+                        <Button Content="Công nghiệp" Tag="Máy tính công nghiệp" Style="{StaticResource InfraQuickTypePillStyle}" Click="CtxInfraQuickAssignType_Click" />
+                        <Button Content="Server" Tag="Server" Style="{StaticResource InfraQuickTypePillStyle}" Click="CtxInfraQuickAssignType_Click" />
+                        <Button Content="Switch" Tag="Switch" Style="{StaticResource InfraQuickTypePillStyle}" Click="CtxInfraQuickAssignType_Click" />
+                        <Button Content="Router Wi-Fi" Tag="Router Wi-Fi" Style="{StaticResource InfraQuickTypePillStyle}" Click="CtxInfraQuickAssignType_Click" />
+                        <Button Content="Máy in" Tag="Máy in" Style="{StaticResource InfraQuickTypePillStyle}" Click="CtxInfraQuickAssignType_Click" />
+                        <Button Content="Camera" Tag="Camera" Style="{StaticResource InfraQuickTypePillStyle}" Click="CtxInfraQuickAssignType_Click" />
+                        <Button Content="NAS" Tag="NAS" Style="{StaticResource InfraQuickTypePillStyle}" Click="CtxInfraQuickAssignType_Click" />
+                        <Button Content="Laptop" Tag="Laptop" Style="{StaticResource InfraQuickTypePillStyle}" Click="CtxInfraQuickAssignType_Click" />
+                    </WrapPanel>
+                    <Button x:Name="btnCtxInfraFilterCidr" Style="{StaticResource InfraContextMenuItemStyle}" Click="CtxInfraFilterCidr_Click">
+                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="▤" FontSize="12" Foreground="#2563EB" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="Lọc theo dải CIDR của dòng này" VerticalAlignment="Center" />
+                        </Grid>
+                    </Button>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button Grid.Column="0" Style="{StaticResource InfraContextMenuItemStyle}" Click="SortInfrastructureIpAscending_Click">
+                            <TextBlock Text="↑ IP tăng dần" FontSize="12" Foreground="#475569" VerticalAlignment="Center" />
+                        </Button>
+                        <Button Grid.Column="1" Style="{StaticResource InfraContextMenuItemStyle}" Click="SortInfrastructureIpDescending_Click">
+                            <TextBlock Text="↓ IP giảm dần" FontSize="12" Foreground="#475569" VerticalAlignment="Center" />
+                        </Button>
+                    </Grid>
+
+                    <Border Height="1" Background="#99CBD5E1" Margin="6,6,6,6" />
+                    <!-- Nhóm 4: Xóa bản ghi (có xác nhận riêng) -->
+                    <Button x:Name="btnCtxInfraDelete" Style="{StaticResource InfraContextMenuItemStyle}" Click="CtxInfraDelete_Click">
+                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="×" FontSize="17" FontWeight="Bold" Foreground="#E11D48" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="Xóa thiết bị khỏi danh mục..." Foreground="#E11D48" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </Grid>
+                    </Button>
                 </StackPanel>
             </Border>
         </Popup>

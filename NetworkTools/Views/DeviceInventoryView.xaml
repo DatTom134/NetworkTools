@@ -1,6 +1,7 @@
 <UserControl x:Class="NetworkTools.DeviceInventoryView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:NetworkTools"
              FontFamily="Segoe UI"
              FontSize="13"
              Background="Transparent"
@@ -43,14 +44,6 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
-        </Style>
-        <Style TargetType="TextBox">
-            <Setter Property="MinHeight" Value="38" />
-            <Setter Property="Padding" Value="10,7" />
-            <Setter Property="BorderBrush" Value="#DCE4F0" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Background" Value="#FAFBFE" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
     </UserControl.Resources>
 
@@ -116,6 +109,7 @@
                     </Grid>
                     <WrapPanel Grid.Row="1" VerticalAlignment="Center">
                         <TextBox x:Name="txtDeviceSearch" Width="250" MinWidth="200" MinHeight="36" Margin="0,0,8,6"
+                                 local:TextBoxHelper.Placeholder="Tìm IP, tên thiết bị, MAC, hãng, vị trí..."
                                  ToolTip="Tìm theo IP, CIDR, hostname, MAC, hãng, loại, trạng thái, vị trí hoặc ghi chú"
                                  TextChanged="TxtSearch_TextChanged" />
                         <ComboBox x:Name="cboInventoryTypeFilter" Width="165" Height="36" Margin="0,0,8,6"
@@ -214,7 +208,7 @@
                                         <ComboBox SelectedValue="{Binding DeviceType, UpdateSourceTrigger=PropertyChanged}"
                                                   SelectedValuePath="Content" IsEditable="False" Padding="8" MinHeight="34"
                                                   SelectionChanged="DeviceType_SelectionChanged">
-                                            <ComboBoxItem Content="Chưa phân loại"/><ComboBoxItem Content="Máy tính"/><ComboBoxItem Content="Máy tính công nghiệp"/><ComboBoxItem Content="Máy in"/><ComboBoxItem Content="Switch"/><ComboBoxItem Content="Router Wi-Fi"/><ComboBoxItem Content="Access Point"/><ComboBoxItem Content="Firewall"/><ComboBoxItem Content="Switch core"/><ComboBoxItem Content="Laptop"/><ComboBoxItem Content="Điện thoại"/><ComboBoxItem Content="Camera"/><ComboBoxItem Content="Server"/><ComboBoxItem Content="NAS"/><ComboBoxItem Content="Khác"/>
+                                            <ComboBoxItem Content="Chưa phân loại"/><ComboBoxItem Content="Máy tính"/><ComboBoxItem Content="Máy tính nhỏ (Mini PC)"/><ComboBoxItem Content="Máy tính công nghiệp"/><ComboBoxItem Content="Máy in"/><ComboBoxItem Content="Switch"/><ComboBoxItem Content="Router Wi-Fi"/><ComboBoxItem Content="Access Point"/><ComboBoxItem Content="Firewall"/><ComboBoxItem Content="Switch core"/><ComboBoxItem Content="Laptop"/><ComboBoxItem Content="Điện thoại"/><ComboBoxItem Content="Camera"/><ComboBoxItem Content="Server"/><ComboBoxItem Content="NAS"/><ComboBoxItem Content="Khác"/>
                                         </ComboBox>
                                         <TextBlock Text="TCP PORTS MỞ" FontSize="10" FontWeight="SemiBold" Foreground="#68778D" Margin="0,12,0,4" />
                                         <TextBlock Text="{Binding OpenTcpPorts}" FontSize="12" Foreground="#17243A" TextWrapping="Wrap" />

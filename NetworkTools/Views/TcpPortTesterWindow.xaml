@@ -1,6 +1,7 @@
 <Window x:Class="NetworkTools.TcpPortTesterWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:NetworkTools"
         Title="TCP Port Tester | NetworkTools"
         Width="1080" Height="780" MinWidth="860" MinHeight="640"
         WindowStartupLocation="CenterOwner" ResizeMode="CanResize"
@@ -106,21 +107,21 @@
 
                 <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,0,16,14">
                     <TextBlock Text="MÁY ĐÍCH (IP / HOSTNAME)" Style="{StaticResource FieldLabelStyle}" />
-                    <TextBox x:Name="txtTarget" Text="192.168.110.12" ToolTip="Chỉ nhập IP hoặc hostname, không kèm http:// hay số cổng." />
+                    <TextBox x:Name="txtTarget" Text="192.168.110.12" local:TextBoxHelper.Placeholder="IPv4 hoặc Hostname (VD: 192.168.1.10)" ToolTip="Chỉ nhập IP hoặc hostname, không kèm http:// hay số cổng." />
                 </StackPanel>
                 <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,14">
                     <TextBlock Text="TIMEOUT (MS)" Style="{StaticResource FieldLabelStyle}" />
-                    <TextBox x:Name="txtTimeoutMs" Text="1500" ToolTip="Thời gian chờ mỗi lần kết nối, từ 1 đến 60000 ms." />
+                    <TextBox x:Name="txtTimeoutMs" Text="1500" local:TextBoxHelper.Placeholder="VD: 1500" ToolTip="Thời gian chờ mỗi lần kết nối, từ 1 đến 60000 ms." />
                 </StackPanel>
 
                 <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,0,16,14">
                     <TextBlock Text="TCP PORTS" Style="{StaticResource FieldLabelStyle}" />
-                    <TextBox x:Name="txtPorts" Text="80, 443, 515, 631, 9100" ToolTip="Nhập các cổng phân cách bằng dấu phẩy; hỗ trợ dải như 8000-8010." />
+                    <TextBox x:Name="txtPorts" Text="80, 443, 515, 631, 9100" local:TextBoxHelper.Placeholder="VD: 80, 443, 3389, 8000-8010" ToolTip="Nhập các cổng phân cách bằng dấu phẩy; hỗ trợ dải như 8000-8010." />
                     <TextBlock Text="Có thể nhập nhiều cổng hoặc dải cổng, ví dụ: 80,443,515,631,9100 hoặc 8000-8010. Tối đa 256 cổng mỗi lượt." FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,5,0,0" TextWrapping="Wrap" />
                 </StackPanel>
                 <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,14">
                     <TextBlock Text="ĐỒNG THỜI" Style="{StaticResource FieldLabelStyle}" />
-                    <TextBox x:Name="txtConcurrency" Text="32" ToolTip="Số kết nối kiểm tra đồng thời, từ 1 đến 64." />
+                    <TextBox x:Name="txtConcurrency" Text="32" local:TextBoxHelper.Placeholder="VD: 32" ToolTip="Số kết nối kiểm tra đồng thời, từ 1 đến 64." />
                 </StackPanel>
 
                 <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,16,0">
@@ -156,6 +157,7 @@
                 <Grid Grid.Row="1" Margin="0,0,0,10">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <TextBox x:Name="txtResultFilter" Grid.Column="0" MinHeight="34" Padding="9,5"
+                             local:TextBoxHelper.Placeholder="Lọc máy đích, port, trạng thái..."
                              ToolTip="Lọc theo máy đích, port, trạng thái hoặc chi tiết" TextChanged="TxtResultFilter_TextChanged" />
                     <ComboBox x:Name="cmbResultStatusFilter" Grid.Column="1" Width="130" Height="34" Margin="8,0,0,0"
                               SelectionChanged="ResultStatusFilter_SelectionChanged" ToolTip="Lọc theo trạng thái TCP" />

@@ -457,6 +457,16 @@
                                     <TextBlock Text="Xuất CSV UTF-8 có BOM để Excel nhận diện tiếng Việt tốt hơn. Các giá trị có dấu phẩy, dấu nháy kép hoặc xuống dòng được escape theo quy tắc CSV." Style="{StaticResource SettingDescriptionStyle}" Margin="0,6,0,0" />
                                 </StackPanel>
                             </Border>
+                            <Border Style="{StaticResource SettingsCardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="Sao lưu &amp; Khôi phục toàn bộ dữ liệu (.zip)" FontSize="15" FontWeight="SemiBold" />
+                                    <TextBlock Text="Đóng gói toàn bộ danh mục thiết bị, cấu hình, lịch sử IP-MAC và nhật ký kiểm tra tại %LOCALAPPDATA%\NetworkTools để chuyển sang máy mới hoặc khôi phục khi cần." Style="{StaticResource SettingDescriptionStyle}" Margin="0,6,0,14" />
+                                    <WrapPanel>
+                                        <Button Content="Sao lưu dữ liệu (.zip)" Style="{StaticResource AppPrimaryButtonStyle}" Margin="0,0,10,6" Click="BtnBackupData_Click" />
+                                        <Button Content="Khôi phục từ tệp .zip" Style="{StaticResource AppSecondaryButtonStyle}" Margin="0,0,0,6" Click="BtnRestoreData_Click" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
 
                         <StackPanel x:Name="pageAbout" Visibility="Collapsed">

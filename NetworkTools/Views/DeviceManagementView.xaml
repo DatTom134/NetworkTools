@@ -1,0 +1,344 @@
+<UserControl x:Class="NetworkTools.DeviceManagementView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:NetworkTools"
+             FontFamily="Segoe UI"
+             FontSize="13"
+             Background="Transparent"
+             SizeChanged="DeviceManagementView_SizeChanged">
+    <UserControl.Resources>
+        <SolidColorBrush x:Key="Ink" Color="#0F172A" />
+        <SolidColorBrush x:Key="Muted" Color="#475569" />
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Grid Grid.Row="0" Margin="0,0,0,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
+                <TextBlock Text="Hồ sơ &amp; Quản lý thiết bị" FontSize="24" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
+                <TextBlock Text="Quản lý tập trung theo từng Thiết bị (1 thiết bị có thể gắn 0, 1 hoặc nhiều địa chỉ IP)."
+                           FontSize="12" Foreground="{StaticResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+            <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button Content="Nhập CSV..." Style="{StaticResource AppSecondaryButtonStyle}" Margin="0,0,8,4" Click="BtnImportCsv_Click" />
+                <Button Content="Làm mới" Style="{StaticResource AppSecondaryButtonStyle}" Margin="0,0,8,4" Click="BtnReload_Click" />
+                <Button Content="+ Thêm thiết bị mới" Style="{StaticResource AppPrimaryButtonStyle}" Margin="0,0,0,4" Click="BtnNewDevice_Click" />
+            </WrapPanel>
+        </Grid>
+
+        <!-- Master - Detail Layout -->
+        <Grid x:Name="MasterDetailGrid" Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="320" MinWidth="250" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Left Master List: Device-centric (Hostname/Asset first, IPs secondary) -->
+            <Border Grid.Column="0" Background="#E6FFFFFF" BorderBrush="#E6FFFFFF" BorderThickness="1" CornerRadius="16" Padding="12">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <TextBlock Text="DANH SÁCH THIẾT BỊ" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" Margin="0,0,0,6" />
+                        <TextBox x:Name="txtDeviceListSearch"
+                                 local:TextBoxHelper.Placeholder="Tìm tên thiết bị, mã TS, IP, MAC, vị trí..."
+                                 ToolTip="Tìm theo Tên thiết bị, Mã tài sản, Loại, IP, MAC hoặc Vị trí"
+                                 TextChanged="TxtDeviceListSearch_TextChanged" />
+                        <TextBlock x:Name="txtDeviceListCount" Text="0 thiết bị" FontSize="11" Foreground="{StaticResource Muted}" Margin="2,6,0,0" />
+                    </StackPanel>
+
+                    <ListBox x:Name="lstMasterDevices"
+                             BorderThickness="0"
+                             Background="Transparent"
+                             SelectionChanged="LstMasterDevices_SelectionChanged"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             VirtualizingPanel.IsVirtualizing="True"
+                             VirtualizingPanel.VirtualizationMode="Recycling">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <VirtualizingStackPanel />
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="Margin" Value="0,0,0,6" />
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border x:Name="RowChrome"
+                                                    Background="#CCFFFFFF"
+                                                    BorderBrush="#DCE6F5"
+                                                    BorderThickness="1"
+                                                    CornerRadius="10"
+                                                    Padding="10,8"
+                                                    Cursor="Hand">
+                                                <ContentPresenter />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="RowChrome" Property="Background" Value="#EAF2FF" />
+                                                    <Setter TargetName="RowChrome" Property="BorderBrush" Value="#93C5FD" />
+                                                </Trigger>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="RowChrome" Property="Background" Value="#DDEAFF" />
+                                                    <Setter TargetName="RowChrome" Property="BorderBrush" Value="#2563EB" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding DeviceType}" FontSize="11" Foreground="#2563EB" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,0,0" />
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Hostname}" FontWeight="Bold" FontSize="14" Foreground="#0F172A" TextTrimming="CharacterEllipsis" MaxWidth="165" />
+                                            <Border Background="#FEF3C7" BorderBrush="#FCD34D" BorderThickness="1" CornerRadius="5" Padding="5,1" Margin="6,0,0,0" VerticalAlignment="Center">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding HasDuplicateHostname}" Value="True">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock Text="{Binding DuplicateHostnameBadge}" FontSize="10" FontWeight="SemiBold" Foreground="#B45309" />
+                                            </Border>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <TextBlock Text="{Binding DisambiguationLine}" FontSize="11.5" Foreground="#475569" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Location}" FontSize="11" Foreground="#64748B" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+
+            <!-- Right Detail Editor -->
+            <Border Grid.Column="2" Background="#EBFFFFFF" BorderBrush="#E6FFFFFF" BorderThickness="1" CornerRadius="16" Padding="18">
+                <DockPanel>
+                    <Grid DockPanel.Dock="Bottom" Margin="0,14,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="btnDeleteDevice" Grid.Column="0" Content="Xóa thiết bị"
+                                Style="{StaticResource AppDangerButtonStyle}" IsEnabled="False"
+                                Click="BtnDeleteDevice_Click" />
+                        <WrapPanel Grid.Column="2" HorizontalAlignment="Right">
+                            <Button x:Name="btnResetForm" Content="Hoàn tác" Style="{StaticResource AppSecondaryButtonStyle}"
+                                    Margin="0,0,8,0" Click="BtnResetForm_Click" />
+                            <Button x:Name="btnSaveDevice" Content="Lưu thiết bị" Style="{StaticResource AppPrimaryButtonStyle}"
+                                    MinWidth="130" Click="BtnSaveDevice_Click" />
+                        </WrapPanel>
+                    </Grid>
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,14">
+                                <StackPanel>
+                                    <TextBlock x:Name="txtEditorModeTitle" Text="Chế độ: Thêm thiết bị mới" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
+                                    <TextBlock x:Name="txtEditorModeSubtitle" Text="Tên thiết bị và mã tài sản là định danh chính; địa chỉ IP có thể gắn 0, 1 hoặc nhiều IP."
+                                               FontSize="12" Foreground="{StaticResource Muted}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                                    <Border x:Name="brdDuplicateNameBadge" Background="#FEF3C7" BorderBrush="#FCD34D" BorderThickness="1" CornerRadius="8" Padding="8,4" Margin="0,0,8,0" Visibility="Collapsed">
+                                        <TextBlock x:Name="txtDuplicateNameBadge" Text="Trùng tên" FontSize="11" FontWeight="SemiBold" Foreground="#B45309" />
+                                    </Border>
+                                    <Border Background="#DDEAFF" CornerRadius="8" Padding="10,4" VerticalAlignment="Center">
+                                        <TextBlock x:Name="txtEditorDeviceId" Text="ID: Mới" FontFamily="Consolas" FontSize="11" Foreground="#1E3A8A" />
+                                    </Border>
+                                </StackPanel>
+                            </DockPanel>
+
+                            <!-- Primary Device Identity Fields -->
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="14" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,12">
+                                    <TextBlock Text="TÊN THIẾT BỊ / HOSTNAME *" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Muted}" Margin="0,0,0,5" />
+                                    <TextBox x:Name="txtEditHostname" local:TextBoxHelper.Placeholder="VD: PC-KETOAN-01, CAM-CONG-02" ToolTip="Tên thiết bị hoặc Hostname (VD: PC-KETOAN-01, CAM-CONG-02)" />
+                                </StackPanel>
+                                <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,12">
+                                    <TextBlock Text="LOẠI THIẾT BỊ" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Muted}" Margin="0,0,0,5" />
+                                    <ComboBox x:Name="cmbEditDeviceType" Height="36" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,0,12">
+                                    <TextBlock Text="MÃ TÀI SẢN (ASSET TAG)" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Muted}" Margin="0,0,0,5" />
+                                    <TextBox x:Name="txtEditAssetTag" local:TextBoxHelper.Placeholder="VD: TS-IT-045, CAM-01" />
+                                </StackPanel>
+                                <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,12">
+                                    <TextBlock Text="NGƯỜI / BỘ PHẬN PHỤ TRÁCH" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Muted}" Margin="0,0,0,5" />
+                                    <TextBox x:Name="txtEditOwner" local:TextBoxHelper.Placeholder="VD: Nguyễn Văn A / Phòng Kế toán" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,0,12">
+                                    <TextBlock Text="VỊ TRÍ (PHÒNG / TỦ MẠNG / XƯỞNG)" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Muted}" Margin="0,0,0,5" />
+                                    <TextBox x:Name="txtEditLocation" local:TextBoxHelper.Placeholder="VD: Tầng 2 - Tủ Rack B, Xưởng 1" />
+                                </StackPanel>
+                                <StackPanel Grid.Row="2" Grid.Column="2" Margin="0,0,0,12">
+                                    <TextBlock Text="DẢI MẠNG CHÍNH (CIDR)" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Muted}" Margin="0,0,0,5" />
+                                    <TextBox x:Name="txtEditCidr" local:TextBoxHelper.Placeholder="VD: 192.168.1.0/24 (tùy chọn)" ToolTip="Không bắt buộc nếu thiết bị chưa nối mạng (VD: 192.168.1.0/24)" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="3" Grid.Column="0" Margin="0,0,0,12">
+                                    <TextBlock Text="MAC ADDRESS" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Muted}" Margin="0,0,0,5" />
+                                    <TextBox x:Name="txtEditMac" local:TextBoxHelper.Placeholder="VD: AA:BB:CC:11:22:33" />
+                                </StackPanel>
+                                <StackPanel Grid.Row="3" Grid.Column="2" Margin="0,0,0,12">
+                                    <TextBlock Text="HÃNG SẢN XUẤT (OUI)" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Muted}" Margin="0,0,0,5" />
+                                    <TextBox x:Name="txtEditManufacturer" local:TextBoxHelper.Placeholder="VD: Dell, HP, Hikvision, Cisco" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="4" Grid.Column="0" Margin="0,0,0,12">
+                                    <TextBlock Text="TRẠNG THÁI CẤP PHÁT IP" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Muted}" Margin="0,0,0,5" />
+                                    <ComboBox x:Name="cmbEditAllocationState" Height="36"
+                                              ToolTip="Chọn 'Giữ chỗ / Tạm vắng' cho Laptop/thiết bị mang ra ngoài để khóa IP không cấp cho máy khác." />
+                                </StackPanel>
+                                <StackPanel Grid.Row="4" Grid.Column="2" Margin="0,0,0,12">
+                                    <TextBlock Text="GHI CHÚ" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Muted}" Margin="0,0,0,5" />
+                                    <TextBox x:Name="txtEditNotes" local:TextBoxHelper.Placeholder="Ghi chú bảo trì, cấu hình hoặc lý do giữ chỗ..." />
+                                </StackPanel>
+                            </Grid>
+
+                            <Border Height="1" Background="#99CBD5E1" Margin="0,4,0,12" />
+
+                            <!-- Multi-IP Assignment Section -->
+                            <TextBlock Text="ĐỊA CHỈ IP ĐANG GẮN CHO THIẾT BỊ NÀY (CÓ THỂ GẮN NHIỀU IP / NHIỀU CARD MẠNG)" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" Margin="0,0,0,8" />
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="txtAddAssignedIp" Grid.Column="0" Margin="0,0,8,0"
+                                         local:TextBoxHelper.Placeholder="Nhập IPv4 cần gắn (VD: 192.168.1.50)"
+                                         ToolTip="Nhập địa chỉ IPv4 để gắn thêm vào thiết bị này (VD: 192.168.1.50)" />
+                                <Button Grid.Column="1" Content="+ Gắn IP" Style="{StaticResource AppSecondaryButtonStyle}" Click="BtnAddAssignedIp_Click" />
+                            </Grid>
+
+                            <ItemsControl x:Name="lstAssignedIps" Margin="0,0,0,10">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="#DDEAFF" BorderBrush="#93C5FD" BorderThickness="1" CornerRadius="8" Padding="10,4" Margin="0,0,8,6">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding}" FontWeight="SemiBold" Foreground="#1E3A8A" VerticalAlignment="Center" />
+                                                <Button Content="×" Tag="{Binding}" Background="Transparent" BorderThickness="0"
+                                                        Foreground="#E11D48" FontWeight="Bold" Cursor="Hand" Margin="8,0,0,0" Padding="2,0"
+                                                        Click="BtnRemoveAssignedIp_Click" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <Border Height="1" Background="#99CBD5E1" Margin="0,2,0,12" />
+
+                            <!-- Attached Components / Peripherals (Optional) -->
+                            <TextBlock Text="LINH KIỆN / THIẾT BỊ ĐI KÈM (TÙY CHỌN — BỎ TRỐNG NẾU LẮP SẴN TỪ XƯỞNG)" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" Margin="0,0,0,8" />
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="txtAddComponent" Grid.Column="0" Margin="0,0,8,0"
+                                         local:TextBoxHelper.Placeholder="VD: Màn hình Dell 24&quot;, Thùng máy, UPS, Dock USB-C..."
+                                         ToolTip="Thêm màn hình, thùng máy hoặc linh kiện đi kèm (không bắt buộc nếu lắp sẵn từ xưởng)" />
+                                <Button Grid.Column="1" Content="+ Thêm linh kiện" Style="{StaticResource AppSecondaryButtonStyle}" Click="BtnAddComponent_Click" />
+                            </Grid>
+
+                            <ItemsControl x:Name="lstAttachedComponents" Margin="0,0,0,10">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="#E8F7F0" BorderBrush="#6EE7B7" BorderThickness="1" CornerRadius="8" Padding="10,4" Margin="0,0,8,6">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding}" FontWeight="SemiBold" Foreground="#065F46" VerticalAlignment="Center" />
+                                                <Button Content="×" Tag="{Binding}" Background="Transparent" BorderThickness="0"
+                                                        Foreground="#E11D48" FontWeight="Bold" Cursor="Hand" Margin="8,0,0,0" Padding="2,0"
+                                                        Click="BtnRemoveComponent_Click" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <Border Height="1" Background="#99CBD5E1" Margin="0,2,0,12" />
+
+                            <!-- Custom Attributes -->
+                            <TextBlock Text="THUỘC TÍNH MỞ RỘNG (TÙY CHỌN THEO LOẠI THIẾT BỊ)" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" Margin="0,0,0,8" />
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1*" />
+                                    <ColumnDefinition Width="1*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="txtNewAttrKey" Grid.Column="0" Margin="0,0,8,0" local:TextBoxHelper.Placeholder="Tên thuộc tính (VD: NVR_IP, PLC)" ToolTip="Tên thuộc tính (VD: NVR_IP, PLC, Serial)" />
+                                <TextBox x:Name="txtNewAttrValue" Grid.Column="1" Margin="0,0,8,0" local:TextBoxHelper.Placeholder="Giá trị thuộc tính" ToolTip="Giá trị thuộc tính" />
+                                <Button Grid.Column="2" Content="+ Thêm thuộc tính" Style="{StaticResource AppSecondaryButtonStyle}" Click="BtnAddCustomAttr_Click" />
+                            </Grid>
+
+                            <ItemsControl x:Name="lstEditCustomAttributes">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="#CCFFFFFF" BorderBrush="#DCE6F5" BorderThickness="1" CornerRadius="8" Padding="10,6" Margin="0,0,0,6">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="1*" />
+                                                    <ColumnDefinition Width="1.4*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="{Binding Key}" FontWeight="SemiBold" Foreground="#1E3A8A" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Value}" Foreground="#0F172A" VerticalAlignment="Center" Margin="8,0" />
+                                                <Button Grid.Column="2" Content="×" Tag="{Binding Key}" Style="{StaticResource AppSecondaryButtonStyle}"
+                                                        MinHeight="26" Width="28" Padding="0" Foreground="#E11D48" Click="BtnRemoveCustomAttr_Click" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

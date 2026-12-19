@@ -34,10 +34,15 @@ public partial class TcpPortTesterWindow : Window
     public TcpPortTesterWindow(
         int defaultTimeoutMs = 1500,
         int defaultConcurrency = 32,
-        bool openCsvAfterExport = false)
+        bool openCsvAfterExport = false,
+        string? initialTarget = null)
     {
         InitializeComponent();
         _openCsvAfterExport = openCsvAfterExport;
+        if (!string.IsNullOrWhiteSpace(initialTarget))
+        {
+            txtTarget.Text = initialTarget.Trim();
+        }
         txtTimeoutMs.Text = Math.Clamp(defaultTimeoutMs, 1, 60000).ToString(CultureInfo.InvariantCulture);
         txtConcurrency.Text = Math.Clamp(defaultConcurrency, 1, MaxConcurrency).ToString(CultureInfo.InvariantCulture);
         _resultsView = CollectionViewSource.GetDefaultView(_results);
