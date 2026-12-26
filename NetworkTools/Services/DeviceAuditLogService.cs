@@ -230,6 +230,7 @@ public sealed class DeviceAuditLogService
             CompareField(entries, previous, current, "Ghi chú", previous.Notes, current.Notes, now, actorName, source);
             CompareField(entries, previous, current, "Mã tài sản", previous.AssetTag, current.AssetTag, now, actorName, source);
             CompareField(entries, previous, current, "Người phụ trách", previous.Owner, current.Owner, now, actorName, source);
+            CompareField(entries, previous, current, "Bộ phận / Phòng ban", previous.Department, current.Department, now, actorName, source);
             CompareField(entries, previous, current, "Trạng thái cấp phát", previous.AllocationState, current.AllocationState, now, actorName, source);
             CompareField(entries, previous, current, "Linh kiện đi kèm",
                 string.Join(", ", previous.AttachedComponents ?? new List<string>()),

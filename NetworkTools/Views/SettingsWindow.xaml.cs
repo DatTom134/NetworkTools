@@ -1,10 +1,14 @@
 using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 using NetworkTools.Models;
 using NetworkTools.Services;
 
@@ -16,12 +20,16 @@ namespace NetworkTools;
 public partial class SettingsWindow : Window
 {
     private readonly AppSettings _currentSettings;
+    private readonly ObservableCollection<ShortcutRow> _shortcutRows = new();
+    private bool _isInitializingThemeUi = true;
+    private string _draftThemeMode = ThemeService.ModeLight;
 
     public AppSettings UpdatedSettings { get; private set; }
 
     public SettingsWindow(AppSettings currentSettings)
     {
         InitializeComponent();
+        MotionHelper.AttachTransparentWindowMotion(this, SettingsRootBorder);
 
         _currentSettings = (currentSettings ?? new AppSettings()).Clone();
         UpdatedSettings = _currentSettings.Clone();
@@ -44,13 +52,116 @@ public partial class SettingsWindow : Window
         txtDefaultConcurrency.Text = _currentSettings.DefaultConcurrency.ToString();
         chkCompactTable.IsChecked = _currentSettings.CompactDataGrid;
         chkOpenCsvAfterExport.IsChecked = _currentSettings.OpenCsvAfterExport;
+        chkWatchlistEnabled.IsChecked = _currentSettings.WatchlistEnabled;
+        txtWatchlistThreshold.Text = _currentSettings.WatchlistFailureThreshold.ToString();
+        foreach (ComboBoxItem item in cmbWatchlistInterval.Items.OfType<ComboBoxItem>())
+        {
+            if (int.TryParse(item.Tag?.ToString(), out int sec) && sec == _currentSettings.WatchlistIntervalSeconds)
+            {
+                cmbWatchlistInterval.SelectedItem = item;
+                break;
+            }
+        }
 
         Version? version = Assembly.GetExecutingAssembly().GetName().Version;
         lblAppVersion.Text = version is null
             ? "Phiên bản chưa xác định"
             : $"Phiên bản {version.Major}.{version.Minor}.{version.Build}";
 
+        LoadThemeControls();
+        ThemeService.ApplyToResources(Resources, ThemeService.CreatePalette(_currentSettings));
+        LoadShortcutRows();
         ShowPage("general");
+    }
+
+    private void LoadThemeControls()
+    {
+        _isInitializingThemeUi = true;
+        try
+        {
+            txtCustomBg.Text = _currentSettings.CustomBackgroundHex;
+            txtCustomSurface.Text = _currentSettings.CustomSurfaceHex;
+            txtCustomAccent.Text = _currentSettings.CustomAccentHex;
+            txtCustomText.Text = _currentSettings.CustomTextHex;
+
+            string mode = ThemeService.NormalizeThemeMode(_currentSettings.ThemeMode);
+            _draftThemeMode = mode;
+            rbThemeDark.IsChecked = mode == ThemeService.ModeDark;
+            rbThemeCustom.IsChecked = mode == ThemeService.ModeCustom;
+            rbThemeLight.IsChecked = mode == ThemeService.ModeLight;
+            pnlCustomTheme.Visibility = mode == ThemeService.ModeCustom ? Visibility.Visible : Visibility.Collapsed;
+
+            string animStyle = string.IsNullOrWhiteSpace(_currentSettings.ToastAnimationStyle)
+                ? ToastHost.PresetOvershootPop
+                : _currentSettings.ToastAnimationStyle;
+            foreach (ComboBoxItem item in cmbToastAnimation.Items.OfType<ComboBoxItem>())
+            {
+                if (string.Equals(item.Tag?.ToString(), animStyle, StringComparison.OrdinalIgnoreCase))
+                {
+                    cmbToastAnimation.SelectedItem = item;
+                    break;
+                }
+            }
+            if (cmbToastAnimation.SelectedItem is null && cmbToastAnimation.Items.Count > 0)
+            {
+                cmbToastAnimation.SelectedIndex = 0;
+            }
+        }
+        finally
+        {
+            _isInitializingThemeUi = false;
+        }
+        UpdateThemePreview();
+    }
+
+    private string GetSelectedToastAnimationStyle() =>
+        (cmbToastAnimation?.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? ToastHost.PresetOvershootPop;
+
+    private void CmbToastAnimation_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isInitializingThemeUi || !IsLoaded) return;
+        ShowPreviewToast(isAutoPreview: true);
+    }
+
+    private void BtnPreviewToast_Click(object sender, RoutedEventArgs e)
+    {
+        ShowPreviewToast(isAutoPreview: false);
+    }
+
+    private int _previewToastCounter;
+
+    private void ShowPreviewToast(bool isAutoPreview)
+    {
+        if (SettingsToastPreviewHost is null) return;
+        _previewToastCounter++;
+        string style = GetSelectedToastAnimationStyle();
+        string label = (cmbToastAnimation?.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? style;
+        ToastKind kind = (_previewToastCounter % 3) switch
+        {
+            1 => ToastKind.Info,
+            2 => ToastKind.Success,
+            _ => ToastKind.Warning
+        };
+        SettingsToastPreviewHost.ShowLocal(
+            isAutoPreview ? $"Xem trước: {label}" : $"Toast mẫu #{_previewToastCounter}",
+            "Di chuột vào thẻ này để tạm dừng thanh ngang của tất cả Toast đang mở.",
+            kind,
+            details: $"Preset hiện tại: {label} ({style})\nBấm 'Lưu thay đổi' để áp dụng cho toàn ứng dụng.",
+            durationSeconds: 5,
+            animationStyleOverride: style);
+    }
+
+    private void LoadShortcutRows()
+    {
+        _shortcutRows.Clear();
+        foreach (ShortcutGestureHelper.ShortcutDescriptor item in ShortcutGestureHelper.Catalog)
+        {
+            string gesture = _currentSettings.Shortcuts.TryGetValue(item.ActionId, out string? saved)
+                ? saved
+                : item.DefaultGesture;
+            _shortcutRows.Add(new ShortcutRow(item.ActionId, item.Title, item.Description, gesture));
+        }
+        lstShortcuts.ItemsSource = _shortcutRows;
     }
 
     private void SettingsNavigation_Click(object sender, RoutedEventArgs e)
@@ -69,12 +180,28 @@ public partial class SettingsWindow : Window
         pageGeneral.Visibility = pageKey == "general" ? Visibility.Visible : Visibility.Collapsed;
         pageScanner.Visibility = pageKey == "scanner" ? Visibility.Visible : Visibility.Collapsed;
         pageAppearance.Visibility = pageKey == "appearance" ? Visibility.Visible : Visibility.Collapsed;
+        pageShortcuts.Visibility = pageKey == "shortcuts" ? Visibility.Visible : Visibility.Collapsed;
         pageData.Visibility = pageKey == "data" ? Visibility.Visible : Visibility.Collapsed;
         pageAbout.Visibility = pageKey == "about" ? Visibility.Visible : Visibility.Collapsed;
+
+        FrameworkElement? activePage = pageKey switch
+        {
+            "scanner" => pageScanner,
+            "appearance" => pageAppearance,
+            "shortcuts" => pageShortcuts,
+            "data" => pageData,
+            "about" => pageAbout,
+            _ => pageGeneral
+        };
+        if (activePage is not null)
+        {
+            MotionHelper.SlideFadeIn(activePage, offsetX: 0, offsetY: 6, fromOpacity: 0, duration: TimeSpan.FromMilliseconds(160));
+        }
 
         btnNavGeneral.IsChecked = pageKey == "general";
         btnNavScanner.IsChecked = pageKey == "scanner";
         btnNavAppearance.IsChecked = pageKey == "appearance";
+        btnNavShortcuts.IsChecked = pageKey == "shortcuts";
         btnNavData.IsChecked = pageKey == "data";
         btnNavAbout.IsChecked = pageKey == "about";
 
@@ -82,7 +209,8 @@ public partial class SettingsWindow : Window
         {
             "general" => ("Chung", "Tùy chỉnh cách NetworkTools hoạt động."),
             "scanner" => ("Quét mạng", "Thiết lập giá trị mặc định cho các lượt quét ICMP."),
-            "appearance" => ("Giao diện", "Điều chỉnh mật độ bảng và cách hiển thị dữ liệu."),
+            "appearance" => ("Giao diện", "Chọn chế độ Sáng, Tối (Dark Theme) hoặc tự tùy chỉnh màu sắc."),
+            "shortcuts" => ("Phím tắt", "Thiết lập tổ hợp phím thao tác nhanh cho toàn ứng dụng."),
             "data" => ("Dữ liệu & CSV", "Quản lý hành vi xuất kết quả quét mạng."),
             "about" => ("Giới thiệu", "Thông tin về NetworkTools và nơi lưu cấu hình."),
             _ => ("Cài đặt", "Tùy chỉnh NetworkTools.")
@@ -100,7 +228,7 @@ public partial class SettingsWindow : Window
 
         // TextChanged có thể phát sinh khi XAML đang khởi tạo; chờ navigation hoàn tất.
         if (btnNavGeneral is null || btnNavScanner is null || btnNavAppearance is null ||
-            btnNavData is null || btnNavAbout is null)
+            btnNavShortcuts is null || btnNavData is null || btnNavAbout is null)
         {
             return;
         }
@@ -111,6 +239,7 @@ public partial class SettingsWindow : Window
             btnNavGeneral,
             btnNavScanner,
             btnNavAppearance,
+            btnNavShortcuts,
             btnNavData,
             btnNavAbout
         };
@@ -147,6 +276,18 @@ public partial class SettingsWindow : Window
 
     private void BtnSaveSettings_Click(object sender, RoutedEventArgs e)
     {
+        if (!TrySaveSettings(out AppSettings? updatedSettings) || updatedSettings is null)
+        {
+            return;
+        }
+
+        UpdatedSettings = updatedSettings;
+        DialogResult = true;
+    }
+
+    private bool TrySaveSettings(out AppSettings? savedResult)
+    {
+        savedResult = null;
         if (!int.TryParse(txtDefaultTimeoutMs.Text.Trim(), out int timeoutMs) ||
             timeoutMs < 1 || timeoutMs > NetworkScanner.MAX_TIMEOUT_MS)
         {
@@ -158,7 +299,7 @@ public partial class SettingsWindow : Window
             ShowPage("scanner");
             txtDefaultTimeoutMs.Focus();
             txtDefaultTimeoutMs.SelectAll();
-            return;
+            return false;
         }
 
         if (!int.TryParse(txtDefaultConcurrency.Text.Trim(), out int concurrency) ||
@@ -172,8 +313,53 @@ public partial class SettingsWindow : Window
             ShowPage("scanner");
             txtDefaultConcurrency.Focus();
             txtDefaultConcurrency.SelectAll();
-            return;
+            return false;
         }
+
+        if (!int.TryParse(txtWatchlistThreshold.Text.Trim(), out int watchlistThreshold) ||
+            watchlistThreshold < 1 || watchlistThreshold > 10)
+        {
+            MessageBox.Show(
+                "Ngưỡng số lần rớt liên tiếp phải từ 1 đến 10.",
+                "Ngưỡng Watchlist không hợp lệ",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            ShowPage("scanner");
+            txtWatchlistThreshold.Focus();
+            txtWatchlistThreshold.SelectAll();
+            return false;
+        }
+
+        int watchlistIntervalSec = 30;
+        if (cmbWatchlistInterval.SelectedItem is ComboBoxItem intervalItem &&
+            int.TryParse(intervalItem.Tag?.ToString(), out int parsedInterval))
+        {
+            watchlistIntervalSec = parsedInterval;
+        }
+
+        var shortcutsDict = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var seenGestures = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (ShortcutRow row in _shortcutRows)
+        {
+            string g = row.Gesture?.Trim() ?? string.Empty;
+            if (!string.IsNullOrEmpty(g))
+            {
+                if (seenGestures.TryGetValue(g, out string? otherTitle))
+                {
+                    MessageBox.Show(
+                        $"Phím tắt \"{ShortcutGestureHelper.ToDisplayString(g)}\" đang bị trùng giữa \"{otherTitle}\" và \"{row.Title}\".\nVui lòng chọn phím khác.",
+                        "Trùng phím tắt",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning);
+                    ShowPage("shortcuts");
+                    return false;
+                }
+                seenGestures[g] = row.Title;
+            }
+            shortcutsDict[row.ActionId] = g;
+        }
+
+        string themeMode = ThemeService.NormalizeThemeMode(_draftThemeMode);
 
         var updatedSettings = new AppSettings
         {
@@ -181,14 +367,26 @@ public partial class SettingsWindow : Window
             DefaultConcurrency = concurrency,
             CompactDataGrid = chkCompactTable.IsChecked == true,
             OpenCsvAfterExport = chkOpenCsvAfterExport.IsChecked == true,
-            RecentScanCidrs = _currentSettings.RecentScanCidrs.ToList()
+            WatchlistEnabled = chkWatchlistEnabled.IsChecked == true,
+            WatchlistIntervalSeconds = watchlistIntervalSec,
+            WatchlistFailureThreshold = watchlistThreshold,
+            RecentScanCidrs = _currentSettings.RecentScanCidrs.ToList(),
+            ThemeMode = themeMode,
+            CustomBackgroundHex = txtCustomBg.Text?.Trim() ?? "#0F172A",
+            CustomSurfaceHex = txtCustomSurface.Text?.Trim() ?? "#1E293B",
+            CustomAccentHex = txtCustomAccent.Text?.Trim() ?? "#38BDF8",
+            CustomTextHex = txtCustomText.Text?.Trim() ?? "#F1F5F9",
+            ToastAnimationStyle = GetSelectedToastAnimationStyle(),
+            Shortcuts = shortcutsDict,
+            HiddenGridColumns = _currentSettings.Clone().HiddenGridColumns,
+            LastCsvExportColumns = _currentSettings.Clone().LastCsvExportColumns
         };
 
         try
         {
             AppSettingsService.Save(updatedSettings);
-            UpdatedSettings = updatedSettings;
-            DialogResult = true;
+            savedResult = updatedSettings;
+            return true;
         }
         catch (Exception ex)
         {
@@ -197,6 +395,7 @@ public partial class SettingsWindow : Window
                 "Lưu cài đặt thất bại",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
+            return false;
         }
     }
 
@@ -276,6 +475,8 @@ public partial class SettingsWindow : Window
 
     private void SettingsWindow_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Handled) return;
+
         if (e.Key == Key.Escape)
         {
             Close();
@@ -286,5 +487,150 @@ public partial class SettingsWindow : Window
             BtnSaveSettings_Click(this, new RoutedEventArgs());
             e.Handled = true;
         }
+    }
+
+    private void ThemeMode_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializingThemeUi || pnlCustomTheme is null) return;
+        if (sender == rbThemeDark) _draftThemeMode = ThemeService.ModeDark;
+        else if (sender == rbThemeCustom) _draftThemeMode = ThemeService.ModeCustom;
+        else if (sender == rbThemeLight) _draftThemeMode = ThemeService.ModeLight;
+        else _draftThemeMode = rbThemeDark.IsChecked == true ? ThemeService.ModeDark : (rbThemeCustom.IsChecked == true ? ThemeService.ModeCustom : ThemeService.ModeLight);
+
+        pnlCustomTheme.Visibility = _draftThemeMode == ThemeService.ModeCustom ? Visibility.Visible : Visibility.Collapsed;
+        UpdateThemePreview();
+    }
+
+    private void BtnThemePreset_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string preset }) return;
+        string[] parts = preset.Split('|');
+        if (parts.Length != 4) return;
+        _isInitializingThemeUi = true;
+        try
+        {
+            _draftThemeMode = ThemeService.ModeCustom;
+            if (rbThemeCustom is not null) rbThemeCustom.IsChecked = true;
+            pnlCustomTheme.Visibility = Visibility.Visible;
+            txtCustomBg.Text = parts[0];
+            txtCustomSurface.Text = parts[1];
+            txtCustomAccent.Text = parts[2];
+            txtCustomText.Text = parts[3];
+        }
+        finally
+        {
+            _isInitializingThemeUi = false;
+        }
+        UpdateThemePreview();
+    }
+
+    private void CustomColorHex_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (_isInitializingThemeUi) return;
+        UpdateThemePreview();
+    }
+
+    private void UpdateThemePreview()
+    {
+        if (brdThemePreviewBg is null || brdThemePreviewCard is null || brdThemePreviewAccent is null) return;
+
+        var tempSettings = new AppSettings
+        {
+            ThemeMode = ThemeService.NormalizeThemeMode(_draftThemeMode),
+            CustomBackgroundHex = txtCustomBg?.Text ?? "#0F172A",
+            CustomSurfaceHex = txtCustomSurface?.Text ?? "#1E293B",
+            CustomAccentHex = txtCustomAccent?.Text ?? "#38BDF8",
+            CustomTextHex = txtCustomText?.Text ?? "#F1F5F9"
+        };
+
+        ThemePalette p = ThemeService.CreatePalette(tempSettings);
+        // Chỉ cập nhật khung xem trước cục bộ trong Cài đặt; bấm Áp dụng / Lưu mới đổi theme thật.
+        brdThemePreviewBg.Background = new LinearGradientBrush(p.BgGradStart, p.BgGradEnd, 45);
+        brdThemePreviewCard.Background = new SolidColorBrush(p.Surface);
+        brdThemePreviewCard.BorderBrush = new SolidColorBrush(p.GlassBorder);
+        brdThemePreviewAccent.Background = new SolidColorBrush(p.Accent);
+        if (txtThemePreviewAccentFg is not null)
+        {
+            txtThemePreviewAccentFg.Foreground = new SolidColorBrush(
+                ThemeService.IsColorDark(p.Accent) ? Color.FromRgb(255, 255, 255) : Color.FromRgb(11, 18, 32));
+        }
+        txtThemePreviewTitle.Foreground = new SolidColorBrush(p.TextPrimary);
+        txtThemePreviewSub.Foreground = new SolidColorBrush(p.TextSecondary);
+
+        if (swCustomBg is not null) swCustomBg.Background = new SolidColorBrush(ThemeService.ColorFromHex(tempSettings.CustomBackgroundHex));
+        if (swCustomSurface is not null) swCustomSurface.Background = new SolidColorBrush(ThemeService.ColorFromHex(tempSettings.CustomSurfaceHex));
+        if (swCustomAccent is not null) swCustomAccent.Background = new SolidColorBrush(ThemeService.ColorFromHex(tempSettings.CustomAccentHex));
+        if (swCustomText is not null) swCustomText.Background = new SolidColorBrush(ThemeService.ColorFromHex(tempSettings.CustomTextHex));
+    }
+
+    private void TxtShortcut_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (sender is not TextBox { Tag: ShortcutRow row }) return;
+
+        if (e.Key == Key.Back || e.Key == Key.Delete)
+        {
+            row.Gesture = string.Empty;
+            e.Handled = true;
+            return;
+        }
+
+        if (ShortcutGestureHelper.TryFormatKeyEvent(e, out string gesture))
+        {
+            row.Gesture = gesture;
+            e.Handled = true;
+        }
+    }
+
+    private void BtnClearShortcut_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: ShortcutRow row })
+        {
+            row.Gesture = string.Empty;
+        }
+    }
+
+    private void BtnResetShortcuts_Click(object sender, RoutedEventArgs e)
+    {
+        var defaults = AppSettings.CreateDefaultShortcuts();
+        foreach (ShortcutRow row in _shortcutRows)
+        {
+            if (defaults.TryGetValue(row.ActionId, out string? g))
+            {
+                row.Gesture = g;
+            }
+        }
+    }
+
+    public sealed class ShortcutRow : INotifyPropertyChanged
+    {
+        private string _gesture;
+
+        public ShortcutRow(string actionId, string title, string description, string gesture)
+        {
+            ActionId = actionId;
+            Title = title;
+            Description = description;
+            _gesture = gesture;
+        }
+
+        public string ActionId { get; }
+        public string Title { get; }
+        public string Description { get; }
+
+        public string Gesture
+        {
+            get => _gesture;
+            set
+            {
+                if (_gesture == value) return;
+                _gesture = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Gesture)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DisplayGesture)));
+            }
+        }
+
+        public string DisplayGesture => ShortcutGestureHelper.ToDisplayString(_gesture);
+
+        public event PropertyChangedEventHandler? PropertyChanged;
     }
 }

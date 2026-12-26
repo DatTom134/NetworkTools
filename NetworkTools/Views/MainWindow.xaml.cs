@@ -15,9 +15,11 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
 using System.Windows.Media.Effects;
+using System.Windows.Shell;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using NetworkTools.Models;
@@ -53,6 +55,7 @@ public partial class MainWindow : Window
     private CheckBox? _scanSelectAllCheckBox;
     private bool _isBulkUpdatingScanSelection;
 
+    private readonly WatchlistMonitorService _watchlistMonitor = new();
     // Lưu cấu hình của lượt quét gần nhất để ghi đầy đủ ngữ cảnh vào CSV.
     private string _lastScanCidr = string.Empty;
     private int _lastTimeoutMs;
@@ -61,9 +64,12 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        SyncMaximizeStateChrome();
         PopupTransitionAnimation.Configure(RecentCidrPopup);
         PopupTransitionAnimation.Configure(SubnetCalculatorPopup);
         PopupTransitionAnimation.Configure(LiquidContextPopup);
+        AttachToolArrowHover(btnTcpPortTester, arrowTcpPortTesterTx);
+        AttachToolArrowHover(btnDiagnostics, arrowDiagnosticsTx);
         _scanSelectAllCheckBox = dgScanResults.Columns
             .OfType<DataGridTemplateColumn>()
             .Select(column => column.Header)
@@ -85,7 +91,17 @@ public partial class MainWindow : Window
         _scanResultsView.SortDescriptions.Add(
             new SortDescription(nameof(HostScanResult.Ipv4SortKey), ListSortDirection.Ascending));
         dgScanResults.ItemsSource = _scanResultsView;
-        cboScanStatusFilter.ItemsSource = new[] { "Tất cả trạng thái", "Online", "Timed out", "No reply", "Error" };
+        ScanColumnVisibilityPopup.Closed += (_, _) => _lastScanColumnPopupClosedTick = Environment.TickCount64;
+        DataGridColumnManager.ApplySavedVisibility(dgScanResults, ScanResultsGridKey, LockedScanColumns);
+        DataGridColumnManager.AttachHeaderContextMenu(
+            dgScanResults,
+            ScanResultsGridKey,
+            OpenScanColumnVisibilityPopup,
+            LockedScanColumns);
+        cboScanStatusFilter.ItemsSource = new[]
+        {
+            "Tất cả trạng thái", "Online", "Timed out", "No reply", "Error", "Chưa có Hostname", "Có Hostname"
+        };
         cboScanStatusFilter.SelectedIndex = 0;
         cboScanIpSort.SelectedIndex = 0;
         txtTimeoutMs.Text = _appSettings.DefaultTimeoutMs.ToString(CultureInfo.InvariantCulture);
@@ -93,12 +109,143 @@ public partial class MainWindow : Window
         dgScanResults.RowHeight = _appSettings.CompactDataGrid ? 32 : 38;
 
         btnStartScan.IsEnabled = true;
+        InfrastructureManagementPage.OpenInDeviceProfileRequested += async device =>
+            await NavigateToDeviceProfileAsync(device);
+        InfrastructureManagementPage.WatchlistUpdated += async () =>
+            await _watchlistMonitor.RunCycleOnceAsync();
+        DeviceManagementPage.WatchlistUpdated += async () =>
+            await _watchlistMonitor.RunCycleOnceAsync();
+
+        _watchlistMonitor.AlertRaised += OnWatchlistAlertRaised;
+        _watchlistMonitor.SummaryUpdated += OnWatchlistSummaryUpdated;
+        _watchlistMonitor.Configure(
+            _appSettings.WatchlistEnabled,
+            _appSettings.WatchlistIntervalSeconds,
+            _appSettings.WatchlistFailureThreshold);
         btnStopScan.IsEnabled = false;
         btnExportCsv.IsEnabled = false;
         btnStopSelectedPing.IsEnabled = false;
         UpdateScanSelectionActions();
         DiscoveryOptions_Changed(this, new RoutedEventArgs());
+        ThemeService.ThemeChanged += OnGlobalThemeChanged;
+        Closed += (_, _) => ThemeService.ThemeChanged -= OnGlobalThemeChanged;
+        ApplyCurrentTheme();
         SetActiveNavigation("scan");
+    }
+
+    private void MainWindow_SourceInitialized(object? sender, EventArgs e)
+    {
+        if (PresentationSource.FromVisual(this) is HwndSource source)
+        {
+            // Đăng ký hook TRƯỚC WindowChrome để WM_NCHITTEST trả về HTMAXBUTTON (9) cho Snap Layouts Win 11.
+            source.AddHook(CaptionWndProc);
+        }
+
+        WindowChrome.SetWindowChrome(this, new WindowChrome
+        {
+            CaptionHeight = 38,
+            ResizeBorderThickness = new Thickness(6),
+            CornerRadius = new CornerRadius(0),
+            GlassFrameThickness = new Thickness(1),
+            UseAeroCaptionButtons = false
+        });
+        SyncMaximizeStateChrome();
+    }
+
+    private void MainWindow_StateChanged(object? sender, EventArgs e)
+    {
+        SyncMaximizeStateChrome();
+    }
+
+    private void SyncMaximizeStateChrome()
+    {
+        if (WindowRoot is null || CaptionMaxRestoreGlyph is null)
+        {
+            return;
+        }
+
+        if (WindowState == WindowState.Maximized)
+        {
+            Thickness border = SystemParameters.WindowResizeBorderThickness;
+            WindowRoot.Margin = new Thickness(
+                Math.Max(7, border.Left + 3),
+                Math.Max(7, border.Top + 3),
+                Math.Max(7, border.Right + 3),
+                Math.Max(7, border.Bottom + 3));
+            CaptionMaxRestoreGlyph.Data = Geometry.Parse("M 0,2.5 L 6.5,2.5 L 6.5,9 L 0,9 Z M 2.5,2.5 L 2.5,0 L 9,0 L 9,6.5 L 6.5,6.5");
+        }
+        else
+        {
+            WindowRoot.Margin = new Thickness(0);
+            CaptionMaxRestoreGlyph.Data = Geometry.Parse("M 0,0 L 9,0 L 9,9 L 0,9 Z");
+        }
+    }
+
+    private void BtnCaptionMinimize_Click(object sender, RoutedEventArgs e) =>
+        SystemCommands.MinimizeWindow(this);
+
+    private void BtnCaptionMaxRestore_Click(object sender, RoutedEventArgs e)
+    {
+        if (WindowState == WindowState.Maximized)
+            SystemCommands.RestoreWindow(this);
+        else
+            SystemCommands.MaximizeWindow(this);
+    }
+
+    private void BtnCaptionClose_Click(object sender, RoutedEventArgs e) =>
+        SystemCommands.CloseWindow(this);
+
+    private IntPtr CaptionWndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        const int WM_NCHITTEST = 0x0084;
+        const int WM_NCLBUTTONDOWN = 0x00A1;
+        const int WM_NCLBUTTONUP = 0x00A2;
+        const int WM_NCMOUSELEAVE = 0x02A2;
+        const int HTMAXBUTTON = 9;
+
+        if (msg == WM_NCHITTEST && btnCaptionMaxRestore is not null && btnCaptionMaxRestore.IsVisible)
+        {
+            long lp = lParam.ToInt64();
+            int screenX = unchecked((short)(lp & 0xFFFF));
+            int screenY = unchecked((short)((lp >> 16) & 0xFFFF));
+            try
+            {
+                Point ptInButton = btnCaptionMaxRestore.PointFromScreen(new Point(screenX, screenY));
+                Rect bounds = new(0, 0, btnCaptionMaxRestore.ActualWidth, btnCaptionMaxRestore.ActualHeight);
+                if (bounds.Contains(ptInButton))
+                {
+                    btnCaptionMaxRestore.Tag = "Win11Hover";
+                    handled = true;
+                    return new IntPtr(HTMAXBUTTON);
+                }
+            }
+            catch
+            {
+                // Visual might not be connected yet.
+            }
+
+            if (btnCaptionMaxRestore.Tag as string == "Win11Hover")
+            {
+                btnCaptionMaxRestore.Tag = null;
+            }
+        }
+        else if (msg == WM_NCMOUSELEAVE && btnCaptionMaxRestore is not null)
+        {
+            btnCaptionMaxRestore.Tag = null;
+        }
+        else if (msg == WM_NCLBUTTONDOWN && wParam.ToInt32() == HTMAXBUTTON)
+        {
+            handled = true;
+            return IntPtr.Zero;
+        }
+        else if (msg == WM_NCLBUTTONUP && wParam.ToInt32() == HTMAXBUTTON)
+        {
+            handled = true;
+            BtnCaptionMaxRestore_Click(this, new RoutedEventArgs());
+            return IntPtr.Zero;
+        }
+
+        return IntPtr.Zero;
     }
 
     private bool FilterScanResult(object item)
@@ -107,8 +254,18 @@ public partial class MainWindow : Window
         string query = txtScanResultsFilter?.Text?.Trim() ?? string.Empty;
         string ouiQuery = txtOuiVendorFilter?.Text?.Trim() ?? string.Empty;
         string selectedStatus = cboScanStatusFilter?.SelectedItem as string ?? "Tất cả trạng thái";
-        if (selectedStatus != "Tất cả trạng thái" &&
-            !string.Equals(result.Status, selectedStatus, StringComparison.OrdinalIgnoreCase))
+        if (selectedStatus == "Chưa có Hostname")
+        {
+            if (!string.IsNullOrWhiteSpace(result.Hostname) && result.Hostname != "—")
+                return false;
+        }
+        else if (selectedStatus == "Có Hostname")
+        {
+            if (string.IsNullOrWhiteSpace(result.Hostname) || result.Hostname == "—")
+                return false;
+        }
+        else if (selectedStatus != "Tất cả trạng thái" &&
+                 !string.Equals(result.Status, selectedStatus, StringComparison.OrdinalIgnoreCase))
             return false;
         if (ouiQuery.Length > 0 && !ContainsFilterValue(result.Manufacturer, ouiQuery))
             return false;
@@ -117,7 +274,7 @@ public partial class MainWindow : Window
         return ContainsFilterValue(result.IpAddress, query) ||
                ContainsFilterValue(result.Status, query) ||
                ContainsFilterValue(result.Hostname, query) ||
-               ContainsFilterValue(result.MacAddress, query) ||
+               SearchMatchHelper.MatchesMac(result.MacAddress, query) ||
                ContainsFilterValue(result.Manufacturer, query) ||
                ContainsFilterValue(result.OpenTcpPorts, query) ||
                ContainsFilterValue(result.RoundtripTimeMs?.ToString(CultureInfo.InvariantCulture), query) ||
@@ -296,8 +453,24 @@ public partial class MainWindow : Window
         btnPingSelected.IsEnabled = selectedCount > 0 && !busy;
         if (btnClearScanSelection is not null)
             btnClearScanSelection.IsEnabled = selectedCount > 0;
+        if (btnOpenScanInProfile is not null)
+            btnOpenScanInProfile.IsEnabled = selectedCount > 0;
         if (btnStopSelectedPing is not null)
             btnStopSelectedPing.IsEnabled = _selectedPingCancellationTokenSource is not null;
+
+        if (pnlScanBatchSelectionBar is not null)
+        {
+            bool showBatchBar = selectedCount > 0 || _selectedPingCancellationTokenSource is not null;
+            if (showBatchBar && pnlScanBatchSelectionBar.Visibility != Visibility.Visible)
+            {
+                pnlScanBatchSelectionBar.Visibility = Visibility.Visible;
+                MotionHelper.SlideFadeIn(pnlScanBatchSelectionBar, offsetX: 0, offsetY: -6, fromOpacity: 0, duration: TimeSpan.FromMilliseconds(160));
+            }
+            else if (!showBatchBar && pnlScanBatchSelectionBar.Visibility == Visibility.Visible)
+            {
+                pnlScanBatchSelectionBar.Visibility = Visibility.Collapsed;
+            }
+        }
 
         // Checkbox ở header chỉ phản ánh các dòng hiện đang hiển thị theo bộ lọc.
         if (_scanSelectAllCheckBox is not null && _scanResultsView is not null)
@@ -477,6 +650,19 @@ public partial class MainWindow : Window
             _selectedPingCancellationTokenSource = null;
             cancellation.Dispose();
             btnStartScan.IsEnabled = true;
+        InfrastructureManagementPage.OpenInDeviceProfileRequested += async device =>
+            await NavigateToDeviceProfileAsync(device);
+        InfrastructureManagementPage.WatchlistUpdated += async () =>
+            await _watchlistMonitor.RunCycleOnceAsync();
+        DeviceManagementPage.WatchlistUpdated += async () =>
+            await _watchlistMonitor.RunCycleOnceAsync();
+
+        _watchlistMonitor.AlertRaised += OnWatchlistAlertRaised;
+        _watchlistMonitor.SummaryUpdated += OnWatchlistSummaryUpdated;
+        _watchlistMonitor.Configure(
+            _appSettings.WatchlistEnabled,
+            _appSettings.WatchlistIntervalSeconds,
+            _appSettings.WatchlistFailureThreshold);
             btnSettings.IsEnabled = true;
             btnStopSelectedPing.IsEnabled = false;
             UpdateScanSelectionActions();
@@ -556,6 +742,7 @@ public partial class MainWindow : Window
 
         // Chỉ phủ tint nhẹ. Không BlurEffect toàn vùng nội dung vì có thể gây trễ render khi mở menu.
         SettingsBackdrop.Visibility = Visibility.Visible;
+        MotionHelper.Fade(SettingsBackdrop, 1.0, TimeSpan.FromMilliseconds(150));
         _contextMenuBackdropApplied = true;
     }
 
@@ -566,30 +753,119 @@ public partial class MainWindow : Window
             return;
         }
 
-        SettingsBackdrop.Visibility = _contextMenuPreviousBackdropVisibility;
+        if (_contextMenuPreviousBackdropVisibility == Visibility.Collapsed)
+        {
+            MotionHelper.Fade(SettingsBackdrop, 0.0, TimeSpan.FromMilliseconds(130),
+                () => SettingsBackdrop.Visibility = Visibility.Collapsed);
+        }
+        else
+        {
+            SettingsBackdrop.Visibility = _contextMenuPreviousBackdropVisibility;
+        }
         _contextMenuBackdropApplied = false;
     }
 
     private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Escape)
+        if (e.Key == Key.Escape)
+        {
+            if (LiquidContextPopup.IsOpen)
+            {
+                PopupTransitionAnimation.Close(LiquidContextPopup);
+                e.Handled = true;
+                return;
+            }
+
+            if (SubnetCalculatorPopup.IsOpen)
+            {
+                PopupTransitionAnimation.Close(SubnetCalculatorPopup);
+                e.Handled = true;
+                return;
+            }
+        }
+
+        if (_appSettings?.Shortcuts is null || _appSettings.Shortcuts.Count == 0)
         {
             return;
         }
 
-        if (LiquidContextPopup.IsOpen)
+        // Cho phép gõ chữ bình thường trong TextBox nếu không giữ Ctrl/Alt (trừ F-keys như F5)
+        if (Keyboard.FocusedElement is TextBox &&
+            Keyboard.Modifiers == ModifierKeys.None &&
+            !(e.Key >= Key.F1 && e.Key <= Key.F12))
         {
-            PopupTransitionAnimation.Close(LiquidContextPopup);
+            return;
+        }
+
+        if (MatchesShortcut("NavScan", e))
+        {
+            BtnNavigateScan_Click(this, new RoutedEventArgs());
             e.Handled = true;
-            return;
         }
-
-        if (SubnetCalculatorPopup.IsOpen)
+        else if (MatchesShortcut("NavInfrastructure", e))
         {
-            PopupTransitionAnimation.Close(SubnetCalculatorPopup);
+            BtnNavigateInfrastructure_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (MatchesShortcut("NavDeviceProfile", e))
+        {
+            BtnNavigateDeviceManager_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (MatchesShortcut("StartOrStopScan", e))
+        {
+            if (btnStopScan.IsEnabled) BtnStopScan_Click(this, new RoutedEventArgs());
+            else if (btnStartScan.IsEnabled) BtnStartScan_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (MatchesShortcut("FocusSearch", e))
+        {
+            if (InfrastructureManagementPage.Visibility == Visibility.Visible)
+                InfrastructureManagementPage.FocusSearchBox();
+            else if (DeviceManagementPage.Visibility == Visibility.Visible)
+                DeviceManagementPage.FocusSearchBox();
+            else
+            {
+                txtScanResultsFilter.Focus();
+                txtScanResultsFilter.SelectAll();
+            }
+            e.Handled = true;
+        }
+        else if (MatchesShortcut("QuickSave", e))
+        {
+            if (InfrastructureManagementPage.Visibility == Visibility.Visible)
+                InfrastructureManagementPage.TriggerQuickSave();
+            else if (DeviceManagementPage.Visibility == Visibility.Visible)
+                DeviceManagementPage.TriggerQuickSave();
+            e.Handled = true;
+        }
+        else if (MatchesShortcut("OpenDiagram3D", e))
+        {
+            if (InfrastructureManagementPage.Visibility != Visibility.Visible)
+                BtnNavigateInfrastructure_Click(this, new RoutedEventArgs());
+            InfrastructureManagementPage.TriggerOpenDiagram3D();
+            e.Handled = true;
+        }
+        else if (MatchesShortcut("OpenPortTester", e))
+        {
+            BtnTcpPortTester_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (MatchesShortcut("OpenDiagnostics", e))
+        {
+            BtnDiagnostics_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (MatchesShortcut("OpenSettings", e))
+        {
+            BtnSettings_Click(this, new RoutedEventArgs());
             e.Handled = true;
         }
     }
+
+    private bool MatchesShortcut(string actionId, KeyEventArgs e) =>
+        _appSettings.Shortcuts.TryGetValue(actionId, out string? gesture) &&
+        ShortcutGestureHelper.Matches(e, gesture);
 
     private void MainWindow_PreviewMouseDown(object sender, MouseButtonEventArgs e)
     {
@@ -955,20 +1231,46 @@ public partial class MainWindow : Window
         MainPageHost.Effect = new BlurEffect { Radius = 4 };
         MainPageHost.Opacity = 0.90;
         SettingsBackdrop.Visibility = Visibility.Visible;
+        MotionHelper.Fade(SettingsBackdrop, 1.0, TimeSpan.FromMilliseconds(160));
 
+        bool saved = false;
+        bool themeChanged = false;
         try
         {
             if (settingsWindow.ShowDialog() == true)
             {
+                saved = true;
+                themeChanged =
+                    !string.Equals(_appSettings.ThemeMode, settingsWindow.UpdatedSettings.ThemeMode, StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(_appSettings.CustomBackgroundHex, settingsWindow.UpdatedSettings.CustomBackgroundHex, StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(_appSettings.CustomSurfaceHex, settingsWindow.UpdatedSettings.CustomSurfaceHex, StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(_appSettings.CustomAccentHex, settingsWindow.UpdatedSettings.CustomAccentHex, StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(_appSettings.CustomTextHex, settingsWindow.UpdatedSettings.CustomTextHex, StringComparison.OrdinalIgnoreCase);
+
                 _appSettings = settingsWindow.UpdatedSettings.Clone();
-                ApplyAppSettings();
             }
         }
         finally
         {
             MainPageHost.Effect = previousEffect;
             MainPageHost.Opacity = previousOpacity;
-            SettingsBackdrop.Visibility = previousBackdropVisibility;
+            if (previousBackdropVisibility == Visibility.Collapsed)
+            {
+                SettingsBackdrop.BeginAnimation(UIElement.OpacityProperty, null);
+                SettingsBackdrop.Opacity = 0;
+                SettingsBackdrop.Visibility = Visibility.Collapsed;
+            }
+            else
+            {
+                SettingsBackdrop.Visibility = previousBackdropVisibility;
+            }
+        }
+
+        if (saved)
+        {
+            // Áp dụng SAU khi gỡ BlurEffect & Backdrop để Snapshot Cross-Fade chụp khung hình sắc nét
+            // của theme cũ rồi chuyển dần mượt mà sang theme mới.
+            ApplyAppSettings(animateTheme: themeChanged);
         }
     }
 
@@ -984,6 +1286,7 @@ public partial class MainWindow : Window
         InfrastructureManagementPage.SetPageActive(false);
         DeviceManagementPage.Visibility = Visibility.Collapsed;
         SetActiveNavigation("scan");
+        MotionHelper.SlideFadeIn(MainContentRoot, offsetX: 10, offsetY: 0, fromOpacity: 0.25, duration: TimeSpan.FromMilliseconds(180));
     }
 
     private async void BtnNavigateInventory_Click(object sender, RoutedEventArgs e)
@@ -995,6 +1298,7 @@ public partial class MainWindow : Window
         DeviceManagementPage.Visibility = Visibility.Collapsed;
         DeviceInventoryPage.Visibility = Visibility.Visible;
         SetActiveNavigation("inventory");
+        MotionHelper.SlideFadeIn(DeviceInventoryPage, offsetX: 10, offsetY: 0, fromOpacity: 0.25, duration: TimeSpan.FromMilliseconds(180));
 
         await DeviceInventoryPage.ReloadFromStorageAsync();
     }
@@ -1008,6 +1312,7 @@ public partial class MainWindow : Window
         InfrastructureManagementPage.Visibility = Visibility.Visible;
         InfrastructureManagementPage.SetPageActive(true);
         SetActiveNavigation("infrastructure");
+        MotionHelper.SlideFadeIn(InfrastructureManagementPage, offsetX: 10, offsetY: 0, fromOpacity: 0.25, duration: TimeSpan.FromMilliseconds(180));
 
         // Đưa I/O đọc JSON ra worker thread, không giữ UI khi mở trang quản lý hạ tầng.
         await InfrastructureManagementPage.RefreshFromStorageAsync();
@@ -1021,9 +1326,85 @@ public partial class MainWindow : Window
         InfrastructureManagementPage.Visibility = Visibility.Collapsed;
         InfrastructureManagementPage.SetPageActive(false);
         DeviceManagementPage.Visibility = Visibility.Visible;
+        MotionHelper.SlideFadeIn(DeviceManagementPage, offsetX: 10, offsetY: 0, fromOpacity: 0.25, duration: TimeSpan.FromMilliseconds(180));
         SetActiveNavigation("devicemanager");
 
         await DeviceManagementPage.ReloadFromStorageAsync();
+    }
+
+    private async Task NavigateToDeviceProfileAsync(InventoryDevice device)
+    {
+        PopupTransitionAnimation.Close(SubnetCalculatorPopup);
+        MainContentRoot.Visibility = Visibility.Collapsed;
+        DeviceInventoryPage.Visibility = Visibility.Collapsed;
+        InfrastructureManagementPage.Visibility = Visibility.Collapsed;
+        InfrastructureManagementPage.SetPageActive(false);
+        DeviceManagementPage.Visibility = Visibility.Visible;
+        SetActiveNavigation("devicemanager");
+
+        await DeviceManagementPage.ReloadFromStorageAsync(forceReload: true);
+        DeviceManagementPage.SelectDevice(device.DeviceId, device.IpAddress);
+    }
+
+    private async void ContextWolScan_Click(object sender, RoutedEventArgs e)
+    {
+        PopupTransitionAnimation.Close(LiquidContextPopup);
+        HostScanResult? selected = dgScanResults.SelectedItems.OfType<HostScanResult>().FirstOrDefault();
+        if (selected is null) return;
+
+        string? cidr = string.IsNullOrWhiteSpace(_lastScanCidr) ? null : NormalizeNetworkCidr(_lastScanCidr);
+        var service = new NetworkDiagnosticsService();
+        WolSendResult result = await service.SendWakeOnLanAsync(selected.MacAddress, cidr);
+        if (!result.Success)
+        {
+            new WolErrorWindow($"{selected.Hostname} ({selected.IpAddress})", result.ErrorMessage, result.Hint)
+            {
+                Owner = this
+            }.ShowDialog();
+            return;
+        }
+
+        ToastHost.Show("Đã gửi Magic Packet (WoL)", $"Gửi tới {selected.MacAddress} qua {result.TargetEndpoint}.", ToastKind.Success);
+    }
+
+    private void ContextDiagnosticsScan_Click(object sender, RoutedEventArgs e)
+    {
+        PopupTransitionAnimation.Close(LiquidContextPopup);
+        HostScanResult? selected = dgScanResults.SelectedItems.OfType<HostScanResult>().FirstOrDefault();
+        string? mac = selected is null || selected.MacAddress == "—" ? null : selected.MacAddress;
+        new NetworkDiagnosticsWindow(selected?.IpAddress, mac) { Owner = this }.Show();
+    }
+
+    private async void BtnOpenScanInProfile_Click(object sender, RoutedEventArgs e) =>
+        await OpenSelectedScanResultInProfileAsync();
+
+    private async void ContextOpenDeviceProfile_Click(object sender, RoutedEventArgs e)
+    {
+        PopupTransitionAnimation.Close(LiquidContextPopup);
+        await OpenSelectedScanResultInProfileAsync();
+    }
+
+    private async Task OpenSelectedScanResultInProfileAsync()
+    {
+        HostScanResult? selected = dgScanResults.SelectedItems.OfType<HostScanResult>().FirstOrDefault();
+        if (selected is null)
+        {
+            return;
+        }
+
+        PopupTransitionAnimation.Close(SubnetCalculatorPopup);
+        MainContentRoot.Visibility = Visibility.Collapsed;
+        DeviceInventoryPage.Visibility = Visibility.Collapsed;
+        InfrastructureManagementPage.Visibility = Visibility.Collapsed;
+        InfrastructureManagementPage.SetPageActive(false);
+        DeviceManagementPage.Visibility = Visibility.Visible;
+        SetActiveNavigation("devicemanager");
+
+        string? cidr = string.IsNullOrWhiteSpace(_lastScanCidr)
+            ? (string.IsNullOrWhiteSpace(txtScanCidr.Text) ? null : NormalizeNetworkCidr(txtScanCidr.Text))
+            : NormalizeNetworkCidr(_lastScanCidr);
+
+        await DeviceManagementPage.OpenOrPrefillFromScanResultAsync(selected, cidr);
     }
 
     private void SetActiveNavigation(string selectedPage)
@@ -1032,6 +1413,59 @@ public partial class MainWindow : Window
         btnNavigateInventory.Tag = selectedPage == "inventory" ? "Active" : "Inactive";
         btnNavigateInfrastructure.Tag = selectedPage == "infrastructure" ? "Active" : "Inactive";
         btnNavigateDeviceManager.Tag = selectedPage == "devicemanager" ? "Active" : "Inactive";
+
+        Button activeBtn = selectedPage switch
+        {
+            "inventory" => btnNavigateInventory,
+            "infrastructure" => btnNavigateInfrastructure,
+            "devicemanager" => btnNavigateDeviceManager,
+            _ => btnNavigateScan
+        };
+
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (NavButtonsHost is null || NavActiveIndicatorTransform is null || activeBtn.Visibility != Visibility.Visible) return;
+            Point pos = activeBtn.TranslatePoint(new Point(0, 0), NavButtonsHost);
+            double targetY = pos.Y;
+            if (MotionHelper.IsAnimationEnabled)
+            {
+                NavActiveIndicatorTransform.BeginAnimation(
+                    TranslateTransform.YProperty,
+                    new System.Windows.Media.Animation.DoubleAnimation(targetY, TimeSpan.FromMilliseconds(200))
+                    {
+                        EasingFunction = MotionHelper.EaseOut()
+                    },
+                    System.Windows.Media.Animation.HandoffBehavior.SnapshotAndReplace);
+            }
+            else
+            {
+                NavActiveIndicatorTransform.Y = targetY;
+            }
+        }), System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    private static void AttachToolArrowHover(Button button, TranslateTransform arrowTransform)
+    {
+        button.MouseEnter += (_, _) =>
+        {
+            if (!MotionHelper.IsAnimationEnabled) return;
+            arrowTransform.BeginAnimation(TranslateTransform.XProperty,
+                new System.Windows.Media.Animation.DoubleAnimation(2, MotionHelper.Fast) { EasingFunction = MotionHelper.EaseOut() },
+                System.Windows.Media.Animation.HandoffBehavior.SnapshotAndReplace);
+            arrowTransform.BeginAnimation(TranslateTransform.YProperty,
+                new System.Windows.Media.Animation.DoubleAnimation(-2, MotionHelper.Fast) { EasingFunction = MotionHelper.EaseOut() },
+                System.Windows.Media.Animation.HandoffBehavior.SnapshotAndReplace);
+        };
+        button.MouseLeave += (_, _) =>
+        {
+            if (!MotionHelper.IsAnimationEnabled) return;
+            arrowTransform.BeginAnimation(TranslateTransform.XProperty,
+                new System.Windows.Media.Animation.DoubleAnimation(0, MotionHelper.Fast) { EasingFunction = MotionHelper.EaseOut() },
+                System.Windows.Media.Animation.HandoffBehavior.SnapshotAndReplace);
+            arrowTransform.BeginAnimation(TranslateTransform.YProperty,
+                new System.Windows.Media.Animation.DoubleAnimation(0, MotionHelper.Fast) { EasingFunction = MotionHelper.EaseOut() },
+                System.Windows.Media.Animation.HandoffBehavior.SnapshotAndReplace);
+        };
     }
 
     private string NormalizeNetworkCidr(string cidrInput)
@@ -1098,11 +1532,170 @@ public partial class MainWindow : Window
         diagnosticsWindow.Show();
     }
 
-    private void ApplyAppSettings()
+    private void ApplyAppSettings(bool animateTheme = false)
     {
         txtTimeoutMs.Text = _appSettings.DefaultTimeoutMs.ToString(CultureInfo.InvariantCulture);
         txtConcurrency.Text = _appSettings.DefaultConcurrency.ToString(CultureInfo.InvariantCulture);
         dgScanResults.RowHeight = _appSettings.CompactDataGrid ? 32 : 38;
+        _watchlistMonitor.Configure(
+            _appSettings.WatchlistEnabled,
+            _appSettings.WatchlistIntervalSeconds,
+            _appSettings.WatchlistFailureThreshold);
+        ToastHost.DefaultAnimationStyle = string.IsNullOrWhiteSpace(_appSettings.ToastAnimationStyle)
+            ? ToastHost.PresetOvershootPop
+            : _appSettings.ToastAnimationStyle;
+        ApplyCurrentTheme(animateTheme);
+    }
+
+    private void ApplyCurrentTheme(bool animateTheme = false)
+    {
+        if (animateTheme && WindowRoot is not null && ThemeCrossFadeOverlay is not null)
+        {
+            MotionHelper.RunThemeCrossFade(
+                WindowRoot,
+                ThemeCrossFadeOverlay,
+                () => ThemeService.ApplyGlobalTheme(_appSettings),
+                durationMs: 280);
+        }
+        else
+        {
+            ThemeService.ApplyGlobalTheme(_appSettings);
+        }
+    }
+
+    private void OnGlobalThemeChanged(ThemePalette p)
+    {
+        ApplyThemePalette(p);
+    }
+
+    private void ApplyThemePalette(ThemePalette p)
+    {
+        if (InfrastructureManagementPage is not null) ThemeService.ApplyToResources(InfrastructureManagementPage.Resources, p);
+        if (DeviceManagementPage is not null) ThemeService.ApplyToResources(DeviceManagementPage.Resources, p);
+        if (DeviceInventoryPage is not null) ThemeService.ApplyToResources(DeviceInventoryPage.Resources, p);
+
+        if (AmbientBackgroundLayer is not null)
+        {
+            var bgGrad = new LinearGradientBrush
+            {
+                StartPoint = new Point(0, 0),
+                EndPoint = new Point(1, 1)
+            };
+            bgGrad.GradientStops.Add(new GradientStop(p.BgGradStart, 0.0));
+            bgGrad.GradientStops.Add(new GradientStop(p.BgGradMid, 0.48));
+            bgGrad.GradientStops.Add(new GradientStop(p.BgGradEnd, 1.0));
+            AmbientBackgroundLayer.Background = bgGrad;
+        }
+
+        if (CustomCaptionBar is not null)
+        {
+            CustomCaptionBar.Background = new SolidColorBrush(p.CaptionBarBg);
+            CustomCaptionBar.BorderBrush = new SolidColorBrush(p.CaptionBarBorder);
+        }
+    }
+
+    private void OnWatchlistAlertRaised(WatchlistAlertEvent evt)
+    {
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (evt.Kind == WatchlistEventKind.OfflineAlert)
+            {
+                ToastHost.Show(
+                    "Mất kết nối thiết bị trọng yếu",
+                    $"{evt.Hostname} ({evt.IpAddress}) không phản hồi {evt.ConsecutiveFailures} lần liên tiếp.",
+                    ToastKind.Error,
+                    details: $"Thiết bị: {evt.Hostname} ({evt.DeviceType})\nIP: {evt.IpAddress}\nThời điểm phát hiện: {evt.Timestamp:HH:mm:ss dd/MM/yyyy}",
+                    onViewDetails: async () => await NavigateToDeviceProfileAsync(new InventoryDevice
+                    {
+                        DeviceId = evt.DeviceId,
+                        IpAddress = evt.IpAddress
+                    }),
+                    durationSeconds: 10);
+            }
+            else
+            {
+                ToastHost.Show(
+                    "Thiết bị trọng yếu đã có mạng lại",
+                    $"{evt.Hostname} ({evt.IpAddress}) đã phản hồi ({evt.RttMs ?? 0} ms).",
+                    ToastKind.Success,
+                    durationSeconds: 6);
+            }
+        }));
+    }
+
+    private void OnWatchlistSummaryUpdated(WatchlistSummary summary)
+    {
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (lblWatchlistStatus is null || dotWatchlistStatus is null) return;
+            if (!summary.IsEnabled)
+            {
+                lblWatchlistStatus.Text = "Giám sát: Đang tắt";
+                dotWatchlistStatus.Fill = new SolidColorBrush(Color.FromRgb(148, 163, 184));
+                dotWatchlistStatus.BeginAnimation(UIElement.OpacityProperty, null);
+                dotWatchlistStatus.Opacity = 1;
+                return;
+            }
+
+            if (summary.OfflineCount > 0)
+            {
+                lblWatchlistStatus.Text = $"Cảnh báo: {summary.OfflineCount}/{summary.TotalWatchlisted} rớt";
+                dotWatchlistStatus.Fill = new SolidColorBrush(Color.FromRgb(225, 29, 72));
+                if (MotionHelper.IsAnimationEnabled)
+                {
+                    dotWatchlistStatus.BeginAnimation(UIElement.OpacityProperty,
+                        new System.Windows.Media.Animation.DoubleAnimation(1.0, 0.35, TimeSpan.FromMilliseconds(900))
+                        {
+                            AutoReverse = true,
+                            RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever
+                        });
+                }
+            }
+            else
+            {
+                dotWatchlistStatus.BeginAnimation(UIElement.OpacityProperty, null);
+                dotWatchlistStatus.Opacity = 1;
+                lblWatchlistStatus.Text = $"Giám sát: {summary.OnlineCount}/{summary.TotalWatchlisted} Online";
+                dotWatchlistStatus.Fill = new SolidColorBrush(Color.FromRgb(5, 150, 105));
+            }
+        }));
+    }
+
+    private async void BtnWatchlistStatus_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_appSettings.WatchlistEnabled)
+        {
+            ToastHost.Show("Giám sát tự động đang tắt", "Vào Cài đặt → Quét mạng để bật Watchlist Auto-Ping.", ToastKind.Info);
+            return;
+        }
+
+        MotionHelper.StartSpin(WatchlistRefreshIcon);
+        try
+        {
+            await _watchlistMonitor.RunCycleOnceAsync();
+        }
+        finally
+        {
+            MotionHelper.StopSpin(WatchlistRefreshIcon);
+        }
+        WatchlistSummary summary = _watchlistMonitor.GetSummary();
+        IReadOnlyList<WatchlistDeviceState> states = _watchlistMonitor.GetStatesSnapshot();
+        string details = states.Count == 0
+            ? "Chưa có thiết bị nào được gắn ★ Watchlist. Chuột phải vào thiết bị ở Quản lý hạ tầng hoặc tích ★ trong Hồ sơ thiết bị."
+            : string.Join("\n", states.Select(s =>
+                $"{(s.AlertActive ? "✖ RỚT" : s.IsOnline == true ? "✔ ONLINE" : "…")}  {s.Hostname} ({s.IpAddress}) {(s.LastRttMs.HasValue ? $"— {s.LastRttMs} ms" : string.Empty)}"));
+
+        ToastHost.Show(
+            summary.OfflineCount > 0 ? $"Watchlist: {summary.OfflineCount} thiết bị mất kết nối" : $"Watchlist: {summary.OnlineCount}/{summary.TotalWatchlisted} Online",
+            summary.TotalWatchlisted == 0 ? "Chưa đánh dấu thiết bị trọng yếu nào." : "Bấm Xem chi tiết để xem danh sách trạng thái.",
+            summary.OfflineCount > 0 ? ToastKind.Error : ToastKind.Info,
+            details: details);
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _watchlistMonitor.Dispose();
+        base.OnClosed(e);
     }
 
     /// <summary>
@@ -1524,6 +2117,19 @@ public partial class MainWindow : Window
             cancellationTokenSource.Dispose();
 
             btnStartScan.IsEnabled = true;
+        InfrastructureManagementPage.OpenInDeviceProfileRequested += async device =>
+            await NavigateToDeviceProfileAsync(device);
+        InfrastructureManagementPage.WatchlistUpdated += async () =>
+            await _watchlistMonitor.RunCycleOnceAsync();
+        DeviceManagementPage.WatchlistUpdated += async () =>
+            await _watchlistMonitor.RunCycleOnceAsync();
+
+        _watchlistMonitor.AlertRaised += OnWatchlistAlertRaised;
+        _watchlistMonitor.SummaryUpdated += OnWatchlistSummaryUpdated;
+        _watchlistMonitor.Configure(
+            _appSettings.WatchlistEnabled,
+            _appSettings.WatchlistIntervalSeconds,
+            _appSettings.WatchlistFailureThreshold);
             btnStopScan.IsEnabled = false;
             btnSettings.IsEnabled = true;
             btnExportCsv.IsEnabled = _scanResults.Count > 0;
@@ -1640,6 +2246,19 @@ public partial class MainWindow : Window
             _isOuiUpdateInProgress = false;
             lblScanStatus.Text = previousStatus;
             btnStartScan.IsEnabled = true;
+        InfrastructureManagementPage.OpenInDeviceProfileRequested += async device =>
+            await NavigateToDeviceProfileAsync(device);
+        InfrastructureManagementPage.WatchlistUpdated += async () =>
+            await _watchlistMonitor.RunCycleOnceAsync();
+        DeviceManagementPage.WatchlistUpdated += async () =>
+            await _watchlistMonitor.RunCycleOnceAsync();
+
+        _watchlistMonitor.AlertRaised += OnWatchlistAlertRaised;
+        _watchlistMonitor.SummaryUpdated += OnWatchlistSummaryUpdated;
+        _watchlistMonitor.Configure(
+            _appSettings.WatchlistEnabled,
+            _appSettings.WatchlistIntervalSeconds,
+            _appSettings.WatchlistFailureThreshold);
             btnSettings.IsEnabled = true;
             DiscoveryOptions_Changed(this, new RoutedEventArgs());
         }
@@ -1781,6 +2400,50 @@ public partial class MainWindow : Window
     /// <summary>
     /// Xuất những kết quả đang hiển thị ra CSV UTF-8.
     /// </summary>
+    private const string ScanResultsGridKey = "ScanResults";
+    private long _lastScanColumnPopupClosedTick;
+    private static readonly HashSet<string> LockedScanColumns = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "ĐỊA CHỈ IPV4"
+    };
+
+    private void OpenScanColumnVisibilityPopup()
+    {
+        DataGridColumnManager.PopulatePopupList(
+            dgScanResults,
+            ScanResultsGridKey,
+            pnlScanColumnCheckBoxes,
+            txtScanColumnSummary,
+            LockedScanColumns);
+        PopupTransitionAnimation.Open(ScanColumnVisibilityPopup);
+    }
+
+    private void BtnToggleScanColumns_Click(object sender, RoutedEventArgs e)
+    {
+        if (ScanColumnVisibilityPopup.IsOpen)
+        {
+            PopupTransitionAnimation.Close(ScanColumnVisibilityPopup);
+            return;
+        }
+
+        if (Environment.TickCount64 - _lastScanColumnPopupClosedTick < 220)
+        {
+            return;
+        }
+
+        OpenScanColumnVisibilityPopup();
+    }
+
+    private void BtnShowAllScanColumns_Click(object sender, RoutedEventArgs e)
+    {
+        DataGridColumnManager.ShowAllColumns(
+            dgScanResults,
+            ScanResultsGridKey,
+            pnlScanColumnCheckBoxes,
+            txtScanColumnSummary,
+            LockedScanColumns);
+    }
+
     private void BtnExportCsv_Click(object sender, RoutedEventArgs e)
     {
         if (_scanResults.Count == 0)
@@ -1792,6 +2455,62 @@ public partial class MainWindow : Window
                 MessageBoxImage.Information);
             return;
         }
+
+        HashSet<string> visibleHeaders = DataGridColumnManager.GetVisibleHeaders(dgScanResults);
+        var columns = new (string Key, string Label, string? GridHeader, Func<HostScanResult, string?> Getter)[]
+        {
+            ("IP", "Địa chỉ IPv4", "ĐỊA CHỈ IPV4", r => r.IpAddress),
+            ("Status", "Trạng thái", "TRẠNG THÁI", r => r.Status),
+            ("PingMs", "Ping (ms)", "PING (MS)", r => r.RoundtripTimeMs?.ToString(CultureInfo.InvariantCulture) ?? string.Empty),
+            ("TcpRttMs", "TCP RTT (ms)", "TCP RTT (MS)", r => r.TcpResponseTimeMs?.ToString(CultureInfo.InvariantCulture) ?? string.Empty),
+            ("Hostname", "Hostname", "HOSTNAME", r => r.Hostname),
+            ("MAC", "MAC Address", "MAC ADDRESS", r => r.MacAddress),
+            ("Manufacturer", "Hãng (OUI)", "HÃNG (OUI)", r => r.Manufacturer),
+            ("OpenTcpPorts", "TCP Ports mở", "TCP PORTS MỞ", r => r.OpenTcpPorts),
+            ("OpenPortCount", "Số port mở", null, r => r.PortsScanned ? r.OpenPortCount.ToString(CultureInfo.InvariantCulture) : string.Empty),
+            ("TcpRespondedCount", "Số port TCP phản hồi", null, r => r.PortsScanned ? r.TcpRespondedCount.ToString(CultureInfo.InvariantCulture) : string.Empty),
+            ("TcpTimeoutCount", "Số port timeout", null, r => r.PortsScanned ? r.TcpTimeoutCount.ToString(CultureInfo.InvariantCulture) : string.Empty),
+            ("Details", "Chi tiết", "CHI TIẾT", r => r.Details)
+        };
+
+        var options = columns
+            .Select(c => new CsvExportColumnOption(
+                c.Key,
+                c.Label,
+                c.GridHeader,
+                c.GridHeader is null || visibleHeaders.Contains(c.GridHeader),
+                c.GridHeader is null))
+            .ToList();
+
+        var presets = new List<CsvExportPreset>
+        {
+            new("Danh sách IP cơ bản", new[] { "IP", "Status", "Hostname", "MAC", "Manufacturer" }),
+            new("Kỹ thuật / Port", new[] { "IP", "Status", "PingMs", "TcpRttMs", "Hostname", "MAC", "OpenTcpPorts", "Details" }),
+            new("Tất cả cột", columns.Select(c => c.Key).ToList())
+        };
+
+        int filteredCount = _scanResultsView.Cast<object>().Count();
+        var picker = new CsvExportColumnWindow(
+            "Xuất kết quả quét mạng (CSV)",
+            ScanResultsGridKey,
+            options,
+            _scanResults.Count,
+            filteredCount,
+            presets)
+        {
+            Owner = this
+        };
+
+        if (picker.ShowDialog() != true)
+        {
+            return;
+        }
+
+        var selectedSet = new HashSet<string>(picker.SelectedColumnKeys, StringComparer.OrdinalIgnoreCase);
+        var activeColumns = columns.Where(c => selectedSet.Contains(c.Key)).ToList();
+        IEnumerable<HostScanResult> sourceRows = picker.ExportFilteredOnly
+            ? _scanResultsView.Cast<HostScanResult>()
+            : _scanResults;
 
         var saveFileDialog = new SaveFileDialog
         {
@@ -1810,18 +2529,24 @@ public partial class MainWindow : Window
 
         try
         {
-            int exportedCount = CsvExportService.ExportScanResults(
-                saveFileDialog.FileName,
-                _scanResults.ToArray(),
-                _lastScanCidr,
-                _lastTimeoutMs,
-                _lastMaxConcurrency);
+            static string Csv(string? value) => "\"" + (value ?? string.Empty).Replace("\"", "\"\"") + "\"";
+            var rows = new List<string>
+            {
+                string.Join(",", activeColumns.Select(c => c.Key))
+            };
+            rows.AddRange(sourceRows.Select(item =>
+                string.Join(",", activeColumns.Select(c => Csv(c.Getter(item))))));
+            File.WriteAllText(saveFileDialog.FileName, string.Join(Environment.NewLine, rows), new System.Text.UTF8Encoding(true));
 
-            MessageBox.Show(
-                $"Đã xuất {exportedCount:N0} kết quả ra tệp CSV.\n\n{saveFileDialog.FileName}",
+            int exportedCount = rows.Count - 1;
+            string exportedPath = saveFileDialog.FileName;
+            ToastHost.Show(
                 "Xuất CSV thành công",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+                $"Đã xuất {exportedCount:N0} kết quả × {activeColumns.Count} cột ra tệp CSV.",
+                ToastKind.Success,
+                details: $"Đường dẫn tệp:\n{exportedPath}",
+                actionText: "Mở thư mục",
+                onAction: () => ToastHost.OpenContainingFolder(exportedPath));
 
             if (_appSettings.OpenCsvAfterExport)
             {

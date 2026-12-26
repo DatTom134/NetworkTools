@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json.Serialization;
 
 namespace NetworkTools.Models;
@@ -18,21 +19,61 @@ public sealed class InventoryDevice
     /// <summary>Mã tài sản nội bộ.</summary>
     public string AssetTag { get; set; } = string.Empty;
 
-    /// <summary>Người hoặc bộ phận phụ trách thiết bị.</summary>
+    /// <summary>Người phụ trách / sử dụng thiết bị.</summary>
     public string Owner { get; set; } = string.Empty;
+
+    /// <summary>Bộ phận / Phòng ban quản lý thiết bị.</summary>
+    public string Department { get; set; } = string.Empty;
+
+    [JsonIgnore]
+    public bool HasOwnerOrDepartment => !string.IsNullOrWhiteSpace(Owner) || !string.IsNullOrWhiteSpace(Department);
+
+    [JsonIgnore]
+    public string OwnerDepartmentLine
+    {
+        get
+        {
+            string dept = Department?.Trim() ?? string.Empty;
+            string owner = Owner?.Trim() ?? string.Empty;
+            if (!string.IsNullOrEmpty(dept) && !string.IsNullOrEmpty(owner))
+                return $"{dept} · {owner}";
+            return !string.IsNullOrEmpty(dept) ? dept : owner;
+        }
+    }
 
     /// <summary>Các trường mở rộng linh hoạt theo từng loại thiết bị (Camera, Mini PC, Công nghiệp, Switch...).</summary>
     public Dictionary<string, string> CustomAttributes { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Trạng thái cấp phát IP: Đang sử dụng, Giữ chỗ / Tạm vắng, hoặc Đã thu hồi.</summary>
+    /// <summary>Trạng thái cấp phát IP: Đang sử dụng, Giữ chỗ / Tạm vắng, hoặc Rảnh (Available).</summary>
     public string AllocationState { get; set; } = "Đang sử dụng";
 
     /// <summary>True nếu IP gắn với thiết bị này vẫn bị giữ chỗ (không cho cấp trùng cho máy khác).</summary>
     [JsonIgnore]
-    public bool IsIpAllocated => !string.Equals(AllocationState?.Trim(), "Đã thu hồi", StringComparison.OrdinalIgnoreCase);
+    public bool IsIpAllocated =>
+        !string.Equals(AllocationState?.Trim(), "Rảnh (Available)", StringComparison.OrdinalIgnoreCase) &&
+        !string.Equals(AllocationState?.Trim(), "Đã thu hồi", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>True nếu bản ghi đã có thông tin định danh thiết bị (Hostname, Mã tài sản, Chủ sở hữu, Bộ phận hoặc Loại thiết bị).</summary>
+    [JsonIgnore]
+    public bool HasDeviceIdentity =>
+        (!string.IsNullOrWhiteSpace(Hostname) && Hostname != "—") ||
+        !string.IsNullOrWhiteSpace(AssetTag) ||
+        !string.IsNullOrWhiteSpace(Owner) ||
+        !string.IsNullOrWhiteSpace(Department) ||
+        (!string.IsNullOrWhiteSpace(DeviceType) && DeviceType != "Chưa phân loại");
+
+    /// <summary>True nếu là thiết bị đang quản lý (đã cấp phát/giữ chỗ kể cả đang tắt, hoặc đã có hồ sơ định danh).</summary>
+    [JsonIgnore]
+    public bool IsManagedDevice => IsIpAllocated || HasDeviceIdentity;
 
     /// <summary>Linh kiện / thiết bị đi kèm (màn hình, case, UPS...). Có thể để trống nếu lắp sẵn từ xưởng.</summary>
     public List<string> AttachedComponents { get; set; } = new();
+
+    /// <summary>True nếu thiết bị được đánh dấu giám sát tự động (Watchlist / Auto-Ping).</summary>
+    public bool IsWatchlisted { get; set; }
+
+    [JsonIgnore]
+    public string WatchlistBadge => IsWatchlisted ? "★" : string.Empty;
 
     /// <summary>Danh sách các địa chỉ IP phụ (nếu thiết bị có nhiều card mạng / nhiều IP).</summary>
     public List<string> AdditionalIps { get; set; } = new();
@@ -59,6 +100,62 @@ public sealed class InventoryDevice
                     }
                 }
             }
+        }
+    }
+
+    /// <summary>Danh sách các địa chỉ IP phụ hợp lệ, loại trùng và loại IP chính.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<string> SecondaryIps
+    {
+        get
+        {
+            if (AdditionalIps is null || AdditionalIps.Count == 0)
+            {
+                return Array.Empty<string>();
+            }
+
+            string primary = IpAddress?.Trim() ?? string.Empty;
+            var result = new List<string>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (!string.IsNullOrWhiteSpace(primary) && primary != "—")
+            {
+                seen.Add(primary);
+            }
+
+            foreach (string extra in AdditionalIps)
+            {
+                string trimmed = extra?.Trim() ?? string.Empty;
+                if (trimmed.Length == 0 || trimmed == "—" || !seen.Add(trimmed))
+                {
+                    continue;
+                }
+
+                result.Add(trimmed);
+            }
+
+            return result;
+        }
+    }
+
+    [JsonIgnore]
+    public bool HasAdditionalIps => SecondaryIps.Count > 0;
+
+    [JsonIgnore]
+    public string AdditionalIpBadgeText => SecondaryIps.Count > 0 ? $"+{SecondaryIps.Count} IP" : string.Empty;
+
+    [JsonIgnore]
+    public string AllAssignedIpsTooltip
+    {
+        get
+        {
+            IReadOnlyList<string> secondary = SecondaryIps;
+            string primary = string.IsNullOrWhiteSpace(IpAddress) ? "—" : IpAddress.Trim();
+            if (secondary.Count == 0)
+            {
+                return $"IP chính: {primary}";
+            }
+
+            return $"Cùng thiết bị ({secondary.Count + 1} IP)\n• IP chính: {primary}\n• IP phụ: {string.Join(", ", secondary)}\nBấm nhãn +{secondary.Count} IP để mở rộng ngay trong bảng.";
         }
     }
 
@@ -177,4 +274,41 @@ public sealed class InventoryDevice
                 : reason;
         }
     }
+
+    /// <summary>
+    /// Tạo bản sao sâu duy nhất (Single Source of Truth) của toàn bộ trường dữ liệu bền vững.
+    /// Mọi nơi cần clone thiết bị phải gọi hàm này để tránh sót trường và gây mất dữ liệu âm thầm.
+    /// </summary>
+    public InventoryDevice Clone() => new()
+    {
+        DeviceId = DeviceId == Guid.Empty ? Guid.NewGuid() : DeviceId,
+        AssetTag = AssetTag,
+        Owner = Owner,
+        Department = Department,
+        AllocationState = string.IsNullOrWhiteSpace(AllocationState) ? "Đang sử dụng" : AllocationState,
+        IsWatchlisted = IsWatchlisted,
+        AttachedComponents = AttachedComponents is not null ? new List<string>(AttachedComponents) : new List<string>(),
+        CustomAttributes = CustomAttributes is not null
+            ? new Dictionary<string, string>(CustomAttributes, StringComparer.OrdinalIgnoreCase)
+            : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase),
+        AdditionalIps = AdditionalIps is not null ? new List<string>(AdditionalIps) : new List<string>(),
+        IpAddress = IpAddress,
+        Hostname = Hostname,
+        MacAddress = MacAddress,
+        Manufacturer = Manufacturer,
+        DeviceType = DeviceType,
+        OpenTcpPorts = OpenTcpPorts,
+        TcpRefusedPortCount = TcpRefusedPortCount,
+        Status = Status,
+        PingMs = PingMs,
+        LastSeen = LastSeen,
+        FirstSeen = FirstSeen,
+        Notes = Notes,
+        NetworkCidr = NetworkCidr,
+        Location = Location,
+        LastProbeAt = LastProbeAt,
+        LastProbeMethod = LastProbeMethod,
+        LastProbeSummary = LastProbeSummary,
+        LastStatusReason = LastStatusReason
+    };
 }

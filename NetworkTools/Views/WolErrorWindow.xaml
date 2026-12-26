@@ -8,14 +8,15 @@
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
+        Foreground="{DynamicResource ThemeTextPrimaryBrush}"
         ResizeMode="NoResize"
         ShowInTaskbar="False">
-    <Border Margin="14"
+    <Border x:Name="WolErrorRootBorder" Margin="14"
             Padding="20"
             CornerRadius="20"
             BorderThickness="1"
-            BorderBrush="#E6FFFFFF"
-            Background="#F5F8FBFF">
+            BorderBrush="{DynamicResource ThemeBorderBrush}"
+            Background="{DynamicResource ThemePopupBgBrush}">
         <Border.Effect>
             <DropShadowEffect Color="#1E3A8A" BlurRadius="26" ShadowDepth="8" Opacity="0.24" />
         </Border.Effect>
@@ -27,33 +28,33 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <Border Grid.Column="0" Width="40" Height="40" CornerRadius="12" Background="#FFE4E6" BorderBrush="#FDA4AF" BorderThickness="1" Margin="0,0,12,0">
-                    <TextBlock Text="!" FontSize="20" FontWeight="Bold" Foreground="#E11D48" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Border Grid.Column="0" Width="40" Height="40" CornerRadius="12" Background="{DynamicResource ThemeDangerSoftBrush}" BorderBrush="{DynamicResource ThemeDangerBorderBrush}" BorderThickness="1" Margin="0,0,12,0">
+                    <TextBlock Text="!" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource ThemeDangerBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="WAKE-ON-LAN CHƯA THỂ THỰC HIỆN" FontSize="10" FontWeight="Bold" Foreground="#E11D48" />
-                    <TextBlock x:Name="txtDeviceTarget" Text="Thiết bị đích" FontSize="17" FontWeight="SemiBold" Foreground="#0F172A" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="WAKE-ON-LAN CHƯA THỂ THỰC HIỆN" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ThemeDangerBrush}" />
+                    <TextBlock x:Name="txtDeviceTarget" Text="Thiết bị đích" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
                 <Button Grid.Column="2" Content="×" Style="{StaticResource AppSecondaryButtonStyle}"
                         Width="32" Height="32" MinHeight="32" Padding="0" VerticalAlignment="Top" Click="BtnClose_Click" />
             </Grid>
 
             <!-- Error Reason Box -->
-            <Border Background="#FFF1F2" BorderBrush="#FECDD3" BorderThickness="1" CornerRadius="12" Padding="12" Margin="0,0,0,12">
+            <Border Background="{DynamicResource ThemeDangerSoftBrush}" BorderBrush="{DynamicResource ThemeDangerBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="12" Margin="0,0,0,12">
                 <StackPanel>
-                    <TextBlock x:Name="txtErrorSummary" Text="Chi tiết lỗi" FontWeight="SemiBold" Foreground="#9F1239" TextWrapping="Wrap" />
-                    <TextBlock x:Name="txtErrorHint" Text="" FontSize="12" Foreground="#475569" Margin="0,4,0,0" TextWrapping="Wrap" />
+                    <TextBlock x:Name="txtErrorSummary" Text="Chi tiết lỗi" FontWeight="SemiBold" Foreground="{DynamicResource ThemeDangerBrush}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="txtErrorHint" Text="" FontSize="12" Foreground="{DynamicResource ThemeTextSecondaryBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
 
             <!-- Checklist for technician -->
-            <Border Background="#CCFFFFFF" BorderBrush="#DCE6F5" BorderThickness="1" CornerRadius="12" Padding="12" Margin="0,0,0,16">
+            <Border Background="{DynamicResource ThemeCardBrush}" BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="12" Margin="0,0,0,16">
                 <StackPanel>
-                    <TextBlock Text="KIỂM TRA NHANH NẾU MÁY VẪN KHÔNG TỰ BẬT" FontSize="10" FontWeight="Bold" Foreground="#64748B" Margin="0,0,0,8" />
-                    <TextBlock Text="1. Máy đích vẫn phải cắm dây nguồn điện và kết nối bằng dây mạng LAN (Ethernet)." FontSize="12" Foreground="#0F172A" TextWrapping="Wrap" Margin="0,0,0,4" />
-                    <TextBlock Text="2. Trong BIOS/UEFI: bật Wake on LAN / Power On by PCI-E và tắt ErP Ready." FontSize="12" Foreground="#0F172A" TextWrapping="Wrap" Margin="0,0,0,4" />
-                    <TextBlock Text="3. Trong Windows Device Manager: bật Wake on Magic Packet và tắt Fast Startup." FontSize="12" Foreground="#0F172A" TextWrapping="Wrap" Margin="0,0,0,4" />
-                    <TextBlock Text="4. Máy gửi và máy nhận cần nằm trong cùng dải mạng LAN / VLAN." FontSize="12" Foreground="#0F172A" TextWrapping="Wrap" />
+                    <TextBlock Text="KIỂM TRA NHANH NẾU MÁY VẪN KHÔNG TỰ BẬT" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,0,0,8" />
+                    <TextBlock Text="1. Máy đích vẫn phải cắm dây nguồn điện và kết nối bằng dây mạng LAN (Ethernet)." FontSize="12" Foreground="{DynamicResource ThemeTextPrimaryBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                    <TextBlock Text="2. Trong BIOS/UEFI: bật Wake on LAN / Power On by PCI-E và tắt ErP Ready." FontSize="12" Foreground="{DynamicResource ThemeTextPrimaryBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                    <TextBlock Text="3. Trong Windows Device Manager: bật Wake on Magic Packet và tắt Fast Startup." FontSize="12" Foreground="{DynamicResource ThemeTextPrimaryBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                    <TextBlock Text="4. Máy gửi và máy nhận cần nằm trong cùng dải mạng LAN / VLAN." FontSize="12" Foreground="{DynamicResource ThemeTextPrimaryBrush}" TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
 

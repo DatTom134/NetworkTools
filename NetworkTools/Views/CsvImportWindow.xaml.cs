@@ -24,6 +24,7 @@ public partial class CsvImportWindow : Window
     public CsvImportWindow()
     {
         InitializeComponent();
+        MotionHelper.AttachWindowContentFadeIn(this);
         dgColumnMappings.ItemsSource = _mappings;
     }
 

@@ -1,0 +1,111 @@
+<UserControl x:Class="NetworkTools.AppCaptionBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Height="38"
+             Loaded="AppCaptionBar_Loaded">
+    <UserControl.Resources>
+        <Style x:Key="SharedCaptionButtonStyle" TargetType="Button">
+            <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+            <Setter Property="Width" Value="42"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource ThemeTextPrimaryBrush}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome" Background="{TemplateBinding Background}" CornerRadius="7" Margin="2,0">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource ThemeCaptionHoverBgBrush}"/>
+                            </Trigger>
+                            <Trigger Property="Tag" Value="Win11Hover">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource ThemeCaptionHoverBgBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource ThemeSecondaryBtnPressedBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SharedCaptionCloseButtonStyle" TargetType="Button" BasedOn="{StaticResource SharedCaptionButtonStyle}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome" Background="{TemplateBinding Background}" CornerRadius="7" Margin="2,0">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="#E11D48"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="#BE123C"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Border x:Name="CaptionChrome"
+            Background="{DynamicResource ThemeCaptionBarBgBrush}"
+            BorderBrush="{DynamicResource ThemeCaptionBarBorderBrush}"
+            BorderThickness="0,0,0,1"
+            MouseLeftButtonDown="CaptionChrome_MouseLeftButtonDown">
+        <Grid Margin="14,0,6,0">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" IsHitTestVisible="False">
+                <Image Source="pack://application:,,,/Assets/logo.png"
+                       Width="20" Height="20" Margin="0,0,8,0"
+                       RenderOptions.BitmapScalingMode="HighQuality"/>
+                <TextBlock Text="NetworkTools"
+                           FontSize="12.5" FontWeight="SemiBold"
+                           Foreground="{DynamicResource ThemeTextPrimaryBrush}"
+                           VerticalAlignment="Center"/>
+                <TextBlock x:Name="txtSubtitle"
+                           Text=""
+                           FontSize="12"
+                           Foreground="{DynamicResource ThemeTextSecondaryBrush}"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button x:Name="btnMinimize"
+                        Style="{StaticResource SharedCaptionButtonStyle}"
+                        ToolTip="Thu nhỏ"
+                        Click="BtnMinimize_Click">
+                    <Path Data="M 0,4 L 10,4"
+                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                          StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                </Button>
+                <Button x:Name="btnMaxRestore"
+                        Style="{StaticResource SharedCaptionButtonStyle}"
+                        ToolTip="Phóng to / Thu gọn"
+                        Click="BtnMaxRestore_Click">
+                    <Path x:Name="MaxRestoreGlyph"
+                          Data="M 0,0 L 9,0 L 9,9 L 0,9 Z"
+                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                          StrokeThickness="1.3" Fill="Transparent"/>
+                </Button>
+                <Button x:Name="btnClose"
+                        Style="{StaticResource SharedCaptionCloseButtonStyle}"
+                        ToolTip="Đóng"
+                        Click="BtnClose_Click">
+                    <Path Data="M 0,0 L 9,9 M 9,0 L 0,9"
+                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                          StrokeThickness="1.35" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                </Button>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

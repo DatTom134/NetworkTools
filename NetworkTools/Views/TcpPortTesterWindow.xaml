@@ -3,85 +3,40 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:NetworkTools"
         Title="TCP Port Tester | NetworkTools"
-        Width="1080" Height="780" MinWidth="860" MinHeight="640"
+        Icon="pack://application:,,,/Assets/app.ico"
+        Width="1080" Height="818" MinWidth="860" MinHeight="678"
         WindowStartupLocation="CenterOwner" ResizeMode="CanResize"
-        Background="#F3F6FB" FontFamily="Segoe UI" FontSize="13"
+        Background="{DynamicResource ThemeAppBgBrush}"
+        Foreground="{DynamicResource ThemeTextPrimaryBrush}"
+        FontFamily="Segoe UI" FontSize="13"
         UseLayoutRounding="True" SnapsToDevicePixels="True" Closing="Window_Closing">
     <Window.Resources>
-        <SolidColorBrush x:Key="TextPrimaryBrush" Color="#17243A" />
-        <SolidColorBrush x:Key="TextSecondaryBrush" Color="#68778D" />
-        <SolidColorBrush x:Key="BorderBrush" Color="#E3E9F2" />
-        <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF" />
-        <SolidColorBrush x:Key="AccentBrush" Color="#2563EB" />
-        <SolidColorBrush x:Key="AccentHoverBrush" Color="#1D4ED8" />
-        <SolidColorBrush x:Key="SuccessBrush" Color="#16835D" />
-        <SolidColorBrush x:Key="DangerBrush" Color="#B42318" />
         <Style TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource ThemeTextPrimaryBrush}" />
             <Setter Property="FontFamily" Value="Segoe UI" />
         </Style>
         <Style x:Key="FieldLabelStyle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource ThemeTextSecondaryBrush}" />
             <Setter Property="Margin" Value="0,0,0,7" />
         </Style>
-        <Style TargetType="TextBox">
-            <Setter Property="MinHeight" Value="38" />
-            <Setter Property="Padding" Value="10,0" />
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="Background" Value="#F8FAFD" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-        </Style>
-        <Style x:Key="PrimaryButtonStyle" TargetType="Button">
-            <Setter Property="MinHeight" Value="38" />
-            <Setter Property="Padding" Value="14,6" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Background" Value="{StaticResource AccentBrush}" />
-            <Setter Property="Foreground" Value="White" />
-            <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="Background" Value="{StaticResource AccentHoverBrush}" /></Trigger>
-                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Chrome" Property="Opacity" Value="0.5" /></Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style x:Key="SecondaryButtonStyle" TargetType="Button" BasedOn="{StaticResource PrimaryButtonStyle}">
-            <Setter Property="Background" Value="White" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
-        </Style>
-        <Style x:Key="ResultsGridStyle" TargetType="DataGrid">
-            <Setter Property="AutoGenerateColumns" Value="False" />
+        <Style x:Key="PrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource AppPrimaryButtonStyle}" />
+        <Style x:Key="SecondaryButtonStyle" TargetType="Button" BasedOn="{StaticResource AppSecondaryButtonStyle}" />
+        <Style x:Key="ResultsGridStyle" TargetType="DataGrid" BasedOn="{StaticResource SharedDataGridStyle}">
             <Setter Property="IsReadOnly" Value="True" />
-            <Setter Property="CanUserAddRows" Value="False" />
-            <Setter Property="CanUserResizeRows" Value="False" />
             <Setter Property="SelectionMode" Value="Single" />
-            <Setter Property="SelectionUnit" Value="FullRow" />
-            <Setter Property="HeadersVisibility" Value="Column" />
-            <Setter Property="GridLinesVisibility" Value="Horizontal" />
-            <Setter Property="HorizontalGridLinesBrush" Value="#EDF1F6" />
-            <Setter Property="BorderThickness" Value="0" />
             <Setter Property="RowHeight" Value="36" />
-            <Setter Property="AlternatingRowBackground" Value="#FAFBFE" />
-            <Setter Property="RowBackground" Value="White" />
-            <Setter Property="CanUserSortColumns" Value="True" />
         </Style>
     </Window.Resources>
 
-    <Grid Margin="24">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="38" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <local:AppCaptionBar Grid.Row="0" Subtitle="TCP Port Tester" />
+        <Grid Grid.Row="1" Margin="24">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -90,17 +45,17 @@
 
         <Grid Grid.Row="0" Margin="0,0,0,20">
             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-            <Border Width="48" Height="48" CornerRadius="12" Background="#EAF1FF" VerticalAlignment="Center">
-                <TextBlock Text="TCP" FontSize="14" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" HorizontalAlignment="Center" />
+            <Border Width="48" Height="48" CornerRadius="12" Background="{DynamicResource ThemeAccentSoftBrush}" VerticalAlignment="Center">
+                <TextBlock Text="TCP" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource ThemeAccentBrush}" VerticalAlignment="Center" HorizontalAlignment="Center" />
             </Border>
             <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
                 <TextBlock Text="TCP Port Tester" FontSize="24" FontWeight="SemiBold" />
-                <TextBlock Text="Kiểm tra cổng TCP của máy in mạng, server và dịch vụ ứng dụng." Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0" />
+                <TextBlock Text="Kiểm tra cổng TCP của máy in mạng, server và dịch vụ ứng dụng." Foreground="{DynamicResource ThemeTextSecondaryBrush}" Margin="0,4,0,0" />
             </StackPanel>
             <Button x:Name="btnClearResults" Grid.Column="2" Content="Xóa kết quả" Style="{StaticResource SecondaryButtonStyle}" Click="BtnClearResults_Click" VerticalAlignment="Center" />
         </Grid>
 
-        <Border Grid.Row="1" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="20" Margin="0,0,0,18">
+        <Border Grid.Row="1" Background="{DynamicResource ThemeCardBrush}" BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="20" Margin="0,0,0,18">
             <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="1.45*" /><ColumnDefinition Width="1.25*" /><ColumnDefinition Width="0.8*" /></Grid.ColumnDefinitions>
@@ -117,7 +72,7 @@
                 <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,0,16,14">
                     <TextBlock Text="TCP PORTS" Style="{StaticResource FieldLabelStyle}" />
                     <TextBox x:Name="txtPorts" Text="80, 443, 515, 631, 9100" local:TextBoxHelper.Placeholder="VD: 80, 443, 3389, 8000-8010" ToolTip="Nhập các cổng phân cách bằng dấu phẩy; hỗ trợ dải như 8000-8010." />
-                    <TextBlock Text="Có thể nhập nhiều cổng hoặc dải cổng, ví dụ: 80,443,515,631,9100 hoặc 8000-8010. Tối đa 256 cổng mỗi lượt." FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,5,0,0" TextWrapping="Wrap" />
+                    <TextBlock Text="Có thể nhập nhiều cổng hoặc dải cổng, ví dụ: 80,443,515,631,9100 hoặc 8000-8010. Tối đa 256 cổng mỗi lượt." FontSize="11" Foreground="{DynamicResource ThemeTextSecondaryBrush}" Margin="0,5,0,0" TextWrapping="Wrap" />
                 </StackPanel>
                 <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,14">
                     <TextBlock Text="ĐỒNG THỜI" Style="{StaticResource FieldLabelStyle}" />
@@ -139,18 +94,18 @@
                     <Button x:Name="btnStartTest" Content="Kiểm tra cổng" Style="{StaticResource PrimaryButtonStyle}" MinWidth="135" Click="BtnStartTest_Click" />
                 </StackPanel>
 
-                <ProgressBar x:Name="prgTestProgress" Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3" Height="5" Margin="0,16,0,0" Minimum="0" Maximum="100" Value="0" Background="#E9EEF7" Foreground="{StaticResource AccentBrush}" BorderThickness="0" />
+                <ProgressBar x:Name="prgTestProgress" Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3" Height="5" Margin="0,16,0,0" Minimum="0" Maximum="100" Value="0" Background="{DynamicResource ThemeSubtleCardBrush}" Foreground="{DynamicResource ThemeAccentBrush}" BorderThickness="0" />
             </Grid>
         </Border>
 
-        <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="18">
+        <Border Grid.Row="2" Background="{DynamicResource ThemeCardBrush}" BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="18">
             <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                 <Grid Grid.Row="0" Margin="0,0,0,12">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                     <StackPanel>
                         <TextBlock Text="Kết quả kiểm tra" FontSize="17" FontWeight="SemiBold" />
-                        <TextBlock x:Name="lblTestStatus" Text="Sẵn sàng. Kết quả là kiểm tra kết nối TCP từ máy tính này đến máy đích." Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" />
+                        <TextBlock x:Name="lblTestStatus" Text="Sẵn sàng. Kết quả là kiểm tra kết nối TCP từ máy tính này đến máy đích." Foreground="{DynamicResource ThemeTextSecondaryBrush}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" />
                     </StackPanel>
                     <Button x:Name="btnExportCsv" Grid.Column="1" Content="Xuất CSV" Style="{StaticResource SecondaryButtonStyle}" MinWidth="100" IsEnabled="False" Click="BtnExportCsv_Click" VerticalAlignment="Center" />
                 </Grid>
@@ -162,7 +117,7 @@
                     <ComboBox x:Name="cmbResultStatusFilter" Grid.Column="1" Width="130" Height="34" Margin="8,0,0,0"
                               SelectionChanged="ResultStatusFilter_SelectionChanged" ToolTip="Lọc theo trạng thái TCP" />
                     <TextBlock x:Name="lblFilteredResultCount" Grid.Column="2" Text="0 kết quả" VerticalAlignment="Center"
-                               Foreground="{StaticResource TextSecondaryBrush}" Margin="10,0,0,0" />
+                               Foreground="{DynamicResource ThemeTextSecondaryBrush}" Margin="10,0,0,0" />
                 </Grid>
                 <DataGrid x:Name="dgPortResults" Grid.Row="2" Style="{StaticResource ResultsGridStyle}" MinHeight="180">
                     <DataGrid.Columns>
@@ -174,8 +129,9 @@
                         <DataGridTextColumn Header="THỜI GIAN" Binding="{Binding TestedAt, StringFormat={}{0:HH:mm:ss}}" Width="92" />
                     </DataGrid.Columns>
                 </DataGrid>
-                <TextBlock x:Name="lblResultSummary" Grid.Row="3" Text="Chưa có kết quả." FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,12,0,0" />
+                <TextBlock x:Name="lblResultSummary" Grid.Row="3" Text="Chưa có kết quả." FontSize="12" Foreground="{DynamicResource ThemeTextSecondaryBrush}" Margin="0,12,0,0" />
             </Grid>
         </Border>
+        </Grid>
     </Grid>
 </Window>

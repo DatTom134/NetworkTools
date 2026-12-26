@@ -38,6 +38,7 @@ public partial class TcpPortTesterWindow : Window
         string? initialTarget = null)
     {
         InitializeComponent();
+        MotionHelper.AttachWindowContentFadeIn(this);
         _openCsvAfterExport = openCsvAfterExport;
         if (!string.IsNullOrWhiteSpace(initialTarget))
         {

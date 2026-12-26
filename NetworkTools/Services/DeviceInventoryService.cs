@@ -62,15 +62,30 @@ public sealed class DeviceInventoryService
         }
     }
 
-    private List<InventoryDevice> LoadUnsafe()
+    private List<InventoryDevice> LoadUnsafe(bool throwOnCorrupt = false)
     {
         try
         {
             if (!File.Exists(_filePath)) return new List<InventoryDevice>();
-            return JsonSerializer.Deserialize<List<InventoryDevice>>(File.ReadAllText(_filePath)) ?? new();
+            List<InventoryDevice> loaded = JsonSerializer.Deserialize<List<InventoryDevice>>(File.ReadAllText(_filePath)) ?? new();
+            foreach (InventoryDevice item in loaded)
+            {
+                if (string.Equals(item.AllocationState?.Trim(), "Đã thu hồi", StringComparison.OrdinalIgnoreCase))
+                {
+                    item.AllocationState = "Rảnh (Available)";
+                }
+            }
+
+            return loaded;
         }
-        catch
+        catch (Exception ex)
         {
+            if (throwOnCorrupt)
+            {
+                throw new InvalidDataException(
+                    $"Không thể đọc hoặc phân tích tệp danh mục hiện có ({_filePath}). Đã hủy thao tác ghi đè để bảo vệ dữ liệu.",
+                    ex);
+            }
             return new List<InventoryDevice>();
         }
     }
@@ -79,12 +94,124 @@ public sealed class DeviceInventoryService
     {
         lock (FileSync)
         {
-            string? directory = Path.GetDirectoryName(_filePath);
-            if (!string.IsNullOrWhiteSpace(directory)) Directory.CreateDirectory(directory);
-            string json = JsonSerializer.Serialize(devices.OrderBy(x => x.Ipv4SortKey).ToList(), new JsonSerializerOptions { WriteIndented = true });
-            string tempPath = _filePath + ".tmp";
-            File.WriteAllText(tempPath, json);
-            File.Move(tempPath, _filePath, true);
+            SaveUnsafe(devices);
+        }
+    }
+
+    /// <summary>
+    /// Hợp nhất an toàn theo từng trường (delta so với baseline) lên bản mới nhất trên đĩa,
+    /// tránh ghi đè mất thông tin hồ sơ khi nhiều trang hoặc tác vụ Ping/Scan chạy song song.
+    /// </summary>
+    public List<InventoryDevice> SaveMerged(IReadOnlyList<InventoryDevice> baseline, IReadOnlyList<InventoryDevice> current)
+    {
+        lock (FileSync)
+        {
+            List<InventoryDevice> diskDevices = LoadUnsafe(throwOnCorrupt: true);
+            if (baseline.Count == 0 && diskDevices.Count == 0)
+            {
+                SaveUnsafe(current);
+                return current.ToList();
+            }
+
+            var baselineMap = baseline
+                .Where(d => d.DeviceId != Guid.Empty)
+                .GroupBy(d => d.DeviceId)
+                .ToDictionary(g => g.Key, g => g.First());
+
+            var currentIds = current
+                .Where(d => d.DeviceId != Guid.Empty)
+                .Select(d => d.DeviceId)
+                .ToHashSet();
+
+            // 1. Xóa các thiết bị có trong baseline nhưng đã bị người dùng xóa khỏi current
+            var deletedIds = baselineMap.Keys.Where(id => !currentIds.Contains(id)).ToHashSet();
+            if (deletedIds.Count > 0)
+            {
+                diskDevices.RemoveAll(d => deletedIds.Contains(d.DeviceId));
+            }
+
+            var diskMap = diskDevices
+                .Where(d => d.DeviceId != Guid.Empty)
+                .GroupBy(d => d.DeviceId)
+                .ToDictionary(g => g.Key, g => g.First());
+
+            // 2. Áp dụng chỉ các trường thay đổi so với baseline lên bản mới nhất trên đĩa
+            foreach (InventoryDevice cur in current)
+            {
+                if (cur.DeviceId == Guid.Empty) continue;
+
+                if (baselineMap.TryGetValue(cur.DeviceId, out InventoryDevice? baseDev))
+                {
+                    if (diskMap.TryGetValue(cur.DeviceId, out InventoryDevice? diskDev))
+                    {
+                        ApplyChangedFields(baseDev, cur, diskDev);
+                    }
+                }
+                else if (!diskMap.ContainsKey(cur.DeviceId))
+                {
+                    diskDevices.Add(cur);
+                    diskMap[cur.DeviceId] = cur;
+                }
+            }
+
+            SaveUnsafe(diskDevices);
+            return diskDevices;
+        }
+    }
+
+    private void SaveUnsafe(IEnumerable<InventoryDevice> devices)
+    {
+        string? directory = Path.GetDirectoryName(_filePath);
+        if (!string.IsNullOrWhiteSpace(directory)) Directory.CreateDirectory(directory);
+        string json = JsonSerializer.Serialize(devices.OrderBy(x => x.Ipv4SortKey).ToList(), new JsonSerializerOptions { WriteIndented = true });
+        string tempPath = _filePath + ".tmp";
+        File.WriteAllText(tempPath, json);
+        File.Move(tempPath, _filePath, true);
+    }
+
+    private static void ApplyChangedFields(InventoryDevice baseline, InventoryDevice current, InventoryDevice target)
+    {
+        if (!string.Equals(baseline.AssetTag, current.AssetTag, StringComparison.Ordinal)) target.AssetTag = current.AssetTag;
+        if (!string.Equals(baseline.Owner, current.Owner, StringComparison.Ordinal)) target.Owner = current.Owner;
+        if (!string.Equals(baseline.Department, current.Department, StringComparison.Ordinal)) target.Department = current.Department;
+        if (!string.Equals(baseline.AllocationState, current.AllocationState, StringComparison.Ordinal)) target.AllocationState = current.AllocationState;
+        if (baseline.IsWatchlisted != current.IsWatchlisted) target.IsWatchlisted = current.IsWatchlisted;
+        if (!string.Equals(baseline.IpAddress, current.IpAddress, StringComparison.Ordinal)) target.IpAddress = current.IpAddress;
+        if (!string.Equals(baseline.Hostname, current.Hostname, StringComparison.Ordinal)) target.Hostname = current.Hostname;
+        if (!string.Equals(baseline.MacAddress, current.MacAddress, StringComparison.Ordinal)) target.MacAddress = current.MacAddress;
+        if (!string.Equals(baseline.Manufacturer, current.Manufacturer, StringComparison.Ordinal)) target.Manufacturer = current.Manufacturer;
+        if (!string.Equals(baseline.DeviceType, current.DeviceType, StringComparison.Ordinal)) target.DeviceType = current.DeviceType;
+        if (!string.Equals(baseline.OpenTcpPorts, current.OpenTcpPorts, StringComparison.Ordinal)) target.OpenTcpPorts = current.OpenTcpPorts;
+        if (baseline.TcpRefusedPortCount != current.TcpRefusedPortCount) target.TcpRefusedPortCount = current.TcpRefusedPortCount;
+        if (baseline.Status != current.Status) target.Status = current.Status;
+        if (baseline.PingMs != current.PingMs) target.PingMs = current.PingMs;
+        if (baseline.LastSeen != current.LastSeen) target.LastSeen = current.LastSeen;
+        if (baseline.FirstSeen != current.FirstSeen) target.FirstSeen = current.FirstSeen;
+        if (!string.Equals(baseline.Notes, current.Notes, StringComparison.Ordinal)) target.Notes = current.Notes;
+        if (!string.Equals(baseline.NetworkCidr, current.NetworkCidr, StringComparison.Ordinal)) target.NetworkCidr = current.NetworkCidr;
+        if (!string.Equals(baseline.Location, current.Location, StringComparison.Ordinal)) target.Location = current.Location;
+        if (baseline.LastProbeAt != current.LastProbeAt) target.LastProbeAt = current.LastProbeAt;
+        if (!string.Equals(baseline.LastProbeMethod, current.LastProbeMethod, StringComparison.Ordinal)) target.LastProbeMethod = current.LastProbeMethod;
+        if (!string.Equals(baseline.LastProbeSummary, current.LastProbeSummary, StringComparison.Ordinal)) target.LastProbeSummary = current.LastProbeSummary;
+        if (!string.Equals(baseline.LastStatusReason, current.LastStatusReason, StringComparison.Ordinal)) target.LastStatusReason = current.LastStatusReason;
+
+        if (!(baseline.AttachedComponents ?? new()).SequenceEqual(current.AttachedComponents ?? new(), StringComparer.Ordinal))
+        {
+            target.AttachedComponents = new List<string>(current.AttachedComponents ?? new List<string>());
+        }
+
+        if (!(baseline.AdditionalIps ?? new()).SequenceEqual(current.AdditionalIps ?? new(), StringComparer.OrdinalIgnoreCase))
+        {
+            target.AdditionalIps = new List<string>(current.AdditionalIps ?? new List<string>());
+        }
+
+        var baseAttrs = baseline.CustomAttributes ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var curAttrs = current.CustomAttributes ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        bool attrsEqual = baseAttrs.Count == curAttrs.Count &&
+                          baseAttrs.All(kv => curAttrs.TryGetValue(kv.Key, out string? v) && string.Equals(kv.Value, v, StringComparison.Ordinal));
+        if (!attrsEqual)
+        {
+            target.CustomAttributes = new Dictionary<string, string>(curAttrs, StringComparer.OrdinalIgnoreCase);
         }
     }
 
@@ -559,13 +686,23 @@ public sealed class DeviceInventoryService
         IEnumerable<HostScanResult> scanResults,
         string? scanCidr = null)
     {
-        // Xây chỉ mục một lần để hợp nhất dữ liệu scan tuyến tính theo số thiết bị.
+        // Xây chỉ mục một lần để hợp nhất dữ liệu scan tuyến tính theo số thiết bị (gồm cả IP phụ).
         var byIp = new Dictionary<string, InventoryDevice>(inventory.Count, StringComparer.OrdinalIgnoreCase);
         foreach (InventoryDevice device in inventory)
         {
-            if (!string.IsNullOrWhiteSpace(device.IpAddress))
+            if (!string.IsNullOrWhiteSpace(device.IpAddress) && device.IpAddress != "—")
             {
                 byIp[device.IpAddress] = device;
+            }
+        }
+        foreach (InventoryDevice device in inventory)
+        {
+            foreach (string extraIp in device.AdditionalIps)
+            {
+                if (!string.IsNullOrWhiteSpace(extraIp) && extraIp != "—" && !byIp.ContainsKey(extraIp))
+                {
+                    byIp[extraIp] = device;
+                }
             }
         }
 
@@ -586,14 +723,29 @@ public sealed class DeviceInventoryService
             string probeMethod = result.PortsScanned ? "ICMP + TCP" : "ICMP";
             string reason = BuildStatusReason(result, tcpResponded);
 
+            string cleanHostname = Clean(result.Hostname);
+            string cleanMac = Clean(result.MacAddress);
+            bool hasLiveEvidence = result.IsAlive ||
+                result.OpenPortCount > 0 ||
+                tcpResponded ||
+                (cleanMac != "—" && !string.IsNullOrWhiteSpace(cleanMac)) ||
+                (cleanHostname != "—" && !string.IsNullOrWhiteSpace(cleanHostname));
+
             if (!byIp.TryGetValue(result.IpAddress, out InventoryDevice? existing))
             {
+                if (!hasLiveEvidence)
+                {
+                    // Không tạo bản ghi rác trong danh mục cho các IP chết/chưa từng gán thiết bị.
+                    continue;
+                }
+
                 existing = new InventoryDevice
                 {
                     IpAddress = result.IpAddress,
-                    Hostname = Clean(result.Hostname),
-                    MacAddress = Clean(result.MacAddress),
+                    Hostname = cleanHostname,
+                    MacAddress = cleanMac,
                     Manufacturer = Clean(result.Manufacturer),
+                    AllocationState = "Đang sử dụng",
                     OpenTcpPorts = result.PortsScanned ? Clean(result.OpenTcpPorts) : "Not scanned",
                     TcpRefusedPortCount = result.PortsScanned
                         ? Math.Max(0, result.TcpRespondedCount - result.OpenPortCount)
@@ -613,9 +765,15 @@ public sealed class DeviceInventoryService
                 continue;
             }
 
+            // Bảo toàn trạng thái "Rảnh (Available)" khi quét lại (không tự động chuyển về "Đang sử dụng").
+            string preservedAllocationState = string.Equals(existing.AllocationState?.Trim(), "Đã thu hồi", StringComparison.OrdinalIgnoreCase)
+                ? "Rảnh (Available)"
+                : existing.AllocationState ?? "Đang sử dụng";
+
             existing.Hostname = Prefer(result.Hostname, existing.Hostname);
             existing.MacAddress = Prefer(result.MacAddress, existing.MacAddress);
             existing.Manufacturer = Prefer(result.Manufacturer, existing.Manufacturer);
+            existing.AllocationState = string.IsNullOrWhiteSpace(preservedAllocationState) ? "Đang sử dụng" : preservedAllocationState;
             existing.OpenTcpPorts = result.PortsScanned ? Clean(result.OpenTcpPorts) : "Not scanned";
             existing.TcpRefusedPortCount = result.PortsScanned
                 ? Math.Max(0, result.TcpRespondedCount - result.OpenPortCount)

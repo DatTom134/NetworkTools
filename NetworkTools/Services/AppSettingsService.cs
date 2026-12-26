@@ -51,6 +51,20 @@ public static class AppSettingsService
                 .Take(20)
                 .ToList();
 
+            var mergedShortcuts = AppSettings.CreateDefaultShortcuts();
+            if (settings.Shortcuts is not null)
+            {
+                foreach (var kv in settings.Shortcuts)
+                {
+                    if (!string.IsNullOrWhiteSpace(kv.Key) && kv.Value is not null)
+                    {
+                        mergedShortcuts[kv.Key] = kv.Value;
+                    }
+                }
+            }
+            settings.Shortcuts = mergedShortcuts;
+            if (string.IsNullOrWhiteSpace(settings.ThemeMode)) settings.ThemeMode = "Light";
+
             return settings;
         }
         catch (Exception ex) when (
@@ -86,6 +100,8 @@ public static class AppSettingsService
     private static bool IsValid(AppSettings settings)
     {
         return settings.DefaultTimeoutMs is >= 1 and <= NetworkScanner.MAX_TIMEOUT_MS &&
-               settings.DefaultConcurrency is >= 1 and <= NetworkScanner.MAX_CONCURRENT_PINGS;
+               settings.DefaultConcurrency is >= 1 and <= NetworkScanner.MAX_CONCURRENT_PINGS &&
+               settings.WatchlistIntervalSeconds is >= 5 and <= 3600 &&
+               settings.WatchlistFailureThreshold is >= 1 and <= 10;
     }
 }

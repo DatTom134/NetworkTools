@@ -1,0 +1,2507 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <title>NetworkTools Sơ đồ 2D/3D</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body { width: 100%; height: 100%; overflow: hidden; font-family: 'Segoe UI', system-ui, sans-serif; background: radial-gradient(circle at 30% 20%, #0f172a 0%, #090e1a 60%, #04070e 100%); color: #f8fafc; }
+    #canvasHost { width: 100%; height: 100%; position: relative; }
+
+    .glass-panel {
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.84);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 12px;
+      padding: 8px 12px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.42);
+    }
+
+    .hud-top {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      pointer-events: none; gap: 8px; flex-wrap: wrap; z-index: 25;
+    }
+    .controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    button, select, input { font-family: inherit; }
+    button {
+      background: rgba(30, 41, 59, 0.9); color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.28); border-radius: 8px;
+      padding: 5px 10px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px; transition: all .15s;
+    }
+    button:hover { background: rgba(37, 99, 235, 0.38); border-color: #60a5fa; color: #fff; }
+    button.active { background: #2563eb; border-color: #93c5fd; color: #fff; }
+    button.mode-move.active { background: #d97706; border-color: #fcd34d; color: #fff; }
+    button.mode-draw.active { background: #059669; border-color: #6ee7b7; color: #fff; }
+    button.primary { background: #2563eb; border-color: #60a5fa; color: #fff; }
+    button.danger { background: rgba(225, 29, 72, 0.28); border-color: rgba(251, 113, 133, 0.55); color: #fda4af; }
+    button.danger:hover { background: #e11d48; color: #fff; }
+    .dim-switch { display: inline-flex; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(148,163,184,0.3); border-radius: 8px; padding: 2px; gap: 2px; }
+    .dim-switch button { border: none; padding: 4px 10px; border-radius: 6px; }
+    .stats { font-size: 11.5px; color: #cbd5e1; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .dot-green { background: #10b981; box-shadow: 0 0 8px #10b981; }
+    .dot-red { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+    .dot-amber { background: #f59e0b; box-shadow: 0 0 8px #f59e0b; }
+
+    .sub-hud {
+      position: absolute; top: 62px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      pointer-events: none; gap: 8px; flex-wrap: wrap; z-index: 24;
+    }
+    .tree-wrap { position: relative; pointer-events: auto; }
+    #spaceTreeBtn { min-width: 220px; justify-content: space-between; padding: 6px 12px; background: rgba(15, 23, 42, 0.88); }
+    #spaceTreeDropdown {
+      position: absolute; top: calc(100% + 6px); left: 0; width: 290px; max-height: 360px; overflow-y: auto;
+      display: none; z-index: 35; padding: 6px;
+    }
+    .tree-node {
+      padding: 6px 10px; border-radius: 7px; font-size: 12px; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center; color: #e2e8f0;
+    }
+    .tree-node:hover { background: rgba(37, 99, 235, 0.3); }
+    .tree-node.selected { background: #2563eb; color: #fff; font-weight: 600; }
+    .tree-building { font-weight: 700; color: #93c5fd; margin-top: 4px; }
+    .tree-floor { padding-left: 22px; font-size: 11.5px; color: #cbd5e1; }
+    .tree-count { font-size: 10.5px; opacity: 0.78; }
+
+    .tool-bar { display: none; gap: 6px; align-items: center; flex-wrap: wrap; }
+
+    #btnToggleDrawer { position: absolute; left: 12px; top: 112px; z-index: 22; padding: 8px 12px; border-radius: 10px; }
+    #deviceDrawer {
+      position: absolute; left: 12px; top: 112px; bottom: 76px; width: 310px;
+      display: none; flex-direction: column; z-index: 23; padding: 12px;
+    }
+    .drawer-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .drawer-filters { display: flex; gap: 4px; margin: 6px 0 6px; }
+    .drawer-filters button { flex: 1; justify-content: center; font-size: 10.5px; padding: 4px 6px; }
+    .drawer-bulk-row { display: flex; gap: 5px; margin-bottom: 8px; }
+    .drawer-bulk-row button { flex: 1; justify-content: center; font-size: 10.5px; padding: 4px 6px; }
+    #drawerList { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; padding-right: 2px; }
+    .drawer-item {
+      background: rgba(30, 41, 59, 0.72); border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 8px; padding: 7px 9px; cursor: grab; display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    }
+    .drawer-item:hover { border-color: #60a5fa; background: rgba(30, 41, 59, 0.95); }
+    .drawer-item-info { min-width: 0; }
+    .drawer-item-title { font-size: 12px; font-weight: 600; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .drawer-item-sub { font-size: 10.5px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .drawer-item-actions { display: flex; gap: 4px; flex-shrink: 0; }
+    .drawer-item-actions button { padding: 3px 7px; font-size: 10.5px; }
+
+    #selectionBar {
+      position: absolute; bottom: 78px; left: 50%; transform: translateX(-50%);
+      display: none; gap: 8px; align-items: center; z-index: 28;
+      border-color: rgba(56, 189, 248, 0.65); background: rgba(15, 23, 42, 0.92);
+    }
+    #shapePropsBar {
+      position: absolute; bottom: 78px; right: 14px;
+      display: none; gap: 6px; align-items: center; flex-wrap: wrap; max-width: 760px; z-index: 28;
+      border-color: rgba(16, 185, 129, 0.65); background: rgba(15, 23, 42, 0.94);
+    }
+    .prop-field { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: #cbd5e1; }
+    .prop-field input[type="number"] { width: 56px; padding: 3px 5px; font-size: 11.5px; }
+    .layers-wrap { position: relative; display: inline-flex; }
+    #layersPopover {
+      position: absolute; top: calc(100% + 8px); right: 0; width: 210px;
+      display: none; flex-direction: column; gap: 6px; z-index: 36; padding: 10px 12px;
+    }
+    #layersPopover label { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #e2e8f0; cursor: pointer; }
+    .align-sep { width: 1px; height: 18px; background: rgba(148,163,184,0.3); margin: 0 2px; }
+    #liveMeasureTag {
+      position: absolute; display: none; pointer-events: none; z-index: 35;
+      background: rgba(15, 23, 42, 0.92); color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.65); border-radius: 7px;
+      padding: 4px 8px; font-size: 11.5px; font-weight: 700;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.4); white-space: nowrap;
+    }
+    button:disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+    #selectionBox {
+      position: absolute; display: none; pointer-events: none; z-index: 29;
+      border: 1.5px solid #38bdf8; background: rgba(56, 189, 248, 0.16); border-radius: 4px;
+    }
+
+    #floorDropOverlay {
+      position: absolute; right: 14px; top: 112px; width: 265px; max-height: 70vh; overflow-y: auto;
+      display: none; z-index: 30; padding: 12px;
+      border-color: rgba(245, 158, 11, 0.55); background: rgba(15, 23, 42, 0.92);
+    }
+    .drop-title { font-size: 11px; font-weight: 700; color: #fcd34d; margin-bottom: 8px; text-transform: uppercase; }
+    .drop-building { margin-bottom: 8px; }
+    .drop-building-name { font-size: 11.5px; font-weight: 700; color: #93c5fd; margin-bottom: 4px; }
+    .drop-floors { display: flex; flex-wrap: wrap; gap: 5px; }
+    .drop-floor-chip {
+      padding: 6px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 600;
+      background: rgba(30, 41, 59, 0.9); border: 1px dashed rgba(148, 163, 184, 0.45); color: #e2e8f0;
+      transition: all .12s;
+    }
+    .drop-floor-chip.hover { background: rgba(217, 119, 6, 0.45); border: 1.5px solid #fcd34d; color: #fff; transform: scale(1.04); }
+
+    .cam-pad { position: absolute; bottom: 14px; left: 14px; display: flex; flex-direction: column; gap: 6px; z-index: 20; }
+    .cam-row { display: flex; gap: 5px; align-items: center; }
+    .hint { font-size: 10.5px; color: #94a3b8; margin-top: 2px; }
+
+    #edgeIndicator { position: absolute; inset: 0; pointer-events: none; display: none; z-index: 15; border: 3px dashed rgba(245, 158, 11, 0.45); }
+    #tooltip {
+      position: absolute; display: none; pointer-events: none; z-index: 32;
+      background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(96, 165, 250, 0.45);
+      border-radius: 10px; padding: 8px 11px; font-size: 11.5px; line-height: 1.45;
+      box-shadow: 0 12px 24px rgba(0,0,0,0.45); max-width: 260px;
+    }
+    #inspectorCard { position: absolute; bottom: 14px; right: 14px; width: 290px; display: none; z-index: 22; }
+    #inspectorCard h4 { font-size: 13.5px; color: #fff; margin-bottom: 4px; }
+    #inspectorCard .meta { font-size: 11.5px; color: #94a3b8; line-height: 1.5; margin-bottom: 8px; }
+    #inspectorCard .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    #spaceModalBackdrop {
+      position: absolute; inset: 0; background: rgba(2, 6, 23, 0.72); backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center; z-index: 40;
+    }
+    #spaceModal {
+      width: 680px; max-width: 94vw; max-height: 86vh; overflow-y: auto;
+      background: #0f172a; border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 16px; padding: 18px; box-shadow: 0 24px 48px rgba(0,0,0,0.6);
+    }
+    #spaceModal h3 { font-size: 16px; margin-bottom: 4px; }
+    #spaceModal p.sub { font-size: 11.5px; color: #94a3b8; margin-bottom: 14px; }
+    .section-title { font-size: 11px; font-weight: 700; color: #60a5fa; letter-spacing: 0.04em; margin: 12px 0 6px; text-transform: uppercase; }
+    .row-item {
+      display: grid; grid-template-columns: 1fr 90px auto; gap: 8px; align-items: center;
+      margin-bottom: 6px; background: rgba(30, 41, 59, 0.6); padding: 6px 8px; border-radius: 8px;
+    }
+    .map-item {
+      display: grid; grid-template-columns: 1fr 180px 90px; gap: 8px; align-items: center;
+      margin-bottom: 6px; background: rgba(30, 41, 59, 0.6); padding: 6px 8px; border-radius: 8px; font-size: 12px;
+    }
+    input[type="text"], input[type="number"], select {
+      background: #1e293b; color: #f8fafc; border: 1px solid rgba(148, 163, 184, 0.32);
+      border-radius: 6px; padding: 5px 8px; font-size: 12px; user-select: text;
+    }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  </style>
+</head>
+<body>
+  <div id="canvasHost"></div>
+  <div id="edgeIndicator"></div>
+  <div id="selectionBox"></div>
+  <div id="liveMeasureTag"></div>
+
+  <div class="hud-top">
+    <div class="glass-panel stats">
+      <span>🌐 <strong>Sơ đồ Công ty</strong></span>
+      <span id="lblSummary">Đang tải...</span>
+      <span><i class="dot dot-green"></i> Online</span>
+      <span><i class="dot dot-red"></i> Offline</span>
+      <span><i class="dot dot-amber"></i> Cảnh báo / ★</span>
+    </div>
+    <div class="glass-panel controls">
+      <div class="dim-switch">
+        <button id="btnDim2D" title="Mặt bằng phẳng 2D chuẩn CAD để vẽ & chỉnh sửa dễ dàng">2D</button>
+        <button id="btnDim3D" class="active" title="Phối cảnh 3D xoay 360°">3D</button>
+      </div>
+      <button id="btnModeView" class="active">👁 Xem</button>
+      <button id="btnBoxSelectMode">⬚ Chọn vùng</button>
+      <button id="btnModeMove" class="mode-move">✋ Di dời thiết bị</button>
+      <button id="btnModeDraw" class="mode-draw">✎ Vẽ &amp; Cắt không gian</button>
+      <button id="btnUndo" title="Hoàn tác (Ctrl+Z)" disabled>↩</button>
+      <button id="btnRedo" title="Làm lại (Ctrl+Y)" disabled>↪</button>
+      <button id="btnOpenSpaceModal" class="primary">⚙ Xưởng &amp; Tầng</button>
+      <button id="btnInfraOnly">Hạ tầng lõi</button>
+      <button id="btnToggleLabels" class="active">Nhãn IP</button>
+      <div class="layers-wrap">
+        <button id="btnLayers">🗂 Lớp ▾</button>
+        <div id="layersPopover" class="glass-panel">
+          <strong style="font-size:11px; color:#93c5fd; text-transform:uppercase;">Hiển thị Lớp</strong>
+          <label><input type="checkbox" id="chkLayerArch" checked /> Kiến trúc (Phòng/Tường/Cửa)</label>
+          <label><input type="checkbox" id="chkLayerRack" checked /> Tủ Rack</label>
+          <label><input type="checkbox" id="chkLayerDevices" checked /> Thiết bị mạng</label>
+          <label><input type="checkbox" id="chkLayerLinks" checked /> Đường dây kết nối</label>
+          <label><input type="checkbox" id="chkLayerLabels" checked /> Nhãn tên / IP</label>
+        </div>
+      </div>
+      <button id="btnExportPng" title="Xuất ảnh mặt bằng/phối cảnh PNG">📷 Xuất PNG</button>
+      <button id="btnResetCam">Toàn cảnh</button>
+    </div>
+  </div>
+
+  <div class="sub-hud">
+    <div class="tree-wrap">
+      <button id="spaceTreeBtn" class="glass-panel">
+        <span id="lblSpaceTreeSelected">🌐 Toàn bộ công ty</span>
+        <span>▾</span>
+      </button>
+      <div id="spaceTreeDropdown" class="glass-panel"></div>
+    </div>
+
+    <div class="glass-panel tool-bar" id="moveToolBar">
+      <span style="font-size:11px; color:#fcd34d; font-weight:700;">DI DỜI (KHÓA XOAY):</span>
+      <button id="btnAxisXZ" class="active">Mặt sàn X–Z</button>
+      <button id="btnAxisY">Trục cao Y</button>
+      <button id="btnSnapGrid" class="active">Snap</button>
+      <span style="font-size:11px; color:#cbd5e1;">Kéo sát viền để trượt camera · Thả vào Xưởng/Tầng bên phải</span>
+    </div>
+
+    <div class="glass-panel tool-bar" id="drawToolBar">
+      <span style="font-size:11px; color:#6ee7b7; font-weight:700;">VẼ &amp; CẮT (ĐÃ CÔ LẬP TẦNG):</span>
+      <button id="btnToolRoom" class="active">▭ Phòng</button>
+      <button id="btnToolPoly">⬠ Đa giác</button>
+      <button id="btnToolWall">╱ Tường</button>
+      <button id="btnToolRack">▤ Rack</button>
+      <button id="btnToolDoor">🚪 Cửa</button>
+      <button id="btnToolWindow">🪟 Cửa sổ</button>
+      <button id="btnToolStair">🪜 Cầu thang</button>
+      <button id="btnToolText">𝐓 Ghi chú</button>
+      <button id="btnToolLink">🔗 Nối dây</button>
+      <select id="selLinkType" style="display:none; padding:3px 6px; font-size:11px;">
+        <option value="lan">LAN Cat6</option>
+        <option value="fiber">Cáp quang</option>
+        <option value="wifi">Wi-Fi</option>
+      </select>
+      <button id="btnToolMeasure">📏 Đo</button>
+      <button id="btnToolEditShape" title="Bấm vào khối để kéo đỉnh / nhập kích thước">✂ Sửa</button>
+      <button id="btnToolErase" class="danger">🗑 Xóa</button>
+      <button id="btnObjSnap" class="active" title="Bắt điểm góc & trung điểm của tường/phòng lân cận">🧲 Snap điểm</button>
+      <input type="text" id="txtDrawLabel" placeholder="Tên phòng / rack..." style="width:125px;" />
+      <input type="color" id="clrDrawColor" value="#2563eb" style="width:28px; height:26px; padding:0; border:none; background:none; cursor:pointer;" />
+    </div>
+  </div>
+
+  <button id="btnToggleDrawer" class="glass-panel">📋 Danh sách thiết bị (<span id="lblDrawerBadge">0</span>)</button>
+
+  <div id="deviceDrawer" class="glass-panel">
+    <div class="drawer-header">
+      <strong style="font-size:12.5px;">📋 Gọi thiết bị ra sơ đồ</strong>
+      <button id="btnCloseDrawer" style="padding:2px 8px;">✕ Ẩn</button>
+    </div>
+    <input type="text" id="txtDrawerSearch" placeholder="Tìm IP, tên máy, loại..." />
+    <div class="drawer-filters">
+      <button id="btnFilterUnplaced">Chưa đặt</button>
+      <button id="btnFilterPlaced">Đã đặt</button>
+      <button id="btnFilterAll" class="active">Tất cả</button>
+    </div>
+    <div class="drawer-bulk-row">
+      <button id="btnClearFloorNodes" class="danger" title="Gỡ tất cả node trên tầng đang xem về mục Chưa đặt">🧹 Dọn tầng đang xem</button>
+      <button id="btnRestoreAllNodes" title="Hiện lại tất cả thiết bị">↺ Hiện tất cả</button>
+    </div>
+    <div id="drawerList"></div>
+  </div>
+
+  <div id="selectionBar" class="glass-panel">
+    <span id="lblSelectedCount" style="font-size:12px; font-weight:700; color:#38bdf8;">Đã chọn 0 thiết bị</span>
+    <span class="align-sep"></span>
+    <button id="btnAlignLeft" title="Căn thẳng mép trái">⬅</button>
+    <button id="btnAlignCenterX" title="Căn giữa theo trục X">⬌</button>
+    <button id="btnAlignRight" title="Căn thẳng mép phải">➡</button>
+    <button id="btnAlignTop" title="Căn thẳng mép trên">⬆</button>
+    <button id="btnAlignCenterZ" title="Căn giữa theo trục Z">⬍</button>
+    <button id="btnAlignBottom" title="Căn thẳng mép dưới">⬇</button>
+    <button id="btnDistX" title="Dàn đều khoảng cách ngang">⫴ Dàn X</button>
+    <button id="btnDistZ" title="Dàn đều khoảng cách dọc">☰ Dàn Z</button>
+    <span class="align-sep"></span>
+    <button id="btnRemoveSelectedNodes" class="danger">🗑 Gỡ khỏi sơ đồ (Del)</button>
+    <button id="btnClearSelection">Bỏ chọn (Esc)</button>
+  </div>
+
+  <div id="shapePropsBar" class="glass-panel">
+    <span id="lblShapeEditing" style="font-size:11.5px; font-weight:700; color:#6ee7b7;">Đang sửa hình:</span>
+    <input type="text" id="txtEditShapeLabel" placeholder="Tên / nội dung..." style="width:115px;" />
+    <input type="color" id="clrEditShapeColor" style="width:26px; height:24px; padding:0; border:none; background:none; cursor:pointer;" />
+    <label class="prop-field" id="wrapShapeX">X(m)<input type="number" id="numShapeX" step="0.5" /></label>
+    <label class="prop-field" id="wrapShapeZ">Z(m)<input type="number" id="numShapeZ" step="0.5" /></label>
+    <label class="prop-field" id="wrapShapeW">Rộng(m)<input type="number" id="numShapeW" step="0.5" min="0.5" /></label>
+    <label class="prop-field" id="wrapShapeD">Dài(m)<input type="number" id="numShapeD" step="0.5" min="0.5" /></label>
+    <label class="prop-field" id="wrapShapeH">Cao(m)<input type="number" id="numShapeH" step="0.2" min="0.1" /></label>
+    <label class="prop-field" id="wrapShapeRot">Xoay(°)<input type="number" id="numShapeRot" step="15" /></label>
+    <button id="btnApplyShapeProps" class="primary">Áp dụng</button>
+    <button id="btnLockShape" title="Khóa/Mở khóa để tránh sửa hoặc xóa nhầm">🔓 Khóa</button>
+    <button id="btnDuplicateShape" title="Nhân bản khối đang chọn (Ctrl+D)">⧉ Nhân bản</button>
+    <button id="btnDeleteShape" class="danger" title="Xóa khối đang chọn (Del)">🗑 Xóa</button>
+    <button id="btnResetFloorShape" class="danger" style="display:none;" title="Đặt lại sàn xưởng về hình chữ nhật mặc định">Reset sàn</button>
+    <button id="btnFinishShapeEdit">Xong</button>
+  </div>
+
+  <div id="floorDropOverlay" class="glass-panel">
+    <div class="drop-title">⬇ Thả vào Xưởng / Tầng đích</div>
+    <div id="floorDropContent"></div>
+  </div>
+
+  <div class="glass-panel cam-pad">
+    <div class="cam-row">
+      <button id="btnCamUp">▲ Lên (E)</button>
+      <button id="btnCamDown">▼ Xuống (Q)</button>
+      <button id="btnCamLeft">↺ Xoay</button>
+      <button id="btnCamRight">↻ Xoay</button>
+      <button id="btnCamZoomIn">+</button>
+      <button id="btnCamZoomOut">−</button>
+    </div>
+    <div class="hint" id="lblHint">Chuyển <strong>2D / 3D</strong> góc trên phải · <strong>Shift+Kéo</strong> quét chọn · <strong>✂ Sửa / Cắt hình</strong> để cắt gọt phòng &amp; xưởng</div>
+  </div>
+
+  <div id="tooltip"></div>
+
+  <div class="glass-panel" id="inspectorCard">
+    <h4 id="insTitle">—</h4>
+    <div class="meta" id="insMeta">—</div>
+    <div class="actions">
+      <button id="btnFocusNode">🎯 Tập trung</button>
+      <button id="btnOpenProfile" class="active">✎ Mở Hồ sơ</button>
+      <button id="btnHideSingleNode" class="danger">🗑 Gỡ node</button>
+      <button id="btnCloseIns">Đóng</button>
+    </div>
+  </div>
+
+  <div id="spaceModalBackdrop">
+    <div id="spaceModal">
+      <h3>⚙ Cấu hình Xưởng &amp; Số tầng Công ty</h3>
+      <p class="sub">Tạo các Xưởng / Khu vực với số tầng thực tế, sau đó gán Vị trí hoặc Dải mạng vào đúng Tầng.</p>
+      <div class="section-title">1. Danh sách Xưởng / Khu vực &amp; Số tầng</div>
+      <div id="buildingsList"></div>
+      <button id="btnAddBuilding">+ Thêm xưởng / khu vực</button>
+      <div class="section-title">2. Gán Vị trí / Dải mạng vào Xưởng &amp; Tầng</div>
+      <div id="mappingsList"></div>
+      <div class="modal-footer">
+        <button id="btnCancelSpace">Hủy</button>
+        <button id="btnSaveSpace" class="primary">Lưu &amp; Dựng lại sơ đồ</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./three.min.js"></script>
+  <script src="./OrbitControls.js"></script>
+  <script>
+    window.addEventListener('error', (ev) => {
+      const lbl = document.getElementById('lblSummary');
+      if (lbl) lbl.textContent = 'Lỗi 3D JS: ' + (ev.message || 'Unknown');
+    });
+    const host = document.getElementById('canvasHost');
+    const edgeIndicator = document.getElementById('edgeIndicator');
+    const selectionBox = document.getElementById('selectionBox');
+    const selectionBar = document.getElementById('selectionBar');
+    const shapePropsBar = document.getElementById('shapePropsBar');
+    const liveMeasureTag = document.getElementById('liveMeasureTag');
+    const btnUndo = document.getElementById('btnUndo');
+    const btnRedo = document.getElementById('btnRedo');
+    const lblSelectedCount = document.getElementById('lblSelectedCount');
+    const tooltip = document.getElementById('tooltip');
+    const inspectorCard = document.getElementById('inspectorCard');
+    const insTitle = document.getElementById('insTitle');
+    const insMeta = document.getElementById('insMeta');
+    const lblSummary = document.getElementById('lblSummary');
+    const moveToolBar = document.getElementById('moveToolBar');
+    const drawToolBar = document.getElementById('drawToolBar');
+    const lblHint = document.getElementById('lblHint');
+    const spaceTreeBtn = document.getElementById('spaceTreeBtn');
+    const spaceTreeDropdown = document.getElementById('spaceTreeDropdown');
+    const lblSpaceTreeSelected = document.getElementById('lblSpaceTreeSelected');
+    const btnToggleDrawer = document.getElementById('btnToggleDrawer');
+    const deviceDrawer = document.getElementById('deviceDrawer');
+    const drawerList = document.getElementById('drawerList');
+    const floorDropOverlay = document.getElementById('floorDropOverlay');
+    const floorDropContent = document.getElementById('floorDropContent');
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x060b16, 0.0014);
+
+    // Perspective (3D) & Orthographic (2D CAD) cameras
+    const aspect = host.clientWidth / Math.max(1, host.clientHeight);
+    const perspCamera = new THREE.PerspectiveCamera(50, aspect, 0.5, 2200);
+    perspCamera.position.set(85, 75, 110);
+
+    const orthoFrustum = 110;
+    const orthoCamera = new THREE.OrthographicCamera(-orthoFrustum * aspect / 2, orthoFrustum * aspect / 2, orthoFrustum / 2, -orthoFrustum / 2, 0.5, 2200);
+    orthoCamera.position.set(0, 180, 0);
+    orthoCamera.up.set(0, 0, -1);
+
+    let viewDimension = '3d'; // '2d' | '3d'
+    let interactionMode = 'view'; // 'view' | 'move' | 'draw'
+    let boxSelectActive = false;
+    let activeCamera = perspCamera;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(host.clientWidth, host.clientHeight);
+    host.appendChild(renderer.domElement);
+
+    let controls = new THREE.OrbitControls(activeCamera, renderer.domElement);
+    function configureControls() {
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      controls.screenSpacePanning = true;
+      controls.maxDistance = 800;
+      controls.minDistance = 6;
+      controls.enableRotate = (viewDimension === '3d') && (interactionMode === 'view') && !boxSelectActive;
+    }
+    configureControls();
+
+    scene.add(new THREE.AmbientLight(0xcbd5e1, 0.85));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.88);
+    dirLight.position.set(90, 160, 80);
+    scene.add(dirLight);
+    const fillLight = new THREE.PointLight(0x3b82f6, 0.6, 500);
+    fillLight.position.set(-80, 70, -80);
+    scene.add(fillLight);
+
+    const gridHelper = new THREE.GridHelper(600, 120, 0x1e3a8a, 0x0f172a);
+    gridHelper.position.y = -2;
+    scene.add(gridHelper);
+
+    const rootGroup = new THREE.Group();
+    scene.add(rootGroup);
+
+    const handlesGroup = new THREE.Group();
+    scene.add(handlesGroup);
+
+    const guideGroup = new THREE.Group();
+    guideGroup.visible = false;
+    scene.add(guideGroup);
+
+    const measureGroup = new THREE.Group();
+    scene.add(measureGroup);
+
+    const snapDotMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.42, 10, 8),
+      new THREE.MeshBasicMaterial({ color: 0x22d3ee })
+    );
+    snapDotMesh.visible = false;
+    scene.add(snapDotMesh);
+    const guideLineX = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-300, 0, 0), new THREE.Vector3(300, 0, 0)]),
+      new THREE.LineBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.75 })
+    );
+    const guideLineZ = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, -300), new THREE.Vector3(0, 0, 300)]),
+      new THREE.LineBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.75 })
+    );
+    guideGroup.add(guideLineX, guideLineZ);
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let lastClientX = 0, lastClientY = 0;
+
+    let rawData = {
+      devices: [],
+      links: [],
+      spaceConfig: {
+        buildings: [{ name: 'Khu Văn phòng', floorCount: 3 }, { name: 'Khu Xưởng / Kỹ thuật', floorCount: 2 }],
+        mappings: [], elements: [], devicePositions: [], hiddenDeviceIds: [], customLinks: []
+      }
+    };
+
+    let dragAxis = 'xz';
+    let snapEnabled = true;
+    let objectSnapEnabled = true;
+    let drawTool = 'room'; // 'room' | 'poly' | 'wall' | 'rack' | 'door' | 'window' | 'stair' | 'text' | 'link' | 'measure' | 'editShape' | 'erase'
+    let infraOnly = false;
+    let showLabels = true;
+    let layers = { arch: true, rack: true, devices: true, links: true, labels: true };
+    let linkDraftSourceId = null;
+    let measureState = null;
+    let drawerFilterMode = 'all';
+    let selectedScope = { buildingName: null, floorNumber: null };
+
+    let interactiveMeshes = [];
+    let elementMeshes = [];
+    let floorPlanes = [];
+    let handleMeshes = [];
+    let pulseParticles = [];
+    let buildingBounds = [];
+    let selectedDevice = null;
+    let selectedMesh = null;
+    let selectedIds = new Set();
+
+    // Shape editing / polygon drawing state
+    let editingTarget = null; // { kind: 'element'|'building', idOrName: string, floorY: number }
+    let draggingVertexIndex = -1;
+    let polyDraft = null; // { buildingName, floorNumber, y, pts: [{x,z}], previewGroup }
+
+    let marqueeStart = null;
+    let draggingMesh = null;
+    let draggingInfo = null;
+    let dropHoverTarget = null;
+    let drawingState = null;
+
+    let flyAnim = null;
+    const keysDown = new Set();
+    const CORE_TYPES = new Set(['Switch', 'Switch core', 'Router Wi-Fi', 'Firewall', 'Server', 'NAS', 'Access Point']);
+    const FLOOR_STEP_Y = 18;
+
+    function snapVal(v) { return snapEnabled ? Math.round(v) : v; }
+
+    function setDimension(dim) {
+      viewDimension = dim;
+      document.getElementById('btnDim2D').classList.toggle('active', dim === '2d');
+      document.getElementById('btnDim3D').classList.toggle('active', dim === '3d');
+
+      const oldTarget = controls.target.clone();
+      controls.dispose();
+      if (dim === '2d') {
+        activeCamera = orthoCamera;
+        orthoCamera.position.set(oldTarget.x, 220, oldTarget.z);
+        orthoCamera.lookAt(oldTarget.x, oldTarget.y, oldTarget.z);
+        orthoCamera.zoom = 1.0;
+        orthoCamera.updateProjectionMatrix();
+        scene.fog = null;
+      } else {
+        activeCamera = perspCamera;
+        perspCamera.position.set(oldTarget.x + 70, oldTarget.y + 65, oldTarget.z + 90);
+        scene.fog = new THREE.FogExp2(0x060b16, 0.0014);
+      }
+      controls = new THREE.OrbitControls(activeCamera, renderer.domElement);
+      controls.target.copy(oldTarget);
+      configureControls();
+    }
+
+    function flyCameraTo(posVec, targetVec) {
+      if (viewDimension === '2d') {
+        orthoCamera.position.set(targetVec.x, 220, targetVec.z);
+        controls.target.copy(targetVec);
+        controls.update();
+        return;
+      }
+      flyAnim = { startPos: perspCamera.position.clone(), startTarget: controls.target.clone(), endPos: posVec.clone(), endTarget: targetVec.clone(), t: 0 };
+    }
+
+    function getActiveBuildingAndFloorOrFirst() {
+      const buildings = (rawData.spaceConfig && rawData.spaceConfig.buildings) || [];
+      const b = buildings.find(x => x.name === selectedScope.buildingName) || buildings[0] || { name: 'Khu vực chính', floorCount: 1 };
+      const f = selectedScope.floorNumber ? Math.max(1, Math.min(b.floorCount || 1, selectedScope.floorNumber)) : 1;
+      return { buildingName: b.name, floorNumber: f };
+    }
+
+    function focusCameraOnScope(buildingName, floorNumber) {
+      const bInfo = buildingBounds.find(b => b.name === buildingName);
+      const cx = bInfo ? bInfo.centerX : 0;
+      const y = floorNumber ? (floorNumber - 1) * FLOOR_STEP_Y : 12;
+      if (viewDimension === '2d') {
+        flyCameraTo(new THREE.Vector3(cx, 220, 0), new THREE.Vector3(cx, y, 0));
+      } else if (interactionMode === 'draw') {
+        flyCameraTo(new THREE.Vector3(cx, y + 95, 22), new THREE.Vector3(cx, y, 0));
+      } else if (interactionMode === 'move') {
+        flyCameraTo(new THREE.Vector3(cx, y + 72, 60), new THREE.Vector3(cx, y, 0));
+      } else {
+        flyCameraTo(new THREE.Vector3(cx + 55, y + 52, 85), new THREE.Vector3(cx, y, 0));
+      }
+    }
+
+    function refreshSelectionVisuals() {
+      for (const m of interactiveMeshes) {
+        if (m.userData.selRing) m.userData.selRing.visible = selectedIds.has(m.userData.device.deviceId);
+      }
+      if (selectedIds.size > 0) {
+        lblSelectedCount.textContent = `Đã chọn ${selectedIds.size} thiết bị`;
+        selectionBar.style.display = 'flex';
+      } else {
+        selectionBar.style.display = 'none';
+      }
+    }
+
+    function showLiveMeasure(clientX, clientY, text) {
+      liveMeasureTag.textContent = text;
+      liveMeasureTag.style.left = (clientX + 16) + 'px';
+      liveMeasureTag.style.top = (clientY - 28) + 'px';
+      liveMeasureTag.style.display = 'block';
+    }
+    function hideLiveMeasure() {
+      liveMeasureTag.style.display = 'none';
+    }
+
+    const MAX_HISTORY = 40;
+    let undoStack = [];
+    let redoStack = [];
+    let dragBeforeSnapshot = null;
+
+    function snapPoint(rawX, rawZ, buildingName, floorNumber, excludeElementId = null) {
+      if (objectSnapEnabled && buildingName != null) {
+        let bestDist = 1.6;
+        let bestPt = null;
+        for (const el of (rawData.spaceConfig.elements || [])) {
+          if (el.id === excludeElementId) continue;
+          if (el.buildingName !== buildingName || el.floorNumber !== floorNumber) continue;
+          const candidates = [];
+          if (el.kind === 'room') {
+            const pts = getElementPoints(el);
+            for (let i = 0; i < pts.length; i++) {
+              const p1 = pts[i], p2 = pts[(i + 1) % pts.length];
+              candidates.push(p1, { x: (p1.x + p2.x) / 2, z: (p1.z + p2.z) / 2 });
+            }
+          } else if (el.kind === 'wall') {
+            candidates.push({ x: el.x1, z: el.z1 }, { x: el.x2, z: el.z2 }, { x: (el.x1 + el.x2) / 2, z: (el.z1 + el.z2) / 2 });
+          } else if (el.kind === 'rack' || el.kind === 'door' || el.kind === 'window' || el.kind === 'stair') {
+            candidates.push({ x: el.x1, z: el.z1 });
+          }
+          for (const c of candidates) {
+            const d = Math.hypot(rawX - c.x, rawZ - c.z);
+            if (d < bestDist) { bestDist = d; bestPt = c; }
+          }
+        }
+        if (bestPt) return { x: bestPt.x, z: bestPt.z, snappedObj: true };
+      }
+      return { x: snapVal(rawX), z: snapVal(rawZ), snappedObj: false };
+    }
+
+    function cloneSpaceSnapshot() {
+      const cfg = rawData.spaceConfig || {};
+      return JSON.stringify({
+        buildings: cfg.buildings || [],
+        elements: cfg.elements || [],
+        devicePositions: cfg.devicePositions || [],
+        hiddenDeviceIds: cfg.hiddenDeviceIds || [],
+        customLinks: cfg.customLinks || []
+      });
+    }
+
+    function updateHistoryButtons() {
+      if (btnUndo) btnUndo.disabled = undoStack.length === 0;
+      if (btnRedo) btnRedo.disabled = redoStack.length === 0;
+    }
+
+    function pushHistorySnapshot(beforeJson) {
+      if (!beforeJson || beforeJson === cloneSpaceSnapshot()) return;
+      undoStack.push(beforeJson);
+      if (undoStack.length > MAX_HISTORY) undoStack.shift();
+      redoStack = [];
+      updateHistoryButtons();
+    }
+
+    function recordMutation(fn) {
+      const before = cloneSpaceSnapshot();
+      fn();
+      pushHistorySnapshot(before);
+    }
+
+    function applySpaceSnapshot(snapshotJson) {
+      const snap = JSON.parse(snapshotJson);
+      rawData.spaceConfig.buildings = snap.buildings || [];
+      rawData.spaceConfig.elements = snap.elements || [];
+      rawData.spaceConfig.devicePositions = snap.devicePositions || [];
+      rawData.spaceConfig.hiddenDeviceIds = snap.hiddenDeviceIds || [];
+      rawData.spaceConfig.customLinks = snap.customLinks || [];
+      if (editingTarget && editingTarget.kind === 'element') {
+        const stillExists = rawData.spaceConfig.elements.some(e => e.id === editingTarget.idOrName);
+        if (!stillExists) { editingTarget = null; shapePropsBar.style.display = 'none'; }
+      }
+      persistLayoutToHost();
+      rebuildScene();
+      if (editingTarget) populateShapePropsBar();
+      updateHistoryButtons();
+    }
+
+    function performUndo() {
+      if (undoStack.length === 0) return;
+      redoStack.push(cloneSpaceSnapshot());
+      const prev = undoStack.pop();
+      applySpaceSnapshot(prev);
+    }
+
+    function performRedo() {
+      if (redoStack.length === 0) return;
+      undoStack.push(cloneSpaceSnapshot());
+      const next = redoStack.pop();
+      applySpaceSnapshot(next);
+    }
+
+    function hideDevicesFromFloor(ids) {
+      if (!ids || ids.length === 0) return;
+      recordMutation(() => {
+        const hidSet = new Set(rawData.spaceConfig.hiddenDeviceIds || []);
+        for (const id of ids) hidSet.add(id);
+        rawData.spaceConfig.hiddenDeviceIds = Array.from(hidSet);
+        rawData.spaceConfig.devicePositions = (rawData.spaceConfig.devicePositions || []).filter(p => !hidSet.has(p.deviceId));
+      });
+      for (const id of ids) selectedIds.delete(id);
+      inspectorCard.style.display = 'none';
+      persistLayoutToHost();
+      rebuildScene();
+    }
+
+    function clearPolyDraft() {
+      if (polyDraft && polyDraft.previewGroup) {
+        scene.remove(polyDraft.previewGroup);
+        clearGroup(polyDraft.previewGroup);
+      }
+      polyDraft = null;
+      hideLiveMeasure();
+    }
+
+    function setInteractionMode(mode) {
+      interactionMode = mode;
+      clearPolyDraft();
+      editingTarget = null;
+      clearGroup(handlesGroup);
+      shapePropsBar.style.display = 'none';
+
+      if (mode !== 'view') {
+        boxSelectActive = false;
+        document.getElementById('btnBoxSelectMode').classList.remove('active');
+      }
+      document.getElementById('btnModeView').classList.toggle('active', mode === 'view');
+      document.getElementById('btnModeMove').classList.toggle('active', mode === 'move');
+      document.getElementById('btnModeDraw').classList.toggle('active', mode === 'draw');
+      moveToolBar.style.display = mode === 'move' ? 'flex' : 'none';
+      drawToolBar.style.display = mode === 'draw' ? 'flex' : 'none';
+      edgeIndicator.style.display = mode === 'move' ? 'block' : 'none';
+
+      configureControls();
+
+      if (mode === 'view') {
+        lblHint.innerHTML = 'Chuyển <strong>2D / 3D</strong> góc trên phải · <strong>Shift+Kéo</strong> quét chọn · <strong>Ctrl+A</strong> chọn tất cả · <strong>Del</strong> gỡ node';
+        rebuildScene();
+      } else if (mode === 'move') {
+        const active = getActiveBuildingAndFloorOrFirst();
+        focusCameraOnScope(selectedScope.buildingName || active.buildingName, selectedScope.floorNumber || 1);
+        lblHint.innerHTML = 'Đang khóa xoay · <strong>Kéo thiết bị</strong> trên sàn hoặc thả vào ô Tầng bên phải · Kéo sát viền để tự trượt';
+        rebuildScene();
+      } else if (mode === 'draw') {
+        const active = getActiveBuildingAndFloorOrFirst();
+        selectedScope = { buildingName: active.buildingName, floorNumber: active.floorNumber };
+        // Switch automatically to 2D top-down for super accurate drawing!
+        setDimension('2d');
+        rebuildScene();
+        focusCameraOnScope(active.buildingName, active.floorNumber);
+        lblHint.innerHTML = 'Chế độ 2D Cô lập tầng · <strong>▭ Phòng</strong>, <strong>⬠ Đa giác</strong> hoặc <strong>✂ Sửa / Cắt hình</strong> để cắt gọt góc tùy biến';
+      }
+    }
+
+    function getStatusColor(status) {
+      if (status === 'Đang phản hồi' || status === 'ICMP phản hồi' || status === 'TCP có dịch vụ mở') return 0x10b981;
+      if (status === 'Không phản hồi') return 0xef4444;
+      if (status === 'TCP chủ động từ chối' || status === 'Dữ liệu cũ') return 0xf59e0b;
+      return 0x94a3b8;
+    }
+
+    function makeTextSprite(text, color = '#e2e8f0', bg = 'rgba(15,23,42,0.82)', fontSize = 20, scaleDiv = 52) {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.font = `600 ${fontSize}px Segoe UI, sans-serif`;
+      const w = Math.min(512, Math.max(96, Math.ceil(ctx.measureText(text).width) + 20));
+      const h = fontSize + 14;
+      canvas.width = w; canvas.height = h;
+      ctx.font = `600 ${fontSize}px Segoe UI, sans-serif`;
+      ctx.fillStyle = bg;
+      ctx.beginPath(); ctx.roundRect(0, 0, w, h, 8); ctx.fill();
+      ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, w / 2, h / 2 + 1);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.minFilter = THREE.LinearFilter;
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+      sprite.scale.set(w / scaleDiv, h / scaleDiv, 1);
+      return sprite;
+    }
+
+    // Realistic compact architectural scale for device nodes relative to 110x82 floors & 18x14 rooms
+    function createDeviceGeometry(type) {
+      if (type === 'Server' || type === 'NAS') return new THREE.BoxGeometry(1.1, 1.8, 1.1);
+      if (type === 'Switch' || type === 'Switch core' || type === 'Router Wi-Fi' || type === 'Firewall') return new THREE.BoxGeometry(1.5, 0.5, 0.95);
+      if (type === 'Camera' || type === 'Access Point') return new THREE.SphereGeometry(0.6, 14, 10);
+      return new THREE.BoxGeometry(0.9, 0.85, 0.9);
+    }
+
+    function clearGroup(grp) {
+      while (grp.children.length > 0) {
+        const obj = grp.children[0];
+        grp.remove(obj);
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) { if (obj.material.map) obj.material.map.dispose(); obj.material.dispose(); }
+      }
+    }
+
+    function getDeviceGroupKey(d) {
+      if (d.location && d.location.trim()) return d.location.trim();
+      if (d.networkCidr && d.networkCidr.trim()) return d.networkCidr.trim();
+      return 'Chưa phân khu';
+    }
+
+    function guessFloorFromText(text, maxFloors) {
+      const m = /(?:tầng|tang|floor|f|l)\s*(\d+)/i.exec(text || '');
+      if (m) { const num = parseInt(m[1], 10); if (num >= 1 && num <= maxFloors) return num; }
+      return 1;
+    }
+
+    function resolveBuildingAndFloor(dev, cfg) {
+      const buildings = (cfg && cfg.buildings && cfg.buildings.length > 0) ? cfg.buildings : [{ name: 'Khu vực chính', floorCount: 2 }];
+      const savedPos = (cfg.devicePositions || []).find(p => p.deviceId === dev.deviceId);
+      if (savedPos && buildings.some(b => b.name === savedPos.buildingName)) {
+        const b = buildings.find(x => x.name === savedPos.buildingName);
+        return { buildingName: b.name, floorNumber: Math.max(1, Math.min(b.floorCount || 1, savedPos.floorNumber || 1)), savedPos };
+      }
+      const key = getDeviceGroupKey(dev);
+      const mapEntry = (cfg && cfg.mappings || []).find(m => (m.key || '').toLowerCase() === key.toLowerCase());
+      if (mapEntry) {
+        const b = buildings.find(x => x.name === mapEntry.buildingName) || buildings[0];
+        return { buildingName: b.name, floorNumber: Math.max(1, Math.min(b.floorCount || 1, mapEntry.floorNumber || 1)), savedPos: null };
+      }
+      let targetB = buildings[0];
+      const lower = key.toLowerCase();
+      for (const b of buildings) {
+        if (lower.includes(b.name.toLowerCase()) || (lower.includes('xưởng') && b.name.toLowerCase().includes('xưởng'))) { targetB = b; break; }
+      }
+      return { buildingName: targetB.name, floorNumber: guessFloorFromText(key, targetB.floorCount || 1), savedPos: null };
+    }
+
+    function createPolygonSlabMesh(pts, thickness, colorHex, opacity) {
+      const shape = new THREE.Shape();
+      shape.moveTo(pts[0].x, -pts[0].z);
+      for (let i = 1; i < pts.length; i++) shape.lineTo(pts[i].x, -pts[i].z);
+      shape.closePath();
+
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false });
+      geo.rotateX(-Math.PI / 2);
+      const mat = new THREE.MeshPhongMaterial({ color: colorHex, transparent: true, opacity, shininess: 35 });
+      return new THREE.Mesh(geo, mat);
+    }
+
+    function getDefaultBuildingRectPoints(centerX, w, d) {
+      return [
+        { x: centerX - w / 2, z: -d / 2 },
+        { x: centerX + w / 2, z: -d / 2 },
+        { x: centerX + w / 2, z: d / 2 },
+        { x: centerX - w / 2, z: d / 2 }
+      ];
+    }
+
+    function getElementPoints(el) {
+      if (el.points && el.points.length >= 3) return el.points;
+      return [
+        { x: Math.min(el.x1, el.x2), z: Math.min(el.z1, el.z2) },
+        { x: Math.max(el.x1, el.x2), z: Math.min(el.z1, el.z2) },
+        { x: Math.max(el.x1, el.x2), z: Math.max(el.z1, el.z2) },
+        { x: Math.min(el.x1, el.x2), z: Math.max(el.z1, el.z2) }
+      ];
+    }
+
+    function rebuildEditHandles() {
+      clearGroup(handlesGroup);
+      handleMeshes = [];
+      if (!editingTarget || interactionMode !== 'draw' || drawTool !== 'editShape') return;
+
+      let pts = null;
+      const y = editingTarget.floorY + 0.6;
+      if (editingTarget.kind === 'element') {
+        const el = (rawData.spaceConfig.elements || []).find(e => e.id === editingTarget.idOrName);
+        if (!el || (el.kind !== 'room')) return;
+        pts = getElementPoints(el);
+        el.points = pts;
+      } else if (editingTarget.kind === 'building') {
+        const b = (rawData.spaceConfig.buildings || []).find(x => x.name === editingTarget.idOrName);
+        const bInfo = buildingBounds.find(x => x.name === editingTarget.idOrName);
+        if (!b || !bInfo) return;
+        if (!b.floorPoints || b.floorPoints.length < 3) {
+          b.floorPoints = getDefaultBuildingRectPoints(bInfo.centerX, bInfo.width, bInfo.depth);
+        }
+        pts = b.floorPoints;
+      }
+
+      if (!pts || pts.length < 3) return;
+
+      // Vertex handles (orange spheres)
+      pts.forEach((pt, idx) => {
+        const vh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.95, 14, 10),
+          new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+        );
+        vh.position.set(pt.x, y, pt.z);
+        vh.userData = { handleType: 'vertex', index: idx, pts };
+        handlesGroup.add(vh);
+        handleMeshes.push(vh);
+
+        // Midpoint '+' split handles (emerald spheres)
+        const next = pts[(idx + 1) % pts.length];
+        const mh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.65, 12, 8),
+          new THREE.MeshBasicMaterial({ color: 0x10b981 })
+        );
+        mh.position.set((pt.x + next.x) / 2, y, (pt.z + next.z) / 2);
+        mh.userData = { handleType: 'midpoint', insertAfter: idx, pts };
+        handlesGroup.add(mh);
+        handleMeshes.push(mh);
+      });
+    }
+
+    function rebuildTreeDropdown(buildings, buckets) {
+      if (!selectedScope.buildingName) lblSpaceTreeSelected.textContent = '🌐 Toàn bộ công ty';
+      else if (!selectedScope.floorNumber) lblSpaceTreeSelected.textContent = `🏢 ${selectedScope.buildingName} (Tất cả tầng)`;
+      else lblSpaceTreeSelected.textContent = `🏢 ${selectedScope.buildingName} → Tầng ${selectedScope.floorNumber}`;
+
+      spaceTreeDropdown.innerHTML = '';
+      const allEl = document.createElement('div');
+      allEl.className = 'tree-node' + (!selectedScope.buildingName ? ' selected' : '');
+      allEl.innerHTML = `<span>🌐 Toàn bộ công ty</span><span class="tree-count">${buildings.length} xưởng</span>`;
+      allEl.onclick = () => {
+        if (interactionMode === 'draw') return;
+        selectedScope = { buildingName: null, floorNumber: null };
+        spaceTreeDropdown.style.display = 'none';
+        rebuildScene();
+        flyCameraTo(new THREE.Vector3(85, 75, 110), new THREE.Vector3(0, 14, 0));
+      };
+      if (interactionMode === 'draw') allEl.style.opacity = '0.45';
+      spaceTreeDropdown.appendChild(allEl);
+
+      for (const b of buildings) {
+        const fMap = buckets.get(b.name);
+        let bTotal = 0;
+        for (const list of fMap.values()) bTotal += list.length;
+
+        const bEl = document.createElement('div');
+        bEl.className = 'tree-node tree-building' + (selectedScope.buildingName === b.name && !selectedScope.floorNumber ? ' selected' : '');
+        bEl.innerHTML = `<span>▾ 🏢 ${b.name}</span><span class="tree-count">${bTotal} TB</span>`;
+        bEl.onclick = () => {
+          selectedScope = interactionMode === 'draw' ? { buildingName: b.name, floorNumber: 1 } : { buildingName: b.name, floorNumber: null };
+          spaceTreeDropdown.style.display = 'none';
+          rebuildScene();
+          focusCameraOnScope(selectedScope.buildingName, selectedScope.floorNumber);
+        };
+        spaceTreeDropdown.appendChild(bEl);
+
+        for (let f = 1; f <= Math.max(1, b.floorCount || 1); f++) {
+          const list = fMap.get(f) || [];
+          const fEl = document.createElement('div');
+          const isSel = selectedScope.buildingName === b.name && selectedScope.floorNumber === f;
+          fEl.className = 'tree-node tree-floor' + (isSel ? ' selected' : '');
+          fEl.innerHTML = `<span>↳ Tầng ${f}</span><span class="tree-count">${list.length} TB</span>`;
+          fEl.onclick = () => {
+            selectedScope = { buildingName: b.name, floorNumber: f };
+            spaceTreeDropdown.style.display = 'none';
+            rebuildScene();
+            focusCameraOnScope(b.name, f);
+          };
+          spaceTreeDropdown.appendChild(fEl);
+        }
+      }
+    }
+
+    function renderDrawerList() {
+      const devices = rawData.devices || [];
+      document.getElementById('lblDrawerBadge').textContent = devices.length;
+      const q = (document.getElementById('txtDrawerSearch').value || '').trim().toLowerCase();
+      const hiddenSet = new Set(rawData.spaceConfig.hiddenDeviceIds || []);
+
+      const filtered = devices.filter(d => {
+        const isPlaced = !hiddenSet.has(d.deviceId);
+        if (drawerFilterMode === 'unplaced' && isPlaced) return false;
+        if (drawerFilterMode === 'placed' && !isPlaced) return false;
+        if (!q) return true;
+        return (d.ipAddress || '').toLowerCase().includes(q) ||
+               (d.hostname || '').toLowerCase().includes(q) ||
+               (d.deviceType || '').toLowerCase().includes(q);
+      });
+
+      drawerList.innerHTML = '';
+      for (const dev of filtered.slice(0, 150)) {
+        const isPlaced = !hiddenSet.has(dev.deviceId);
+        const item = document.createElement('div');
+        item.className = 'drawer-item';
+        item.draggable = true;
+        item.ondragstart = (e) => { e.dataTransfer.setData('text/plain', dev.deviceId); };
+
+        const title = (dev.hostname && dev.hostname !== '—') ? dev.hostname : dev.ipAddress;
+        item.innerHTML = `
+          <div class="drawer-item-info">
+            <div class="drawer-item-title">${title}</div>
+            <div class="drawer-item-sub">${dev.ipAddress} · ${dev.deviceType}${isPlaced ? ' · ✓ Trên sàn' : ' · Chưa đặt'}</div>
+          </div>
+          <div class="drawer-item-actions">
+            <button class="primary btn-place">${isPlaced ? '🎯' : '+ Đặt'}</button>
+          </div>
+        `;
+        item.querySelector('.btn-place').onclick = () => {
+          if (isPlaced) {
+            const m = interactiveMeshes.find(x => x.userData.device.deviceId === dev.deviceId);
+            if (m) flyCameraTo(new THREE.Vector3(m.position.x + 12, m.position.y + 8, m.position.z + 14), m.position);
+            return;
+          }
+          const target = getActiveBuildingAndFloorOrFirst();
+          const bInfo = buildingBounds.find(b => b.name === target.buildingName) || { centerX: 0 };
+          placeDeviceAt(dev.deviceId, target.buildingName, target.floorNumber, bInfo.centerX, 0);
+        };
+        drawerList.appendChild(item);
+      }
+    }
+
+    function placeDeviceAt(deviceId, buildingName, floorNumber, x, z) {
+      recordMutation(() => {
+        rawData.spaceConfig.hiddenDeviceIds = (rawData.spaceConfig.hiddenDeviceIds || []).filter(id => id !== deviceId);
+        const list = rawData.spaceConfig.devicePositions || [];
+        const idx = list.findIndex(p => p.deviceId === deviceId);
+        const entry = { deviceId, buildingName, floorNumber, x: snapVal(x), z: snapVal(z) };
+        if (idx >= 0) list[idx] = entry; else list.push(entry);
+        rawData.spaceConfig.devicePositions = list;
+      });
+      persistLayoutToHost();
+      rebuildScene();
+    }
+
+    function renderFloorDropOverlay() {
+      const buildings = (rawData.spaceConfig && rawData.spaceConfig.buildings) || [];
+      floorDropContent.innerHTML = '';
+      for (const b of buildings) {
+        const bDiv = document.createElement('div');
+        bDiv.className = 'drop-building';
+        bDiv.innerHTML = `<div class="drop-building-name">🏢 ${b.name}</div><div class="drop-floors"></div>`;
+        const floorsDiv = bDiv.querySelector('.drop-floors');
+        for (let f = 1; f <= Math.max(1, b.floorCount || 1); f++) {
+          const chip = document.createElement('div');
+          chip.className = 'drop-floor-chip';
+          chip.dataset.building = b.name;
+          chip.dataset.floor = String(f);
+          chip.textContent = `Tầng ${f}`;
+          floorsDiv.appendChild(chip);
+        }
+        floorDropContent.appendChild(bDiv);
+      }
+    }
+
+    function rebuildScene() {
+      clearGroup(rootGroup);
+      interactiveMeshes = [];
+      elementMeshes = [];
+      floorPlanes = [];
+      pulseParticles = [];
+      buildingBounds = [];
+      selectedMesh = null;
+
+      const cfg = rawData.spaceConfig || { buildings: [{ name: 'Tòa nhà chính', floorCount: 3 }], mappings: [], elements: [], devicePositions: [], hiddenDeviceIds: [] };
+      const buildings = (cfg.buildings && cfg.buildings.length > 0) ? cfg.buildings : [{ name: 'Tòa nhà chính', floorCount: 3 }];
+      const hiddenSet = new Set(cfg.hiddenDeviceIds || []);
+      const visibleDevices = (rawData.devices || []).filter(d => !hiddenSet.has(d.deviceId) && (!infraOnly || CORE_TYPES.has(d.deviceType)));
+
+      const buckets = new Map();
+      for (const b of buildings) {
+        const fMap = new Map();
+        for (let f = 1; f <= Math.max(1, b.floorCount || 1); f++) fMap.set(f, []);
+        buckets.set(b.name, fMap);
+      }
+
+      const resolvedMap = new Map();
+      for (const dev of visibleDevices) {
+        const res = resolveBuildingAndFloor(dev, cfg);
+        resolvedMap.set(dev.deviceId, res);
+        if (buckets.has(res.buildingName)) buckets.get(res.buildingName).get(res.floorNumber).push(dev);
+      }
+
+      rebuildTreeDropdown(buildings, buckets);
+      renderDrawerList();
+      renderFloorDropOverlay();
+
+      // Realistic large company floor scale (min 110 x 82 per building)
+      const buildingGapX = 24;
+      const buildingDims = buildings.map(b => {
+        const fMap = buckets.get(b.name);
+        let maxCount = 0;
+        for (const list of fMap.values()) maxCount = Math.max(maxCount, list.length);
+        const cols = Math.max(10, Math.ceil(Math.sqrt(Math.max(1, maxCount))));
+        const rows = Math.max(8, Math.ceil(Math.max(1, maxCount) / cols));
+        const spacing = 4.2;
+        const w = Math.max(110, cols * spacing + 24);
+        const d = Math.max(82, rows * spacing + 24);
+        return { b, w, d, cols, spacing };
+      });
+
+      const totalWidth = buildingDims.reduce((s, x) => s + x.w, 0) + Math.max(0, buildingDims.length - 1) * buildingGapX;
+      let cursorX = -totalWidth / 2;
+      const nodePos = new Map();
+      const isolateDraw = interactionMode === 'draw';
+
+      for (const item of buildingDims) {
+        const { b, w, d, cols, spacing } = item;
+        const centerX = cursorX + w / 2;
+        cursorX += w + buildingGapX;
+        const floorCount = Math.max(1, b.floorCount || 1);
+        buildingBounds.push({ name: b.name, floorCount, centerX, width: w, depth: d });
+
+        if (isolateDraw && selectedScope.buildingName && b.name !== selectedScope.buildingName) continue;
+
+        const buildingTopY = (floorCount - 1) * FLOOR_STEP_Y + 8;
+        if (!isolateDraw) {
+          const bLabel = makeTextSprite(`🏢 ${b.name} (${floorCount} tầng)`, '#f8fafc', 'rgba(37,99,235,0.88)', 26, 28);
+          bLabel.position.set(centerX, buildingTopY + 1.5, 0);
+          rootGroup.add(bLabel);
+        }
+
+        const fMap = buckets.get(b.name);
+        const bPts = (b.floorPoints && b.floorPoints.length >= 3) ? b.floorPoints : getDefaultBuildingRectPoints(centerX, w, d);
+
+        for (let f = 1; f <= floorCount; f++) {
+          if (isolateDraw && selectedScope.floorNumber && f !== selectedScope.floorNumber) continue;
+
+          const isDimmed = !isolateDraw && ((selectedScope.buildingName && b.name !== selectedScope.buildingName) || (selectedScope.floorNumber && f !== selectedScope.floorNumber));
+          const y = (f - 1) * FLOOR_STEP_Y;
+
+          const plane = createPolygonSlabMesh(bPts, 0.35, isDimmed ? 0x0f172a : 0x1e293b, isDimmed ? 0.12 : 0.52);
+          plane.position.set(0, y - 1.35, 0);
+          plane.userData = { buildingName: b.name, floorNumber: f };
+          rootGroup.add(plane);
+          if (!isDimmed) floorPlanes.push({ mesh: plane, buildingName: b.name, floorNumber: f, y, centerX, width: w, depth: d });
+
+          const edgePts = bPts.map(p => new THREE.Vector3(p.x, y - 0.98, p.z));
+          edgePts.push(edgePts[0].clone());
+          rootGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(edgePts), new THREE.LineBasicMaterial({ color: (!isDimmed && selectedScope.floorNumber === f) ? 0x60a5fa : 0x3b82f6, transparent: true, opacity: isDimmed ? 0.16 : 0.65 })));
+
+          const list = fMap.get(f) || [];
+          const fLabel = makeTextSprite(`${b.name} · Tầng ${f} (${list.length})`, isDimmed ? '#475569' : '#93c5fd', 'rgba(15,23,42,0.84)', 22, 34);
+          fLabel.position.set(bPts[0].x + 8, y + 1.4, bPts[0].z + 3);
+          rootGroup.add(fLabel);
+
+          if (isDimmed) continue;
+
+          for (const el of (cfg.elements || [])) {
+            if (el.buildingName !== b.name || el.floorNumber !== f) continue;
+            if (el.kind === 'rack' && !layers.rack) continue;
+            if (el.kind !== 'rack' && !layers.arch) continue;
+            const colorHex = parseInt((el.color || '#2563eb').replace('#', ''), 16) || 0x2563eb;
+            if (el.kind === 'room') {
+              const pts = getElementPoints(el);
+              const rH = Math.max(0.1, Number(el.height) || 0.16);
+              const rMesh = createPolygonSlabMesh(pts, rH, colorHex, 0.30);
+              rMesh.position.set(0, y - 0.98, 0);
+              rMesh.userData = { elementId: el.id, floorY: y };
+              rootGroup.add(rMesh); elementMeshes.push(rMesh);
+
+              const rEdgePts = pts.map(p => new THREE.Vector3(p.x, y - 0.98 + rH + 0.02, p.z));
+              rEdgePts.push(rEdgePts[0].clone());
+              rootGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(rEdgePts), new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 0.9 })));
+
+              if (el.label && layers.labels) {
+                const cx = pts.reduce((s, p) => s + p.x, 0) / pts.length;
+                const cz = pts.reduce((s, p) => s + p.z, 0) / pts.length;
+                const lbl = makeTextSprite(el.locked ? `🔒 ${el.label}` : el.label, '#f8fafc', 'rgba(15,23,42,0.85)', 20, 42);
+                lbl.position.set(cx, y + rH + 0.54, cz);
+                rootGroup.add(lbl);
+              }
+            } else if (el.kind === 'wall') {
+              const dx = el.x2 - el.x1; const dz = el.z2 - el.z1;
+              const wH = Math.max(0.2, Number(el.height) || 2.2);
+              const wMesh = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.8, Math.hypot(dx, dz)), wH, 0.35), new THREE.MeshStandardMaterial({ color: colorHex, transparent: true, opacity: 0.78, roughness: 0.5 }));
+              wMesh.position.set((el.x1 + el.x2) / 2, y - 1.0 + wH / 2, (el.z1 + el.z2) / 2);
+              wMesh.rotation.y = -Math.atan2(dz, dx);
+              wMesh.userData = { elementId: el.id, floorY: y };
+              rootGroup.add(wMesh); elementMeshes.push(wMesh);
+            } else if (el.kind === 'rack') {
+              const rkW = Math.max(0.5, Number(el.width) || 1.8);
+              const rkH = Math.max(0.5, Number(el.height) || 3.2);
+              const rkD = Math.max(0.5, Number(el.depth) || 1.6);
+              const rkRot = -(Number(el.rotationDeg) || 0) * Math.PI / 180;
+              const rkMesh = new THREE.Mesh(new THREE.BoxGeometry(rkW, rkH, rkD), new THREE.MeshStandardMaterial({ color: colorHex === 0x2563eb ? 0x334155 : colorHex, metalness: 0.6, roughness: 0.3 }));
+              rkMesh.position.set(el.x1, y - 1.0 + rkH / 2, el.z1);
+              rkMesh.rotation.y = rkRot;
+              rkMesh.userData = { elementId: el.id, floorY: y };
+              rootGroup.add(rkMesh); elementMeshes.push(rkMesh);
+              const rkEdge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(rkW + 0.05, rkH + 0.05, rkD + 0.05)), new THREE.LineBasicMaterial({ color: 0x38bdf8 }));
+              rkEdge.position.copy(rkMesh.position); rkEdge.rotation.y = rkRot; rootGroup.add(rkEdge);
+              if (el.label && layers.labels) {
+                const lbl = makeTextSprite(`🗄 ${el.label}`, '#38bdf8', 'rgba(15,23,42,0.85)', 18, 52);
+                lbl.position.set(el.x1, y - 1.0 + rkH + 0.6, el.z1);
+                rootGroup.add(lbl);
+              }
+            } else if (el.kind === 'door') {
+              const dW = Math.max(0.8, Number(el.width) || 2.0);
+              const dH = Math.max(1.0, Number(el.height) || 2.4);
+              const dRot = -(Number(el.rotationDeg) || 0) * Math.PI / 180;
+              const dGroup = new THREE.Group();
+              dGroup.position.set(el.x1, y - 1.0, el.z1);
+              dGroup.rotation.y = dRot;
+              const leaf = new THREE.Mesh(new THREE.BoxGeometry(dW, dH, 0.14), new THREE.MeshStandardMaterial({ color: colorHex === 0x2563eb ? 0xb45309 : colorHex, roughness: 0.6 }));
+              leaf.position.set(dW * 0.15, dH / 2, dW * 0.35);
+              leaf.rotation.y = -Math.PI / 4;
+              leaf.userData = { elementId: el.id, floorY: y };
+              dGroup.add(leaf);
+              const sill = new THREE.Mesh(new THREE.BoxGeometry(dW, 0.12, 0.35), new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
+              sill.position.set(0, 0.06, 0);
+              sill.userData = { elementId: el.id, floorY: y };
+              dGroup.add(sill);
+              rootGroup.add(dGroup);
+              elementMeshes.push(leaf, sill);
+              if (el.label && layers.labels) {
+                const lbl = makeTextSprite(`🚪 ${el.label}`, '#fcd34d', 'rgba(15,23,42,0.85)', 16, 56);
+                lbl.position.set(el.x1, y - 1.0 + dH + 0.4, el.z1);
+                rootGroup.add(lbl);
+              }
+            } else if (el.kind === 'window') {
+              const wW = Math.max(0.8, Number(el.width) || 2.8);
+              const wH = Math.max(0.6, Number(el.height) || 1.4);
+              const wRot = -(Number(el.rotationDeg) || 0) * Math.PI / 180;
+              const winMesh = new THREE.Mesh(new THREE.BoxGeometry(wW, wH, 0.22), new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55, roughness: 0.15 }));
+              winMesh.position.set(el.x1, y - 1.0 + 1.4, el.z1);
+              winMesh.rotation.y = wRot;
+              winMesh.userData = { elementId: el.id, floorY: y };
+              rootGroup.add(winMesh); elementMeshes.push(winMesh);
+            } else if (el.kind === 'stair') {
+              const sW = Math.max(1.2, Number(el.width) || 3.2);
+              const sD = Math.max(1.5, Number(el.depth) || 4.8);
+              const sH = Math.max(1.0, Number(el.height) || 3.0);
+              const sRot = -(Number(el.rotationDeg) || 0) * Math.PI / 180;
+              const stairHit = new THREE.Mesh(new THREE.BoxGeometry(sW, sH, sD), new THREE.MeshBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.22 }));
+              stairHit.position.set(el.x1, y - 1.0 + sH / 2, el.z1);
+              stairHit.rotation.y = sRot;
+              stairHit.userData = { elementId: el.id, floorY: y };
+              rootGroup.add(stairHit); elementMeshes.push(stairHit);
+              const steps = 6;
+              for (let st = 0; st < steps; st++) {
+                const stepH = sH / steps;
+                const stepD = sD / steps;
+                const stepMesh = new THREE.Mesh(new THREE.BoxGeometry(sW * 0.94, stepH, stepD * 0.92), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.7 }));
+                const localZ = -sD / 2 + stepD * (st + 0.5);
+                const cosR = Math.cos(sRot), sinR = Math.sin(sRot);
+                stepMesh.position.set(el.x1 + localZ * sinR, y - 1.0 + stepH * (st + 0.5), el.z1 + localZ * cosR);
+                stepMesh.rotation.y = sRot;
+                rootGroup.add(stepMesh);
+              }
+              if (layers.labels) {
+                const lbl = makeTextSprite(`🪜 ${el.label || 'Cầu thang'}`, '#cbd5e1', 'rgba(15,23,42,0.85)', 16, 54);
+                lbl.position.set(el.x1, y - 1.0 + sH + 0.6, el.z1);
+                rootGroup.add(lbl);
+              }
+            } else if (el.kind === 'text') {
+              const hitBox = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.4, 1.4), new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.18 }));
+              hitBox.position.set(el.x1, y - 0.75, el.z1);
+              hitBox.rotation.y = -(Number(el.rotationDeg) || 0) * Math.PI / 180;
+              hitBox.userData = { elementId: el.id, floorY: y };
+              rootGroup.add(hitBox); elementMeshes.push(hitBox);
+              if (layers.labels) {
+                const lbl = makeTextSprite(el.label || 'Ghi chú', el.color || '#f8fafc', 'rgba(15,23,42,0.88)', 22, 36);
+                lbl.position.set(el.x1, y + 0.35, el.z1);
+                rootGroup.add(lbl);
+              }
+            }
+          }
+
+          const rows = Math.max(1, Math.ceil(list.length / cols));
+          list.forEach((dev, idx) => {
+            const res = resolvedMap.get(dev.deviceId);
+            const r = Math.floor(idx / cols);
+            const c = idx % cols;
+            const x = res && res.savedPos ? res.savedPos.x : centerX + (c - (cols - 1) / 2) * spacing;
+            const z = res && res.savedPos ? res.savedPos.z : (r - (rows - 1) / 2) * spacing;
+
+            const color = getStatusColor(dev.status);
+            const mesh = new THREE.Mesh(
+              createDeviceGeometry(dev.deviceType),
+              new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.3, roughness: 0.35, metalness: 0.35 })
+            );
+            mesh.position.set(x, y - 0.35, z);
+            mesh.userData = { device: dev, buildingName: b.name, floorNumber: f, floorY: y };
+            nodePos.set(dev.deviceId, mesh.position.clone());
+            if (!layers.devices) return;
+            rootGroup.add(mesh);
+            interactiveMeshes.push(mesh);
+
+            const selRing = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.25, 24), new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide }));
+            selRing.rotation.x = -Math.PI / 2;
+            selRing.position.set(x, y - 0.92, z);
+            selRing.visible = selectedIds.has(dev.deviceId) || linkDraftSourceId === dev.deviceId;
+            rootGroup.add(selRing);
+            mesh.userData.selRing = selRing;
+
+            if (dev.isWatchlisted) {
+              const ring = new THREE.Mesh(new THREE.RingGeometry(0.75, 0.95, 24), new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide }));
+              ring.rotation.x = -Math.PI / 2;
+              ring.position.set(x, y - 0.94, z);
+              rootGroup.add(ring);
+              mesh.userData.ring = ring;
+            }
+
+            if (showLabels && layers.labels && visibleDevices.length <= 350) {
+              const lblText = (dev.hostname && dev.hostname !== '—') ? `${dev.hostname} · ${dev.ipAddress}` : dev.ipAddress;
+              const sprite = makeTextSprite(lblText, '#f8fafc', 'rgba(15,23,42,0.75)', 18, 60);
+              sprite.position.set(x, y + 1.15, z);
+              rootGroup.add(sprite);
+              mesh.userData.labelSprite = sprite;
+            }
+          });
+        }
+      }
+
+      if (layers.links) {
+        for (const link of (rawData.links || [])) {
+          const p1 = nodePos.get(link.fromDeviceId);
+          const p2 = nodePos.get(link.toDeviceId);
+          if (!p1 || !p2) continue;
+          const color = link.linkType === 'Fiber' ? 0x10b981 : (link.linkType === 'Wi-Fi' ? 0x38bdf8 : 0x60a5fa);
+          const curve = new THREE.CatmullRomCurve3([p1, new THREE.Vector3((p1.x + p2.x) / 2, Math.max(p1.y, p2.y) + 2.5, (p1.z + p2.z) / 2), p2]);
+          rootGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(24)), new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.8 })));
+          const particle = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+          rootGroup.add(particle);
+          pulseParticles.push({ mesh: particle, curve, t: Math.random() });
+        }
+
+        for (const cl of (cfg.customLinks || [])) {
+          const p1 = nodePos.get(cl.sourceId);
+          const p2 = nodePos.get(cl.targetId);
+          if (!p1 || !p2) continue;
+          const color = cl.linkType === 'fiber' ? 0xf59e0b : (cl.linkType === 'wifi' ? 0x10b981 : 0x38bdf8);
+          const mid = new THREE.Vector3((p1.x + p2.x) / 2, Math.max(p1.y, p2.y) + 1.8, (p1.z + p2.z) / 2);
+          const curve = new THREE.CatmullRomCurve3([p1, mid, p2]);
+          rootGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(20)), new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.92 })));
+          const particle = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), new THREE.MeshBasicMaterial({ color }));
+          rootGroup.add(particle);
+          pulseParticles.push({ mesh: particle, curve, t: Math.random() });
+          if (layers.labels) {
+            const dist = p1.distanceTo(p2);
+            const tag = cl.linkType === 'fiber' ? 'Quang' : (cl.linkType === 'wifi' ? 'Wi-Fi' : 'LAN');
+            const lbl = makeTextSprite(`${tag} ~${dist.toFixed(1)}m`, '#f8fafc', 'rgba(15,23,42,0.85)', 14, 68);
+            lbl.position.copy(mid);
+            rootGroup.add(lbl);
+          }
+        }
+      }
+
+      rebuildEditHandles();
+      refreshSelectionVisuals();
+      lblSummary.textContent = `${visibleDevices.length}/${(rawData.devices || []).length} trên sàn · ${buildings.length} xưởng · ${(cfg.elements || []).length} khối`;
+    }
+
+    function persistLayoutToHost() {
+      if (window.chrome && window.chrome.webview) {
+        window.chrome.webview.postMessage({
+          type: 'save3DLayout',
+          buildings: rawData.spaceConfig.buildings || [],
+          elements: rawData.spaceConfig.elements || [],
+          devicePositions: rawData.spaceConfig.devicePositions || [],
+          hiddenDeviceIds: rawData.spaceConfig.hiddenDeviceIds || [],
+          customLinks: rawData.spaceConfig.customLinks || []
+        });
+      }
+    }
+
+    window.updateTopology3D = function (payload) {
+      rawData = payload || rawData;
+      rawData.spaceConfig = rawData.spaceConfig || { buildings: [], mappings: [], elements: [], devicePositions: [], hiddenDeviceIds: [], customLinks: [] };
+      rawData.spaceConfig.elements = rawData.spaceConfig.elements || [];
+      rawData.spaceConfig.devicePositions = rawData.spaceConfig.devicePositions || [];
+      rawData.spaceConfig.hiddenDeviceIds = rawData.spaceConfig.hiddenDeviceIds || [];
+      rawData.spaceConfig.customLinks = rawData.spaceConfig.customLinks || [];
+      undoStack = [];
+      redoStack = [];
+      updateHistoryButtons();
+      rebuildScene();
+    };
+
+    spaceTreeBtn.onclick = (e) => { e.stopPropagation(); spaceTreeDropdown.style.display = spaceTreeDropdown.style.display === 'block' ? 'none' : 'block'; };
+    window.addEventListener('click', (e) => { if (!spaceTreeDropdown.contains(e.target) && e.target !== spaceTreeBtn) spaceTreeDropdown.style.display = 'none'; });
+
+    btnToggleDrawer.onclick = () => { btnToggleDrawer.style.display = 'none'; deviceDrawer.style.display = 'flex'; };
+    document.getElementById('btnCloseDrawer').onclick = () => { deviceDrawer.style.display = 'none'; btnToggleDrawer.style.display = 'inline-flex'; };
+    document.getElementById('txtDrawerSearch').oninput = () => renderDrawerList();
+    function setDrawerFilter(mode) {
+      drawerFilterMode = mode;
+      document.getElementById('btnFilterUnplaced').classList.toggle('active', mode === 'unplaced');
+      document.getElementById('btnFilterPlaced').classList.toggle('active', mode === 'placed');
+      document.getElementById('btnFilterAll').classList.toggle('active', mode === 'all');
+      renderDrawerList();
+    }
+    document.getElementById('btnFilterUnplaced').onclick = () => setDrawerFilter('unplaced');
+    document.getElementById('btnFilterPlaced').onclick = () => setDrawerFilter('placed');
+    document.getElementById('btnFilterAll').onclick = () => setDrawerFilter('all');
+
+    document.getElementById('btnClearFloorNodes').onclick = () => hideDevicesFromFloor(interactiveMeshes.map(m => m.userData.device.deviceId));
+    document.getElementById('btnRestoreAllNodes').onclick = () => { recordMutation(() => { rawData.spaceConfig.hiddenDeviceIds = []; }); persistLayoutToHost(); rebuildScene(); };
+    document.getElementById('btnRemoveSelectedNodes').onclick = () => hideDevicesFromFloor(Array.from(selectedIds));
+    document.getElementById('btnClearSelection').onclick = () => { selectedIds.clear(); refreshSelectionVisuals(); };
+
+    function alignSelectedDevices(mode) {
+      if (selectedIds.size < 2) return;
+      const meshes = interactiveMeshes.filter(m => selectedIds.has(m.userData.device.deviceId));
+      if (meshes.length < 2) return;
+      recordMutation(() => {
+        const list = rawData.spaceConfig.devicePositions || [];
+        const entries = meshes.map(m => {
+          const devId = m.userData.device.deviceId;
+          let entry = list.find(p => p.deviceId === devId);
+          if (!entry) {
+            entry = { deviceId: devId, buildingName: m.userData.buildingName, floorNumber: m.userData.floorNumber, x: m.position.x, z: m.position.z };
+            list.push(entry);
+          }
+          return entry;
+        });
+        rawData.spaceConfig.devicePositions = list;
+        const xs = entries.map(e => e.x), zs = entries.map(e => e.z);
+        const minX = Math.min(...xs), maxX = Math.max(...xs), midX = (minX + maxX) / 2;
+        const minZ = Math.min(...zs), maxZ = Math.max(...zs), midZ = (minZ + maxZ) / 2;
+        if (mode === 'left') entries.forEach(e => { e.x = minX; });
+        else if (mode === 'centerX') entries.forEach(e => { e.x = midX; });
+        else if (mode === 'right') entries.forEach(e => { e.x = maxX; });
+        else if (mode === 'top') entries.forEach(e => { e.z = minZ; });
+        else if (mode === 'centerZ') entries.forEach(e => { e.z = midZ; });
+        else if (mode === 'bottom') entries.forEach(e => { e.z = maxZ; });
+        else if (mode === 'distX' && entries.length >= 3) {
+          entries.sort((a, b) => a.x - b.x);
+          const step = (entries[entries.length - 1].x - entries[0].x) / (entries.length - 1);
+          entries.forEach((e, i) => { e.x = entries[0].x + i * step; });
+        } else if (mode === 'distZ' && entries.length >= 3) {
+          entries.sort((a, b) => a.z - b.z);
+          const step = (entries[entries.length - 1].z - entries[0].z) / (entries.length - 1);
+          entries.forEach((e, i) => { e.z = entries[0].z + i * step; });
+        }
+      });
+      persistLayoutToHost();
+      rebuildScene();
+    }
+    document.getElementById('btnAlignLeft').onclick = () => alignSelectedDevices('left');
+    document.getElementById('btnAlignCenterX').onclick = () => alignSelectedDevices('centerX');
+    document.getElementById('btnAlignRight').onclick = () => alignSelectedDevices('right');
+    document.getElementById('btnAlignTop').onclick = () => alignSelectedDevices('top');
+    document.getElementById('btnAlignCenterZ').onclick = () => alignSelectedDevices('centerZ');
+    document.getElementById('btnAlignBottom').onclick = () => alignSelectedDevices('bottom');
+    document.getElementById('btnDistX').onclick = () => alignSelectedDevices('distX');
+    document.getElementById('btnDistZ').onclick = () => alignSelectedDevices('distZ');
+
+    host.addEventListener('dragover', (e) => { e.preventDefault(); });
+    host.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const devId = e.dataTransfer.getData('text/plain');
+      if (!devId) return;
+      updatePointer(e);
+      raycaster.setFromCamera(pointer, activeCamera);
+      const fHits = raycaster.intersectObjects(floorPlanes.map(f => f.mesh), false);
+      if (fHits.length > 0) {
+        const hitFloor = floorPlanes.find(f => f.mesh === fHits[0].object);
+        placeDeviceAt(devId, hitFloor.buildingName, hitFloor.floorNumber, fHits[0].point.x, fHits[0].point.z);
+      } else {
+        const active = getActiveBuildingAndFloorOrFirst();
+        const bInfo = buildingBounds.find(b => b.name === active.buildingName) || { centerX: 0 };
+        placeDeviceAt(devId, active.buildingName, active.floorNumber, bInfo.centerX, 0);
+      }
+    });
+
+    function populateShapePropsBar() {
+      if (!editingTarget) { shapePropsBar.style.display = 'none'; return; }
+      const txtLbl = document.getElementById('txtEditShapeLabel');
+      const clrInp = document.getElementById('clrEditShapeColor');
+      const wrapX = document.getElementById('wrapShapeX');
+      const wrapZ = document.getElementById('wrapShapeZ');
+      const wrapW = document.getElementById('wrapShapeW');
+      const wrapD = document.getElementById('wrapShapeD');
+      const wrapH = document.getElementById('wrapShapeH');
+      const wrapRot = document.getElementById('wrapShapeRot');
+      const numX = document.getElementById('numShapeX');
+      const numZ = document.getElementById('numShapeZ');
+      const numW = document.getElementById('numShapeW');
+      const numD = document.getElementById('numShapeD');
+      const numH = document.getElementById('numShapeH');
+      const numRot = document.getElementById('numShapeRot');
+      const btnApply = document.getElementById('btnApplyShapeProps');
+      const btnLock = document.getElementById('btnLockShape');
+      const btnDup = document.getElementById('btnDuplicateShape');
+      const btnDel = document.getElementById('btnDeleteShape');
+      const btnReset = document.getElementById('btnResetFloorShape');
+
+      if (editingTarget.kind === 'building') {
+        document.getElementById('lblShapeEditing').textContent = `Cắt/Sửa sàn ${editingTarget.idOrName}:`;
+        txtLbl.style.display = 'none'; clrInp.style.display = 'none';
+        wrapX.style.display = 'none'; wrapZ.style.display = 'none';
+        wrapW.style.display = 'none'; wrapD.style.display = 'none'; wrapH.style.display = 'none'; wrapRot.style.display = 'none';
+        btnApply.style.display = 'none'; btnLock.style.display = 'none'; btnDup.style.display = 'none'; btnDel.style.display = 'none';
+        btnReset.style.display = 'inline-flex';
+        shapePropsBar.style.display = 'flex';
+        return;
+      }
+
+      const el = (rawData.spaceConfig.elements || []).find(e => e.id === editingTarget.idOrName);
+      if (!el) { editingTarget = null; shapePropsBar.style.display = 'none'; return; }
+
+      txtLbl.style.display = 'inline-block'; txtLbl.value = el.label || '';
+      clrInp.style.display = 'inline-block'; clrInp.value = el.color || (el.kind === 'rack' ? '#38bdf8' : '#2563eb');
+      btnApply.style.display = 'inline-flex'; btnLock.style.display = 'inline-flex'; btnDup.style.display = 'inline-flex'; btnDel.style.display = 'inline-flex';
+      btnLock.textContent = el.locked ? '🔒 Đã khóa' : '🔓 Khóa';
+      btnLock.classList.toggle('active', Boolean(el.locked));
+      btnReset.style.display = 'none';
+      wrapX.style.display = 'inline-flex'; wrapZ.style.display = 'inline-flex';
+
+      if (el.kind === 'room') {
+        const pts = getElementPoints(el);
+        const xs = pts.map(p => p.x), zs = pts.map(p => p.z);
+        const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+        const cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+        const w = Math.max(0.5, Math.max(...xs) - Math.min(...xs));
+        const d = Math.max(0.5, Math.max(...zs) - Math.min(...zs));
+        document.getElementById('lblShapeEditing').textContent = 'Phòng:';
+        wrapW.style.display = 'inline-flex'; wrapD.style.display = 'inline-flex'; wrapH.style.display = 'inline-flex'; wrapRot.style.display = 'inline-flex';
+        numX.value = cx.toFixed(1); numZ.value = cz.toFixed(1);
+        numW.value = w.toFixed(1); numD.value = d.toFixed(1);
+        numH.value = (Number(el.height) || 0.16).toFixed(2);
+        numRot.value = Math.round(Number(el.rotationDeg) || 0);
+      } else if (el.kind === 'wall') {
+        const dx = el.x2 - el.x1, dz = el.z2 - el.z1;
+        const len = Math.max(0.5, Math.hypot(dx, dz));
+        const ang = Math.round(Math.atan2(dz, dx) * 180 / Math.PI);
+        document.getElementById('lblShapeEditing').textContent = 'Tường:';
+        wrapW.style.display = 'inline-flex'; wrapD.style.display = 'none'; wrapH.style.display = 'inline-flex'; wrapRot.style.display = 'inline-flex';
+        numX.value = ((el.x1 + el.x2) / 2).toFixed(1); numZ.value = ((el.z1 + el.z2) / 2).toFixed(1);
+        numW.value = len.toFixed(1);
+        numH.value = (Number(el.height) || 2.2).toFixed(1);
+        numRot.value = ang;
+      } else {
+        const defDims = {
+          rack: { lbl: 'Tủ Rack:', w: 1.8, d: 1.6, h: 3.2, hasD: true, hasH: true },
+          door: { lbl: 'Cửa đi:', w: 2.0, d: 0.4, h: 2.4, hasD: false, hasH: true },
+          window: { lbl: 'Cửa sổ:', w: 2.8, d: 0.4, h: 1.4, hasD: false, hasH: true },
+          stair: { lbl: 'Cầu thang:', w: 3.2, d: 4.8, h: 3.0, hasD: true, hasH: true },
+          text: { lbl: 'Ghi chú:', w: 3.2, d: 1.4, h: 0.4, hasD: false, hasH: false }
+        }[el.kind] || { lbl: 'Khối:', w: 2.0, d: 2.0, h: 1.0, hasD: true, hasH: true };
+        document.getElementById('lblShapeEditing').textContent = defDims.lbl;
+        wrapW.style.display = el.kind === 'text' ? 'none' : 'inline-flex';
+        wrapD.style.display = defDims.hasD ? 'inline-flex' : 'none';
+        wrapH.style.display = defDims.hasH ? 'inline-flex' : 'none';
+        wrapRot.style.display = 'inline-flex';
+        numX.value = (Number(el.x1) || 0).toFixed(1); numZ.value = (Number(el.z1) || 0).toFixed(1);
+        numW.value = (Number(el.width) || defDims.w).toFixed(1);
+        numD.value = (Number(el.depth) || defDims.d).toFixed(1);
+        numH.value = (Number(el.height) || defDims.h).toFixed(1);
+        numRot.value = Math.round(Number(el.rotationDeg) || 0);
+      }
+      shapePropsBar.style.display = 'flex';
+    }
+
+    function duplicateEditingElement() {
+      if (!editingTarget || editingTarget.kind !== 'element') return;
+      const src = (rawData.spaceConfig.elements || []).find(e => e.id === editingTarget.idOrName);
+      if (!src) return;
+      const copy = JSON.parse(JSON.stringify(src));
+      copy.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      if (copy.label) copy.label = `${copy.label} (bản sao)`;
+      const offset = 2.0;
+      copy.x1 = (copy.x1 || 0) + offset; copy.z1 = (copy.z1 || 0) + offset;
+      copy.x2 = (copy.x2 || 0) + offset; copy.z2 = (copy.z2 || 0) + offset;
+      if (Array.isArray(copy.points)) {
+        copy.points = copy.points.map(p => ({ x: p.x + offset, z: p.z + offset }));
+      }
+      recordMutation(() => { rawData.spaceConfig.elements.push(copy); });
+      editingTarget = { kind: 'element', idOrName: copy.id, floorY: editingTarget.floorY };
+      persistLayoutToHost();
+      rebuildScene();
+      populateShapePropsBar();
+    }
+
+    // Shape properties bar handlers
+    document.getElementById('btnApplyShapeProps').onclick = () => {
+      if (!editingTarget || editingTarget.kind !== 'element') return;
+      const el = (rawData.spaceConfig.elements || []).find(e => e.id === editingTarget.idOrName);
+      if (!el) return;
+      const newX = parseFloat(document.getElementById('numShapeX').value);
+      const newZ = parseFloat(document.getElementById('numShapeZ').value);
+      const newW = Math.max(0.5, parseFloat(document.getElementById('numShapeW').value) || 1);
+      const newD = Math.max(0.5, parseFloat(document.getElementById('numShapeD').value) || 1);
+      const newH = Math.max(0.1, parseFloat(document.getElementById('numShapeH').value) || 1);
+      const newRot = parseFloat(document.getElementById('numShapeRot').value) || 0;
+      recordMutation(() => {
+        el.label = document.getElementById('txtEditShapeLabel').value.trim();
+        el.color = document.getElementById('clrEditShapeColor').value;
+        el.height = newH;
+        if (el.kind === 'room') {
+          const pts = getElementPoints(el).map(p => ({ x: p.x, z: p.z }));
+          const xs = pts.map(p => p.x), zs = pts.map(p => p.z);
+          const curW = Math.max(0.5, Math.max(...xs) - Math.min(...xs));
+          const curD = Math.max(0.5, Math.max(...zs) - Math.min(...zs));
+          const curCx = (Math.min(...xs) + Math.max(...xs)) / 2;
+          const curCz = (Math.min(...zs) + Math.max(...zs)) / 2;
+          const targetCx = Number.isFinite(newX) ? newX : curCx;
+          const targetCz = Number.isFinite(newZ) ? newZ : curCz;
+          const sx = newW / curW, sz = newD / curD;
+          const deltaRad = (newRot - (Number(el.rotationDeg) || 0)) * Math.PI / 180;
+          const cos = Math.cos(deltaRad), sin = Math.sin(deltaRad);
+          el.points = pts.map(p => {
+            const dx = (p.x - curCx) * sx;
+            const dz = (p.z - curCz) * sz;
+            return {
+              x: targetCx + dx * cos - dz * sin,
+              z: targetCz + dx * sin + dz * cos
+            };
+          });
+          el.rotationDeg = newRot;
+        } else if (el.kind === 'wall') {
+          const mx = Number.isFinite(newX) ? newX : (el.x1 + el.x2) / 2;
+          const mz = Number.isFinite(newZ) ? newZ : (el.z1 + el.z2) / 2;
+          const rad = newRot * Math.PI / 180;
+          const half = newW / 2;
+          el.x1 = mx - Math.cos(rad) * half; el.z1 = mz - Math.sin(rad) * half;
+          el.x2 = mx + Math.cos(rad) * half; el.z2 = mz + Math.sin(rad) * half;
+        } else {
+          if (Number.isFinite(newX)) el.x1 = newX;
+          if (Number.isFinite(newZ)) el.z1 = newZ;
+          el.width = newW; el.depth = newD; el.rotationDeg = newRot;
+        }
+      });
+      persistLayoutToHost();
+      rebuildScene();
+      populateShapePropsBar();
+    };
+    document.getElementById('btnLockShape').onclick = () => {
+      if (!editingTarget || editingTarget.kind !== 'element') return;
+      const el = (rawData.spaceConfig.elements || []).find(e => e.id === editingTarget.idOrName);
+      if (!el) return;
+      recordMutation(() => { el.locked = !el.locked; });
+      persistLayoutToHost();
+      rebuildScene();
+      populateShapePropsBar();
+    };
+    document.getElementById('btnDuplicateShape').onclick = () => duplicateEditingElement();
+    document.getElementById('btnDeleteShape').onclick = () => {
+      if (!editingTarget || editingTarget.kind !== 'element') return;
+      const targetId = editingTarget.idOrName;
+      const el = (rawData.spaceConfig.elements || []).find(x => x.id === targetId);
+      if (el && el.locked) return;
+      recordMutation(() => {
+        rawData.spaceConfig.elements = (rawData.spaceConfig.elements || []).filter(x => x.id !== targetId);
+      });
+      editingTarget = null;
+      shapePropsBar.style.display = 'none';
+      clearGroup(handlesGroup);
+      persistLayoutToHost();
+      rebuildScene();
+    };
+    document.getElementById('btnResetFloorShape').onclick = () => {
+      if (!editingTarget || editingTarget.kind !== 'building') return;
+      const b = (rawData.spaceConfig.buildings || []).find(x => x.name === editingTarget.idOrName);
+      if (b) { recordMutation(() => { b.floorPoints = null; }); persistLayoutToHost(); rebuildScene(); }
+    };
+    document.getElementById('btnFinishShapeEdit').onclick = () => {
+      editingTarget = null;
+      shapePropsBar.style.display = 'none';
+      clearGroup(handlesGroup);
+    };
+
+    // Space Modal logic
+    const modalBackdrop = document.getElementById('spaceModalBackdrop');
+    const buildingsListEl = document.getElementById('buildingsList');
+    const mappingsListEl = document.getElementById('mappingsList');
+    let draftBuildings = [], draftMappings = [];
+
+    function renderSpaceModal() {
+      buildingsListEl.innerHTML = '';
+      draftBuildings.forEach((b, idx) => {
+        const row = document.createElement('div');
+        row.className = 'row-item';
+        row.innerHTML = `<input type="text" value="${b.name}" data-idx="${idx}" class="b-name" /><input type="number" min="1" max="20" value="${b.floorCount}" data-idx="${idx}" class="b-floors" /><button class="danger b-del" data-idx="${idx}">Xóa</button>`;
+        buildingsListEl.appendChild(row);
+      });
+      buildingsListEl.querySelectorAll('.b-name').forEach(inp => { inp.oninput = (e) => { draftBuildings[+e.target.dataset.idx].name = e.target.value; renderMappingsDropdowns(); }; });
+      buildingsListEl.querySelectorAll('.b-floors').forEach(inp => { inp.oninput = (e) => { draftBuildings[+e.target.dataset.idx].floorCount = Math.max(1, Math.min(20, parseInt(e.target.value || '1', 10))); }; });
+      buildingsListEl.querySelectorAll('.b-del').forEach(btn => { btn.onclick = (e) => { if (draftBuildings.length <= 1) return; draftBuildings.splice(+e.target.dataset.idx, 1); renderSpaceModal(); }; });
+      renderMappingsDropdowns();
+    }
+
+    function renderMappingsDropdowns() {
+      const uniqueKeys = Array.from(new Set((rawData.devices || []).map(getDeviceGroupKey))).sort();
+      mappingsListEl.innerHTML = '';
+      for (const key of uniqueKeys) {
+        let existing = draftMappings.find(m => m.key === key);
+        if (!existing) {
+          const resolved = resolveBuildingAndFloor({ location: key, networkCidr: key }, { buildings: draftBuildings, mappings: draftMappings });
+          existing = { key, buildingName: resolved.buildingName, floorNumber: resolved.floorNumber };
+          draftMappings.push(existing);
+        }
+        const row = document.createElement('div');
+        row.className = 'map-item';
+        const optionsHtml = draftBuildings.map(b => `<option value="${b.name}" ${b.name === existing.buildingName ? 'selected' : ''}>${b.name}</option>`).join('');
+        row.innerHTML = `<span>${key}</span><select class="m-building">${optionsHtml}</select><input type="number" class="m-floor" min="1" max="20" value="${existing.floorNumber}" />`;
+        row.querySelector('.m-building').onchange = (e) => { existing.buildingName = e.target.value; };
+        row.querySelector('.m-floor').oninput = (e) => { existing.floorNumber = Math.max(1, Math.min(20, parseInt(e.target.value || '1', 10))); };
+        mappingsListEl.appendChild(row);
+      }
+    }
+
+    document.getElementById('btnOpenSpaceModal').onclick = () => {
+      const cfg = rawData.spaceConfig || { buildings: [{ name: 'Khu vực chính', floorCount: 3 }], mappings: [] };
+      draftBuildings = JSON.parse(JSON.stringify(cfg.buildings || []));
+      draftMappings = JSON.parse(JSON.stringify(cfg.mappings || []));
+      renderSpaceModal();
+      modalBackdrop.style.display = 'flex';
+    };
+    document.getElementById('btnAddBuilding').onclick = () => { draftBuildings.push({ name: `Xưởng ${draftBuildings.length + 1}`, floorCount: 2 }); renderSpaceModal(); };
+    document.getElementById('btnCancelSpace').onclick = () => { modalBackdrop.style.display = 'none'; };
+    document.getElementById('btnSaveSpace').onclick = () => {
+      recordMutation(() => {
+        rawData.spaceConfig.buildings = draftBuildings.map(b => ({ name: (b.name || 'Xưởng').trim(), floorCount: Math.max(1, Math.min(20, b.floorCount || 1)), floorPoints: b.floorPoints || null }));
+        rawData.spaceConfig.mappings = draftMappings;
+      });
+      modalBackdrop.style.display = 'none';
+      rebuildScene();
+      if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage({ type: 'saveSpaceConfig', spaceConfig: rawData.spaceConfig });
+    };
+
+    btnUndo.onclick = () => performUndo();
+    btnRedo.onclick = () => performRedo();
+
+    document.getElementById('btnDim2D').onclick = () => setDimension('2d');
+    document.getElementById('btnDim3D').onclick = () => setDimension('3d');
+    document.getElementById('btnModeView').onclick = () => setInteractionMode('view');
+    document.getElementById('btnModeMove').onclick = () => setInteractionMode('move');
+    document.getElementById('btnModeDraw').onclick = () => setInteractionMode('draw');
+    document.getElementById('btnBoxSelectMode').onclick = function () {
+      if (interactionMode !== 'view') setInteractionMode('view');
+      boxSelectActive = !boxSelectActive;
+      this.classList.toggle('active', boxSelectActive);
+      configureControls();
+    };
+
+    document.getElementById('btnAxisXZ').onclick = function () { dragAxis = 'xz'; this.classList.add('active'); document.getElementById('btnAxisY').classList.remove('active'); };
+    document.getElementById('btnAxisY').onclick = function () { dragAxis = 'y'; this.classList.add('active'); document.getElementById('btnAxisXZ').classList.remove('active'); };
+    document.getElementById('btnSnapGrid').onclick = function () { snapEnabled = !snapEnabled; this.classList.toggle('active', snapEnabled); };
+
+    function setDrawTool(t) {
+      drawTool = t;
+      clearPolyDraft();
+      linkDraftSourceId = null;
+      snapDotMesh.visible = false;
+      if (t !== 'editShape') { editingTarget = null; shapePropsBar.style.display = 'none'; clearGroup(handlesGroup); }
+      if (t !== 'measure') { clearGroup(measureGroup); hideLiveMeasure(); }
+      document.getElementById('selLinkType').style.display = (t === 'link') ? 'inline-block' : 'none';
+      const map = {
+        room: 'btnToolRoom', poly: 'btnToolPoly', wall: 'btnToolWall', rack: 'btnToolRack',
+        door: 'btnToolDoor', window: 'btnToolWindow', stair: 'btnToolStair', text: 'btnToolText',
+        link: 'btnToolLink', measure: 'btnToolMeasure', editShape: 'btnToolEditShape', erase: 'btnToolErase'
+      };
+      Object.values(map).forEach(id => document.getElementById(id).classList.remove('active'));
+      if (map[t]) document.getElementById(map[t]).classList.add('active');
+      if (t === 'link') lblHint.innerHTML = 'Chế độ Nối dây: <strong>Bấm thiết bị nguồn → Bấm thiết bị đích</strong> để tạo liên kết';
+      else if (t === 'measure') lblHint.innerHTML = 'Chế độ Thước đo: <strong>Kéo từ điểm A đến điểm B</strong> trên sàn để đo khoảng cách thực (mét)';
+    }
+    document.getElementById('btnToolRoom').onclick = () => setDrawTool('room');
+    document.getElementById('btnToolPoly').onclick = () => setDrawTool('poly');
+    document.getElementById('btnToolWall').onclick = () => setDrawTool('wall');
+    document.getElementById('btnToolRack').onclick = () => setDrawTool('rack');
+    document.getElementById('btnToolDoor').onclick = () => setDrawTool('door');
+    document.getElementById('btnToolWindow').onclick = () => setDrawTool('window');
+    document.getElementById('btnToolStair').onclick = () => setDrawTool('stair');
+    document.getElementById('btnToolText').onclick = () => setDrawTool('text');
+    document.getElementById('btnToolLink').onclick = () => setDrawTool('link');
+    document.getElementById('btnToolMeasure').onclick = () => setDrawTool('measure');
+    document.getElementById('btnToolEditShape').onclick = () => setDrawTool('editShape');
+    document.getElementById('btnToolErase').onclick = () => setDrawTool('erase');
+    document.getElementById('btnObjSnap').onclick = function () { objectSnapEnabled = !objectSnapEnabled; this.classList.toggle('active', objectSnapEnabled); if (!objectSnapEnabled) snapDotMesh.visible = false; };
+
+    const btnLayers = document.getElementById('btnLayers');
+    const layersPopover = document.getElementById('layersPopover');
+    btnLayers.onclick = (e) => { e.stopPropagation(); layersPopover.style.display = layersPopover.style.display === 'flex' ? 'none' : 'flex'; };
+    window.addEventListener('click', (e) => { if (!layersPopover.contains(e.target) && e.target !== btnLayers) layersPopover.style.display = 'none'; });
+    document.getElementById('chkLayerArch').onchange = (e) => { layers.arch = e.target.checked; rebuildScene(); };
+    document.getElementById('chkLayerRack').onchange = (e) => { layers.rack = e.target.checked; rebuildScene(); };
+    document.getElementById('chkLayerDevices').onchange = (e) => { layers.devices = e.target.checked; rebuildScene(); };
+    document.getElementById('chkLayerLinks').onchange = (e) => { layers.links = e.target.checked; rebuildScene(); };
+    document.getElementById('chkLayerLabels').onchange = (e) => {
+      layers.labels = e.target.checked;
+      showLabels = layers.labels;
+      document.getElementById('btnToggleLabels').classList.toggle('active', showLabels);
+      rebuildScene();
+    };
+
+    document.getElementById('btnExportPng').onclick = () => {
+      renderer.render(scene, activeCamera);
+      const dataUrl = renderer.domElement.toDataURL('image/png');
+      if (window.chrome && window.chrome.webview) {
+        window.chrome.webview.postMessage({ type: 'exportPng', dataUrl });
+      } else {
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = 'sodo-networktools.png';
+        a.click();
+      }
+    };
+
+    document.getElementById('btnInfraOnly').onclick = function () { infraOnly = !infraOnly; this.classList.toggle('active', infraOnly); rebuildScene(); };
+    document.getElementById('btnToggleLabels').onclick = function () {
+      showLabels = !showLabels;
+      layers.labels = showLabels;
+      document.getElementById('chkLayerLabels').checked = showLabels;
+      this.classList.toggle('active', showLabels);
+      rebuildScene();
+    };
+    document.getElementById('btnResetCam').onclick = () => { selectedScope = { buildingName: null, floorNumber: null }; rebuildScene(); flyCameraTo(new THREE.Vector3(85, 75, 110), new THREE.Vector3(0, 12, 0)); };
+
+    document.getElementById('btnCamUp').onclick = () => { activeCamera.position.y += 10; controls.target.y += 10; };
+    document.getElementById('btnCamDown').onclick = () => { activeCamera.position.y -= 10; controls.target.y -= 10; };
+    document.getElementById('btnCamLeft').onclick = () => { if (viewDimension === '3d') { const off = perspCamera.position.clone().sub(controls.target).applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.35); perspCamera.position.copy(controls.target).add(off); } };
+    document.getElementById('btnCamRight').onclick = () => { if (viewDimension === '3d') { const off = perspCamera.position.clone().sub(controls.target).applyAxisAngle(new THREE.Vector3(0, 1, 0), -0.35); perspCamera.position.copy(controls.target).add(off); } };
+    document.getElementById('btnCamZoomIn').onclick = () => { if (viewDimension === '2d') { orthoCamera.zoom = Math.min(6, orthoCamera.zoom * 1.2); orthoCamera.updateProjectionMatrix(); } else perspCamera.position.add(controls.target.clone().sub(perspCamera.position).multiplyScalar(0.22)); };
+    document.getElementById('btnCamZoomOut').onclick = () => { if (viewDimension === '2d') { orthoCamera.zoom = Math.max(0.25, orthoCamera.zoom / 1.2); orthoCamera.updateProjectionMatrix(); } else perspCamera.position.add(controls.target.clone().sub(perspCamera.position).multiplyScalar(-0.25)); };
+
+    document.getElementById('btnCloseIns').onclick = () => { inspectorCard.style.display = 'none'; };
+    document.getElementById('btnFocusNode').onclick = () => { if (selectedMesh) { const p = selectedMesh.position; flyCameraTo(new THREE.Vector3(p.x + 14, p.y + 10, p.z + 16), p); } };
+    document.getElementById('btnOpenProfile').onclick = () => { if (selectedDevice && window.chrome && window.chrome.webview) window.chrome.webview.postMessage({ type: 'openProfile', deviceId: selectedDevice.deviceId, ipAddress: selectedDevice.ipAddress }); };
+    document.getElementById('btnHideSingleNode').onclick = () => { if (selectedDevice) hideDevicesFromFloor([selectedDevice.deviceId]); };
+
+    window.addEventListener('keydown', (e) => {
+      if (modalBackdrop.style.display === 'flex' || document.activeElement.tagName === 'INPUT') return;
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) performRedo(); else performUndo();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        performRedo();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
+        if (editingTarget && editingTarget.kind === 'element') {
+          e.preventDefault();
+          duplicateEditingElement();
+        }
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        for (const m of interactiveMeshes) selectedIds.add(m.userData.device.deviceId);
+        refreshSelectionVisuals();
+        return;
+      }
+
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (editingTarget && editingTarget.kind === 'element') {
+          e.preventDefault();
+          document.getElementById('btnDeleteShape').click();
+          return;
+        }
+        if (selectedIds.size > 0) {
+          e.preventDefault();
+          hideDevicesFromFloor(Array.from(selectedIds));
+        }
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        clearPolyDraft();
+        selectedIds.clear();
+        refreshSelectionVisuals();
+        inspectorCard.style.display = 'none';
+        return;
+      }
+
+      keysDown.add(e.key.toLowerCase());
+    });
+    window.addEventListener('keyup', (e) => { keysDown.delete(e.key.toLowerCase()); });
+
+    function updatePointer(e) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      lastClientX = e.clientX; lastClientY = e.clientY;
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    }
+
+    function updateFloorDropHover(clientX, clientY) {
+      floorDropOverlay.querySelectorAll('.drop-floor-chip').forEach(c => c.classList.remove('hover'));
+      dropHoverTarget = null;
+      const els = document.elementsFromPoint(clientX, clientY);
+      const chip = els.find(el => el.classList && el.classList.contains('drop-floor-chip'));
+      if (chip) {
+        chip.classList.add('hover');
+        dropHoverTarget = { buildingName: chip.dataset.building, floorNumber: parseInt(chip.dataset.floor, 10) };
+      }
+    }
+
+    function updateDraggedDevicePosition(shiftHeld) {
+      if (!draggingMesh || !draggingInfo) return;
+      raycaster.setFromCamera(pointer, activeCamera);
+      const useY = dragAxis === 'y' || shiftHeld;
+      if (useY && viewDimension === '3d') {
+        const camDir = new THREE.Vector3();
+        activeCamera.getWorldDirection(camDir); camDir.y = 0; camDir.normalize();
+        const vertPlane = new THREE.Plane().setFromNormalAndCoplanarPoint(camDir, draggingMesh.position);
+        const hitPt = new THREE.Vector3();
+        if (raycaster.ray.intersectPlane(vertPlane, hitPt)) {
+          draggingMesh.position.y = Math.max(-0.35, hitPt.y);
+          if (draggingMesh.userData.ring) draggingMesh.userData.ring.position.y = draggingMesh.position.y - 0.6;
+          if (draggingMesh.userData.selRing) draggingMesh.userData.selRing.position.y = draggingMesh.position.y - 0.58;
+          if (draggingMesh.userData.labelSprite) draggingMesh.userData.labelSprite.position.y = draggingMesh.position.y + 1.5;
+        }
+      } else {
+        const horizPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -draggingInfo.y);
+        const hitPt = new THREE.Vector3();
+        if (raycaster.ray.intersectPlane(horizPlane, hitPt)) {
+          const nx = snapVal(hitPt.x);
+          const nz = snapVal(hitPt.z);
+          draggingMesh.position.x = nx;
+          draggingMesh.position.z = nz;
+          if (draggingMesh.userData.ring) { draggingMesh.userData.ring.position.x = nx; draggingMesh.userData.ring.position.z = nz; }
+          if (draggingMesh.userData.selRing) { draggingMesh.userData.selRing.position.x = nx; draggingMesh.userData.selRing.position.z = nz; }
+          if (draggingMesh.userData.labelSprite) { draggingMesh.userData.labelSprite.position.x = nx; draggingMesh.userData.labelSprite.position.z = nz; }
+          guideGroup.visible = true;
+          guideLineX.position.set(0, draggingInfo.y - 0.85, nz);
+          guideLineZ.position.set(nx, draggingInfo.y - 0.85, 0);
+        }
+      }
+    }
+
+    function finishPolyDraft() {
+      if (!polyDraft || polyDraft.pts.length < 3) { clearPolyDraft(); return; }
+      recordMutation(() => {
+        rawData.spaceConfig.elements.push({
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          kind: 'room',
+          buildingName: polyDraft.buildingName,
+          floorNumber: polyDraft.floorNumber,
+          label: document.getElementById('txtDrawLabel').value.trim(),
+          color: document.getElementById('clrDrawColor').value || '#2563eb',
+          x1: polyDraft.pts[0].x, z1: polyDraft.pts[0].z,
+          x2: polyDraft.pts[1].x, z2: polyDraft.pts[1].z,
+          points: polyDraft.pts.slice()
+        });
+      });
+      clearPolyDraft();
+      persistLayoutToHost();
+      rebuildScene();
+    }
+
+    renderer.domElement.addEventListener('contextmenu', (e) => {
+      if (interactionMode === 'draw' && drawTool === 'editShape' && editingTarget) {
+        e.preventDefault();
+        updatePointer(e);
+        raycaster.setFromCamera(pointer, activeCamera);
+        const hHits = raycaster.intersectObjects(handleMeshes, false);
+        if (hHits.length > 0 && hHits[0].object.userData.handleType === 'vertex') {
+          const { index, pts } = hHits[0].object.userData;
+          if (pts.length > 3) {
+            recordMutation(() => { pts.splice(index, 1); });
+            persistLayoutToHost();
+            rebuildScene();
+            populateShapePropsBar();
+          }
+        }
+      }
+    });
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      updatePointer(e);
+      raycaster.setFromCamera(pointer, activeCamera);
+
+      if (interactionMode === 'view' && (boxSelectActive || e.shiftKey)) {
+        controls.enabled = false;
+        marqueeStart = { x: e.clientX, y: e.clientY };
+        selectionBox.style.left = e.clientX + 'px'; selectionBox.style.top = e.clientY + 'px';
+        selectionBox.style.width = '0px'; selectionBox.style.height = '0px';
+        selectionBox.style.display = 'block';
+        return;
+      }
+
+      if (interactionMode === 'move') {
+        const hits = raycaster.intersectObjects(interactiveMeshes, false);
+        if (hits.length > 0) {
+          dragBeforeSnapshot = cloneSpaceSnapshot();
+          draggingMesh = hits[0].object;
+          draggingInfo = { device: draggingMesh.userData.device, buildingName: draggingMesh.userData.buildingName, floorNumber: draggingMesh.userData.floorNumber, y: draggingMesh.userData.floorY };
+          renderer.domElement.style.cursor = 'grabbing';
+          controls.enabled = false;
+          floorDropOverlay.style.display = 'block';
+        }
+      } else if (interactionMode === 'draw') {
+        if (drawTool === 'editShape') {
+          const hHits = raycaster.intersectObjects(handleMeshes, false);
+          if (hHits.length > 0) {
+            const curEl = editingTarget && editingTarget.kind === 'element'
+              ? (rawData.spaceConfig.elements || []).find(x => x.id === editingTarget.idOrName)
+              : null;
+            if (curEl && curEl.locked) return;
+            const hd = hHits[0].object.userData;
+            if (hd.handleType === 'midpoint') {
+              dragBeforeSnapshot = cloneSpaceSnapshot();
+              const p1 = hd.pts[hd.insertAfter];
+              const p2 = hd.pts[(hd.insertAfter + 1) % hd.pts.length];
+              hd.pts.splice(hd.insertAfter + 1, 0, { x: snapVal((p1.x + p2.x) / 2), z: snapVal((p1.z + p2.z) / 2) });
+              draggingVertexIndex = hd.insertAfter + 1;
+              controls.enabled = false;
+              rebuildEditHandles();
+              return;
+            } else if (hd.handleType === 'vertex') {
+              dragBeforeSnapshot = cloneSpaceSnapshot();
+              draggingVertexIndex = hd.index;
+              controls.enabled = false;
+              return;
+            }
+          }
+
+          const elHits = raycaster.intersectObjects(elementMeshes, false);
+          if (elHits.length > 0) {
+            const elId = elHits[0].object.userData.elementId;
+            const el = (rawData.spaceConfig.elements || []).find(x => x.id === elId);
+            if (el) {
+              editingTarget = { kind: 'element', idOrName: elId, floorY: elHits[0].object.userData.floorY };
+              populateShapePropsBar();
+              rebuildEditHandles();
+              return;
+            }
+          }
+
+          const fHits = raycaster.intersectObjects(floorPlanes.map(f => f.mesh), false);
+          if (fHits.length > 0) {
+            const hitFloor = floorPlanes.find(f => f.mesh === fHits[0].object);
+            editingTarget = { kind: 'building', idOrName: hitFloor.buildingName, floorY: hitFloor.y };
+            populateShapePropsBar();
+            rebuildEditHandles();
+          }
+          return;
+        }
+
+        if (drawTool === 'erase') {
+          const elHits = raycaster.intersectObjects(elementMeshes, false);
+          if (elHits.length > 0) {
+            const elId = elHits[0].object.userData.elementId;
+            const el = (rawData.spaceConfig.elements || []).find(x => x.id === elId);
+            if (el && el.locked) return;
+            recordMutation(() => {
+              rawData.spaceConfig.elements = (rawData.spaceConfig.elements || []).filter(x => x.id !== elId);
+            });
+            persistLayoutToHost();
+            rebuildScene();
+          }
+          return;
+        }
+
+        if (drawTool === 'link') {
+          const devHits = raycaster.intersectObjects(interactiveMeshes, false);
+          if (devHits.length > 0) {
+            const devId = devHits[0].object.userData.device.deviceId;
+            if (!linkDraftSourceId) {
+              linkDraftSourceId = devId;
+              rebuildScene();
+            } else if (linkDraftSourceId !== devId) {
+              const linkType = document.getElementById('selLinkType').value || 'lan';
+              const srcId = linkDraftSourceId;
+              recordMutation(() => {
+                rawData.spaceConfig.customLinks = rawData.spaceConfig.customLinks || [];
+                rawData.spaceConfig.customLinks.push({
+                  id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+                  sourceId: srcId,
+                  targetId: devId,
+                  linkType,
+                  label: ''
+                });
+              });
+              linkDraftSourceId = null;
+              persistLayoutToHost();
+              rebuildScene();
+            } else {
+              linkDraftSourceId = null;
+              rebuildScene();
+            }
+          }
+          return;
+        }
+
+        const fHits = raycaster.intersectObjects(floorPlanes.map(f => f.mesh), false);
+        if (fHits.length > 0) {
+          const hitFloor = floorPlanes.find(f => f.mesh === fHits[0].object);
+          const sp = snapPoint(fHits[0].point.x, fHits[0].point.z, hitFloor.buildingName, hitFloor.floorNumber);
+          const sx = sp.x, sz = sp.z;
+
+          if (drawTool === 'measure') {
+            controls.enabled = false;
+            clearGroup(measureGroup);
+            measureState = { y: hitFloor.y, startX: sx, startZ: sz, curX: sx, curZ: sz };
+            return;
+          }
+
+          if (drawTool === 'poly') {
+            if (!polyDraft) {
+              const grp = new THREE.Group();
+              scene.add(grp);
+              polyDraft = { buildingName: hitFloor.buildingName, floorNumber: hitFloor.floorNumber, y: hitFloor.y, pts: [{ x: sx, z: sz }], previewGroup: grp };
+            } else {
+              const first = polyDraft.pts[0];
+              if (polyDraft.pts.length >= 3 && Math.hypot(sx - first.x, sz - first.z) < 2.0) {
+                finishPolyDraft();
+                return;
+              }
+              polyDraft.pts.push({ x: sx, z: sz });
+            }
+            clearGroup(polyDraft.previewGroup);
+            const linePts = polyDraft.pts.map(p => new THREE.Vector3(p.x, polyDraft.y + 0.3, p.z));
+            polyDraft.previewGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(linePts), new THREE.LineBasicMaterial({ color: 0x10b981 })));
+            for (const p of polyDraft.pts) {
+              const dot = new THREE.Mesh(new THREE.SphereGeometry(0.65, 10, 8), new THREE.MeshBasicMaterial({ color: 0x34d399 }));
+              dot.position.set(p.x, polyDraft.y + 0.35, p.z);
+              polyDraft.previewGroup.add(dot);
+            }
+            return;
+          }
+
+          if (drawTool === 'rack' || drawTool === 'door' || drawTool === 'window' || drawTool === 'stair' || drawTool === 'text') {
+            const defaultLbl = { rack: 'Rack', door: 'Cửa', window: '', stair: 'Cầu thang', text: 'Ghi chú' }[drawTool];
+            const defaultClr = { rack: '#38bdf8', door: '#b45309', window: '#38bdf8', stair: '#94a3b8', text: '#f8fafc' }[drawTool];
+            const typedLbl = document.getElementById('txtDrawLabel').value.trim();
+            recordMutation(() => {
+              rawData.spaceConfig.elements.push({
+                id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+                kind: drawTool, buildingName: hitFloor.buildingName, floorNumber: hitFloor.floorNumber,
+                label: typedLbl || defaultLbl,
+                color: drawTool === 'text' ? (document.getElementById('clrDrawColor').value || defaultClr) : defaultClr,
+                x1: sx, z1: sz, x2: sx, z2: sz
+              });
+            });
+            persistLayoutToHost();
+            rebuildScene();
+          } else {
+            controls.enabled = false;
+            const preview = new THREE.Mesh(new THREE.BoxGeometry(1, drawTool === 'room' ? 0.18 : 2.2, 1), new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.45 }));
+            preview.position.set(sx, hitFloor.y + (drawTool === 'room' ? -0.9 : 0.1), sz);
+            scene.add(preview);
+            drawingState = { buildingName: hitFloor.buildingName, floorNumber: hitFloor.floorNumber, y: hitFloor.y, startX: sx, startZ: sz, curX: sx, curZ: sz, previewMesh: preview };
+          }
+        }
+      }
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      updatePointer(e);
+
+      if (draggingVertexIndex >= 0 && editingTarget) {
+        raycaster.setFromCamera(pointer, activeCamera);
+        const horizPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -editingTarget.floorY);
+        const hitPt = new THREE.Vector3();
+        if (raycaster.ray.intersectPlane(horizPlane, hitPt)) {
+          let pts = null;
+          if (editingTarget.kind === 'element') {
+            const el = (rawData.spaceConfig.elements || []).find(x => x.id === editingTarget.idOrName);
+            pts = el ? el.points : null;
+          } else {
+            const b = (rawData.spaceConfig.buildings || []).find(x => x.name === editingTarget.idOrName);
+            pts = b ? b.floorPoints : null;
+          }
+          if (pts && pts[draggingVertexIndex]) {
+            const bName = editingTarget.kind === 'element'
+              ? ((rawData.spaceConfig.elements || []).find(x => x.id === editingTarget.idOrName)?.buildingName || null)
+              : null;
+            const fNum = editingTarget.kind === 'element'
+              ? ((rawData.spaceConfig.elements || []).find(x => x.id === editingTarget.idOrName)?.floorNumber || 1)
+              : 1;
+            const sp = snapPoint(hitPt.x, hitPt.z, bName, fNum, editingTarget.idOrName);
+            pts[draggingVertexIndex].x = sp.x;
+            pts[draggingVertexIndex].z = sp.z;
+            snapDotMesh.visible = sp.snappedObj;
+            if (sp.snappedObj) snapDotMesh.position.set(sp.x, editingTarget.floorY + 0.5, sp.z);
+            showLiveMeasure(e.clientX, e.clientY, `Đỉnh: (${sp.x.toFixed(1)}, ${sp.z.toFixed(1)})`);
+            rebuildScene();
+          }
+        }
+        return;
+      }
+
+      if (marqueeStart) {
+        selectionBox.style.left = Math.min(marqueeStart.x, e.clientX) + 'px';
+        selectionBox.style.top = Math.min(marqueeStart.y, e.clientY) + 'px';
+        selectionBox.style.width = Math.abs(e.clientX - marqueeStart.x) + 'px';
+        selectionBox.style.height = Math.abs(e.clientY - marqueeStart.y) + 'px';
+        return;
+      }
+
+      if (draggingMesh) {
+        updateFloorDropHover(e.clientX, e.clientY);
+        if (!dropHoverTarget) updateDraggedDevicePosition(e.shiftKey);
+        return;
+      }
+
+      if (measureState) {
+        raycaster.setFromCamera(pointer, activeCamera);
+        const horizPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -measureState.y);
+        const hitPt = new THREE.Vector3();
+        if (raycaster.ray.intersectPlane(horizPlane, hitPt)) {
+          const sp = snapPoint(hitPt.x, hitPt.z, selectedScope.buildingName, selectedScope.floorNumber || 1);
+          measureState.curX = sp.x;
+          measureState.curZ = sp.z;
+          snapDotMesh.visible = sp.snappedObj;
+          if (sp.snappedObj) snapDotMesh.position.set(sp.x, measureState.y + 0.5, sp.z);
+          clearGroup(measureGroup);
+          const p1 = new THREE.Vector3(measureState.startX, measureState.y + 0.4, measureState.startZ);
+          const p2 = new THREE.Vector3(measureState.curX, measureState.y + 0.4, measureState.curZ);
+          measureGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([p1, p2]), new THREE.LineBasicMaterial({ color: 0xfacc15 })));
+          const dist = Math.hypot(measureState.curX - measureState.startX, measureState.curZ - measureState.startZ);
+          showLiveMeasure(e.clientX, e.clientY, `📏 ${dist.toFixed(2)} m (ΔX: ${Math.abs(measureState.curX - measureState.startX).toFixed(1)} · ΔZ: ${Math.abs(measureState.curZ - measureState.startZ).toFixed(1)})`);
+        }
+        return;
+      }
+
+      if (drawingState) {
+        raycaster.setFromCamera(pointer, activeCamera);
+        const horizPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -drawingState.y);
+        const hitPt = new THREE.Vector3();
+        if (raycaster.ray.intersectPlane(horizPlane, hitPt)) {
+          const sp = snapPoint(hitPt.x, hitPt.z, drawingState.buildingName, drawingState.floorNumber);
+          drawingState.curX = sp.x;
+          drawingState.curZ = sp.z;
+          snapDotMesh.visible = sp.snappedObj;
+          if (sp.snappedObj) snapDotMesh.position.set(sp.x, drawingState.y + 0.5, sp.z);
+          if (drawTool === 'room') {
+            const rw = Math.abs(drawingState.curX - drawingState.startX);
+            const rd = Math.abs(drawingState.curZ - drawingState.startZ);
+            drawingState.previewMesh.scale.set(Math.max(1, rw), 1, Math.max(1, rd));
+            drawingState.previewMesh.position.set((drawingState.startX + drawingState.curX) / 2, drawingState.y - 0.9, (drawingState.startZ + drawingState.curZ) / 2);
+            showLiveMeasure(e.clientX, e.clientY, `${rw.toFixed(1)} m × ${rd.toFixed(1)} m (${(rw * rd).toFixed(1)} m²)`);
+          } else if (drawTool === 'wall') {
+            const dx = drawingState.curX - drawingState.startX; const dz = drawingState.curZ - drawingState.startZ;
+            const len = Math.hypot(dx, dz);
+            const deg = Math.round(Math.atan2(dz, dx) * 180 / Math.PI);
+            drawingState.previewMesh.scale.set(Math.max(1, len), 1, 0.35);
+            drawingState.previewMesh.position.set((drawingState.startX + drawingState.curX) / 2, drawingState.y + 0.1, (drawingState.startZ + drawingState.curZ) / 2);
+            drawingState.previewMesh.rotation.y = -Math.atan2(dz, dx);
+            showLiveMeasure(e.clientX, e.clientY, `Dài: ${len.toFixed(1)} m · ${deg}°`);
+          }
+        }
+        return;
+      }
+
+      if (interactionMode === 'draw' && drawTool === 'poly' && polyDraft && polyDraft.pts.length > 0) {
+        raycaster.setFromCamera(pointer, activeCamera);
+        const horizPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -polyDraft.y);
+        const hitPt = new THREE.Vector3();
+        if (raycaster.ray.intersectPlane(horizPlane, hitPt)) {
+          const sx = snapVal(hitPt.x), sz = snapVal(hitPt.z);
+          const last = polyDraft.pts[polyDraft.pts.length - 1];
+          const segLen = Math.hypot(sx - last.x, sz - last.z);
+          showLiveMeasure(e.clientX, e.clientY, `Đoạn: ${segLen.toFixed(1)} m · ${polyDraft.pts.length} đỉnh (Double-click đóng)`);
+        }
+      }
+
+      if (e.target === renderer.domElement) {
+        raycaster.setFromCamera(pointer, activeCamera);
+        const hits = raycaster.intersectObjects(interactiveMeshes, false);
+        if (hits.length > 0) {
+          const d = hits[0].object.userData.device;
+          renderer.domElement.style.cursor = interactionMode === 'move' ? 'grab' : 'pointer';
+          tooltip.style.display = 'block';
+          tooltip.style.left = (e.clientX + 14) + 'px';
+          tooltip.style.top = (e.clientY + 14) + 'px';
+          tooltip.innerHTML = `<strong>${d.hostname || d.ipAddress}</strong><br/>IP: ${d.ipAddress}<br/>Loại: ${d.deviceType}<br/>Trạng thái: ${d.status}`;
+        } else {
+          renderer.domElement.style.cursor = interactionMode === 'draw' ? 'crosshair' : (boxSelectActive ? 'crosshair' : 'default');
+          tooltip.style.display = 'none';
+        }
+      }
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      snapDotMesh.visible = false;
+      if (measureState) {
+        const dist = Math.hypot(measureState.curX - measureState.startX, measureState.curZ - measureState.startZ);
+        if (dist > 0.2) {
+          const mid = new THREE.Vector3((measureState.startX + measureState.curX) / 2, measureState.y + 1.2, (measureState.startZ + measureState.curZ) / 2);
+          const lbl = makeTextSprite(`📏 ${dist.toFixed(2)} m`, '#facc15', 'rgba(15,23,42,0.9)', 18, 48);
+          lbl.position.copy(mid);
+          measureGroup.add(lbl);
+        }
+        measureState = null;
+        controls.enabled = true;
+        hideLiveMeasure();
+        return;
+      }
+      if (draggingVertexIndex >= 0) {
+        draggingVertexIndex = -1;
+        controls.enabled = true;
+        hideLiveMeasure();
+        pushHistorySnapshot(dragBeforeSnapshot);
+        dragBeforeSnapshot = null;
+        persistLayoutToHost();
+        rebuildScene();
+        populateShapePropsBar();
+        return;
+      }
+
+      if (marqueeStart) {
+        const left = Math.min(marqueeStart.x, e.clientX);
+        const right = Math.max(marqueeStart.x, e.clientX);
+        const top = Math.min(marqueeStart.y, e.clientY);
+        const bottom = Math.max(marqueeStart.y, e.clientY);
+        selectionBox.style.display = 'none';
+        marqueeStart = null;
+        controls.enabled = true;
+
+        if (right - left > 4 || bottom - top > 4) {
+          if (!e.ctrlKey && !e.metaKey) selectedIds.clear();
+          const rect = renderer.domElement.getBoundingClientRect();
+          const proj = new THREE.Vector3();
+          for (const m of interactiveMeshes) {
+            proj.copy(m.position).project(activeCamera);
+            if (proj.z > 1) continue;
+            const sx = rect.left + (proj.x * 0.5 + 0.5) * rect.width;
+            const sy = rect.top + (-proj.y * 0.5 + 0.5) * rect.height;
+            if (sx >= left && sx <= right && sy >= top && sy <= bottom) selectedIds.add(m.userData.device.deviceId);
+          }
+          refreshSelectionVisuals();
+        }
+      }
+
+      if (draggingMesh && draggingInfo) {
+        guideGroup.visible = false;
+        floorDropOverlay.style.display = 'none';
+        const dev = draggingInfo.device;
+
+        let targetBuilding = draggingInfo.buildingName;
+        let newFloor = draggingInfo.floorNumber;
+        let nx = draggingMesh.position.x;
+        let nz = draggingMesh.position.z;
+
+        if (dropHoverTarget) {
+          targetBuilding = dropHoverTarget.buildingName;
+          newFloor = dropHoverTarget.floorNumber;
+          const bInfo = buildingBounds.find(b => b.name === targetBuilding);
+          nx = bInfo ? bInfo.centerX : 0; nz = 0;
+          selectedScope = { buildingName: targetBuilding, floorNumber: newFloor };
+        } else {
+          const bInfo = buildingBounds.find(b => b.name === draggingInfo.buildingName) || buildingBounds[0];
+          newFloor = bInfo ? Math.max(1, Math.min(bInfo.floorCount, Math.round((draggingMesh.position.y + 0.35) / FLOOR_STEP_Y) + 1)) : draggingInfo.floorNumber;
+          for (const b of buildingBounds) {
+            if (nx >= b.centerX - b.width / 2 && nx <= b.centerX + b.width / 2) { targetBuilding = b.name; break; }
+          }
+        }
+
+        const list = rawData.spaceConfig.devicePositions || [];
+        const existingIdx = list.findIndex(p => p.deviceId === dev.deviceId);
+        const entry = { deviceId: dev.deviceId, buildingName: targetBuilding, floorNumber: newFloor, x: nx, z: nz };
+        if (existingIdx >= 0) list[existingIdx] = entry; else list.push(entry);
+        rawData.spaceConfig.devicePositions = list;
+
+        const switchedFloor = Boolean(dropHoverTarget);
+        dropHoverTarget = null; draggingMesh = null; draggingInfo = null;
+        controls.enabled = true;
+        pushHistorySnapshot(dragBeforeSnapshot);
+        dragBeforeSnapshot = null;
+        persistLayoutToHost();
+        rebuildScene();
+        if (switchedFloor) focusCameraOnScope(targetBuilding, newFloor);
+      }
+
+      if (drawingState) {
+        hideLiveMeasure();
+        scene.remove(drawingState.previewMesh);
+        drawingState.previewMesh.geometry.dispose();
+        drawingState.previewMesh.material.dispose();
+        if (Math.hypot(drawingState.curX - drawingState.startX, drawingState.curZ - drawingState.startZ) >= 1.2) {
+          const x1 = Math.min(drawingState.startX, drawingState.curX), x2 = Math.max(drawingState.startX, drawingState.curX);
+          const z1 = Math.min(drawingState.startZ, drawingState.curZ), z2 = Math.max(drawingState.startZ, drawingState.curZ);
+          recordMutation(() => {
+            rawData.spaceConfig.elements.push({
+              id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+              kind: drawTool, buildingName: drawingState.buildingName, floorNumber: drawingState.floorNumber,
+              label: document.getElementById('txtDrawLabel').value.trim(),
+              color: document.getElementById('clrDrawColor').value || '#2563eb',
+              x1: drawTool === 'wall' ? drawingState.startX : x1,
+              z1: drawTool === 'wall' ? drawingState.startZ : z1,
+              x2: drawTool === 'wall' ? drawingState.curX : x2,
+              z2: drawTool === 'wall' ? drawingState.curZ : z2,
+              points: drawTool === 'room' ? [{ x: x1, z: z1 }, { x: x2, z: z1 }, { x: x2, z: z2 }, { x: x1, z: z2 }] : null
+            });
+          });
+          persistLayoutToHost();
+          rebuildScene();
+        }
+        drawingState = null;
+        controls.enabled = true;
+      }
+    });
+
+    renderer.domElement.addEventListener('click', (e) => {
+      if (interactionMode !== 'view' || e.shiftKey) return;
+      raycaster.setFromCamera(pointer, activeCamera);
+      const hits = raycaster.intersectObjects(interactiveMeshes, false);
+      if (hits.length > 0) {
+        selectedMesh = hits[0].object;
+        selectedDevice = selectedMesh.userData.device;
+        if (e.ctrlKey || e.metaKey) {
+          if (selectedIds.has(selectedDevice.deviceId)) selectedIds.delete(selectedDevice.deviceId);
+          else selectedIds.add(selectedDevice.deviceId);
+        } else {
+          selectedIds.clear();
+          selectedIds.add(selectedDevice.deviceId);
+          insTitle.textContent = `${selectedDevice.hostname || '—'} (${selectedDevice.ipAddress})`;
+          insMeta.innerHTML = `Loại: ${selectedDevice.deviceType}<br/>Trạng thái: ${selectedDevice.status}<br/>MAC: ${selectedDevice.macAddress || '—'}<br/>Vị trí: ${selectedDevice.location || 'Chưa gán'}<br/>Dải mạng: ${selectedDevice.networkCidr || '—'}`;
+          inspectorCard.style.display = 'block';
+        }
+        refreshSelectionVisuals();
+      }
+    });
+
+    renderer.domElement.addEventListener('dblclick', () => {
+      if (interactionMode === 'draw' && drawTool === 'poly' && polyDraft) { finishPolyDraft(); return; }
+      if (interactionMode === 'view' && selectedDevice && window.chrome && window.chrome.webview) {
+        window.chrome.webview.postMessage({ type: 'openProfile', deviceId: selectedDevice.deviceId, ipAddress: selectedDevice.ipAddress });
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      const w = host.clientWidth, h = Math.max(1, host.clientHeight);
+      const asp = w / h;
+      perspCamera.aspect = asp;
+      perspCamera.updateProjectionMatrix();
+      orthoCamera.left = -orthoFrustum * asp / 2;
+      orthoCamera.right = orthoFrustum * asp / 2;
+      orthoCamera.top = orthoFrustum / 2;
+      orthoCamera.bottom = -orthoFrustum / 2;
+      orthoCamera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    });
+
+    function handleEdgeAutoPanDuringDrag() {
+      if (!draggingMesh || !draggingInfo || dropHoverTarget) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      const margin = 55, maxSpeed = 0.9;
+      let panX = 0, panY = 0;
+      if (lastClientX - rect.left < margin) panX = -((margin - (lastClientX - rect.left)) / margin) * maxSpeed;
+      else if (rect.right - lastClientX < margin) panX = ((margin - (rect.right - lastClientX)) / margin) * maxSpeed;
+      if (lastClientY - rect.top < margin) panY = ((margin - (lastClientY - rect.top)) / margin) * maxSpeed;
+      else if (rect.bottom - lastClientY < margin) panY = -((margin - (rect.bottom - lastClientY)) / margin) * maxSpeed;
+      if (panX === 0 && panY === 0) return;
+
+      let forward, right;
+      if (viewDimension === '2d') {
+        forward = new THREE.Vector3(0, 0, -1);
+        right = new THREE.Vector3(1, 0, 0);
+      } else {
+        forward = new THREE.Vector3();
+        activeCamera.getWorldDirection(forward); forward.y = 0; forward.normalize();
+        right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+      }
+      const delta = new THREE.Vector3();
+      delta.addScaledVector(right, panX);
+      if ((dragAxis === 'y' || keysDown.has('shift')) && viewDimension === '3d') delta.y += panY;
+      else delta.addScaledVector(forward, panY);
+      activeCamera.position.add(delta);
+      controls.target.add(delta);
+      updateDraggedDevicePosition(keysDown.has('shift'));
+    }
+
+    function handleKeyboardFly() {
+      if (keysDown.size === 0) return;
+      const moveSpeed = 1.1;
+      let forward, right;
+      if (viewDimension === '2d') {
+        forward = new THREE.Vector3(0, 0, -1);
+        right = new THREE.Vector3(1, 0, 0);
+      } else {
+        forward = new THREE.Vector3();
+        activeCamera.getWorldDirection(forward); forward.y = 0; forward.normalize();
+        right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+      }
+      const delta = new THREE.Vector3();
+      if (keysDown.has('w') || keysDown.has('arrowup')) delta.addScaledVector(forward, moveSpeed);
+      if (keysDown.has('s') || keysDown.has('arrowdown')) delta.addScaledVector(forward, -moveSpeed);
+      if (keysDown.has('d') || keysDown.has('arrowright')) delta.addScaledVector(right, moveSpeed);
+      if (keysDown.has('a') || keysDown.has('arrowleft')) delta.addScaledVector(right, -moveSpeed);
+      if (keysDown.has('e')) delta.y += moveSpeed;
+      if (keysDown.has('q')) delta.y -= moveSpeed;
+      if (delta.lengthSq() > 0) { flyAnim = null; activeCamera.position.add(delta); controls.target.add(delta); }
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      handleKeyboardFly();
+      handleEdgeAutoPanDuringDrag();
+      if (flyAnim && viewDimension === '3d') {
+        flyAnim.t = Math.min(1, flyAnim.t + 0.06);
+        const ease = 1 - Math.pow(1 - flyAnim.t, 3);
+        perspCamera.position.lerpVectors(flyAnim.startPos, flyAnim.endPos, ease);
+        controls.target.lerpVectors(flyAnim.startTarget, flyAnim.endTarget, ease);
+        if (flyAnim.t >= 1) flyAnim = null;
+      }
+      for (const p of pulseParticles) { p.t = (p.t + 0.004) % 1; p.curve.getPointAt(p.t, p.mesh.position); }
+      controls.update();
+      renderer.render(scene, activeCamera);
+    }
+    animate();
+    rebuildScene();
+
+    if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage({ type: 'ready' });
+  </script>
+</body>
+</html>

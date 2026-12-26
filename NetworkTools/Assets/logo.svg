@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="55%" stop-color="#1E3A8A" />
+      <stop offset="100%" stop-color="#2563EB" />
+    </linearGradient>
+    <linearGradient id="glassSheen" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22" />
+      <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0.04" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.0" />
+    </linearGradient>
+    <linearGradient id="cyanLine" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#E0F2FE" />
+    </linearGradient>
+    <radialGradient id="nodeGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <!-- Rounded-square badge -->
+  <rect x="24" y="24" width="464" height="464" rx="108" ry="108" fill="url(#bgGrad)" />
+  <rect x="24" y="24" width="464" height="464" rx="108" ry="108" fill="url(#glassSheen)" />
+  <rect x="26" y="26" width="460" height="460" rx="106" ry="106" fill="none" stroke="#93C5FD" stroke-opacity="0.35" stroke-width="4" />
+
+  <!-- Subtle radar scan rings -->
+  <circle cx="256" cy="256" r="168" fill="none" stroke="#38BDF8" stroke-opacity="0.14" stroke-width="3" stroke-dasharray="14 10" />
+  <circle cx="256" cy="256" r="112" fill="none" stroke="#60A5FA" stroke-opacity="0.18" stroke-width="2.5" />
+
+  <!-- Ambient glow behind center -->
+  <circle cx="256" cy="256" r="150" fill="url(#nodeGlow)" />
+
+  <!-- Stylized Network "N" topology links -->
+  <g stroke="url(#cyanLine)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <line x1="154" y1="358" x2="154" y2="154" />
+    <line x1="154" y1="154" x2="358" y2="358" />
+    <line x1="358" y1="358" x2="358" y2="154" />
+  </g>
+
+  <!-- Secondary mesh links -->
+  <g stroke="#38BDF8" stroke-opacity="0.45" stroke-width="6" stroke-linecap="round">
+    <line x1="154" y1="154" x2="358" y2="154" stroke-dasharray="10 10" />
+    <line x1="154" y1="358" x2="358" y2="358" stroke-dasharray="10 10" />
+  </g>
+
+  <!-- 4 Corner Network Nodes -->
+  <g>
+    <circle cx="154" cy="154" r="30" fill="#0F172A" stroke="#38BDF8" stroke-width="8" />
+    <circle cx="154" cy="154" r="11" fill="#F8FAFC" />
+
+    <circle cx="154" cy="358" r="28" fill="#0F172A" stroke="#38BDF8" stroke-width="8" />
+    <circle cx="154" cy="358" r="10" fill="#38BDF8" />
+
+    <circle cx="358" cy="154" r="28" fill="#0F172A" stroke="#10B981" stroke-width="8" />
+    <circle cx="358" cy="154" r="10" fill="#10B981" />
+
+    <circle cx="358" cy="358" r="30" fill="#0F172A" stroke="#38BDF8" stroke-width="8" />
+    <circle cx="358" cy="358" r="11" fill="#F8FAFC" />
+  </g>
+
+  <!-- Center pulse node -->
+  <circle cx="256" cy="256" r="18" fill="#2563EB" stroke="#F8FAFC" stroke-width="5" />
+</svg>

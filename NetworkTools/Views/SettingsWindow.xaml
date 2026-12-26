@@ -1,6 +1,7 @@
 <Window x:Class="NetworkTools.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:NetworkTools"
         Title="Cài đặt NetworkTools"
         Width="720"
         Height="960"
@@ -8,6 +9,7 @@
         ResizeMode="NoResize"
         AllowsTransparency="True"
         Background="Transparent"
+        Foreground="{DynamicResource SettingsTextBrush}"
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
         UseLayoutRounding="True"
@@ -23,12 +25,29 @@
         <SolidColorBrush x:Key="SettingsTextBrush" Color="#182338" />
         <SolidColorBrush x:Key="SettingsSecondaryTextBrush" Color="#718096" />
         <SolidColorBrush x:Key="SettingsAccentBrush" Color="#2563EB" />
+        <SolidColorBrush x:Key="SettingsPrimaryBtnBgBrush" Color="#2563EB" />
         <SolidColorBrush x:Key="SettingsAccentSoftBrush" Color="#E8F0FF" />
         <SolidColorBrush x:Key="SettingsHoverBrush" Color="#EAF0F8" />
+        <!-- Local overrides so ComboBox/CheckBox/RadioButton preview live inside SettingsWindow -->
+        <SolidColorBrush x:Key="ThemeInputBrush" Color="#E6FFFFFF" />
+        <SolidColorBrush x:Key="ThemeInputHoverBrush" Color="#F4F8FF" />
+        <SolidColorBrush x:Key="ThemeInputFocusBrush" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="ThemePopupBgBrush" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="ThemeTextPrimaryBrush" Color="#0F172A" />
+        <SolidColorBrush x:Key="ThemeTextSecondaryBrush" Color="#475569" />
+        <SolidColorBrush x:Key="ThemeTextMutedBrush" Color="#64748B" />
+        <SolidColorBrush x:Key="ThemeBorderBrush" Color="#C5D5EA" />
+        <SolidColorBrush x:Key="ThemeBorderHoverBrush" Color="#93B4F4" />
+        <SolidColorBrush x:Key="ThemeAccentBrush" Color="#2563EB" />
+        <SolidColorBrush x:Key="ThemeAccentSoftBrush" Color="#DDEAFF" />
+        <SolidColorBrush x:Key="ThemeGridRowHoverBrush" Color="#EBF2FF" />
+        <SolidColorBrush x:Key="ThemeSecondaryBtnBgBrush" Color="#D9FFFFFF" />
+        <SolidColorBrush x:Key="ThemeSecondaryBtnHoverBrush" Color="#F5FFFFFF" />
+        <SolidColorBrush x:Key="ThemeSecondaryBtnPressedBrush" Color="#E2E8F0" />
 
         <Style TargetType="TextBlock">
             <Setter Property="FontFamily" Value="Segoe UI" />
-            <Setter Property="Foreground" Value="{StaticResource SettingsTextBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource SettingsTextBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
 
@@ -40,7 +59,7 @@
 
         <Style x:Key="SettingDescriptionStyle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12" />
-            <Setter Property="Foreground" Value="{StaticResource SettingsSecondaryTextBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource SettingsSecondaryTextBrush}" />
             <Setter Property="Margin" Value="0,4,0,0" />
         </Style>
 
@@ -49,14 +68,14 @@
             <Setter Property="Padding" Value="12,0" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="FontSize" Value="14" />
-            <Setter Property="Foreground" Value="{StaticResource SettingsTextBrush}" />
-            <Setter Property="Background" Value="{StaticResource SettingsSurfaceBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource SettingsBorderBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource SettingsTextBrush}" />
+            <Setter Property="Background" Value="{DynamicResource SettingsSurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SettingsBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CaretBrush" Value="{StaticResource SettingsAccentBrush}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource SettingsAccentBrush}" />
             <Style.Triggers>
                 <Trigger Property="IsKeyboardFocused" Value="True">
-                    <Setter Property="BorderBrush" Value="{StaticResource SettingsAccentBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource SettingsAccentBrush}" />
                 </Trigger>
             </Style.Triggers>
         </Style>
@@ -67,7 +86,7 @@
             <Setter Property="Margin" Value="0,0,0,4" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="{StaticResource SettingsTextBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource SettingsTextBrush}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FontSize" Value="13" />
@@ -84,7 +103,7 @@
                                     Width="3"
                                     Margin="0,8,0,8"
                                     HorizontalAlignment="Left"
-                                    Background="{StaticResource SettingsAccentBrush}"
+                                    Background="{DynamicResource SettingsAccentBrush}"
                                     CornerRadius="2"
                                     Visibility="Collapsed" />
                             <ContentPresenter Margin="{TemplateBinding Padding}"
@@ -94,16 +113,16 @@
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="NavChrome" Property="Background" Value="{StaticResource SettingsHoverBrush}" />
+                                <Setter TargetName="NavChrome" Property="Background" Value="{DynamicResource SettingsHoverBrush}" />
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="NavChrome" Property="Background" Value="{StaticResource SettingsAccentSoftBrush}" />
+                                <Setter TargetName="NavChrome" Property="Background" Value="{DynamicResource SettingsAccentSoftBrush}" />
                                 <Setter TargetName="SelectedMark" Property="Visibility" Value="Visible" />
-                                <Setter Property="Foreground" Value="{StaticResource SettingsAccentBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource SettingsAccentBrush}" />
                                 <Setter Property="FontWeight" Value="SemiBold" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="NavChrome" Property="BorderBrush" Value="{StaticResource SettingsAccentBrush}" />
+                                <Setter TargetName="NavChrome" Property="BorderBrush" Value="{DynamicResource SettingsAccentBrush}" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.55" />
@@ -120,8 +139,8 @@
             <Setter Property="Padding" Value="14,6" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Background" Value="{StaticResource SettingsAccentBrush}" />
-            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Background" Value="{DynamicResource SettingsPrimaryBtnBgBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource ThemePrimaryBtnFgBrush}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
@@ -137,13 +156,13 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ButtonChrome" Property="Background" Value="#1D4ED8" />
+                                <Setter TargetName="ButtonChrome" Property="Background" Value="{DynamicResource ThemePrimaryBtnHoverBrush}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="ButtonChrome" Property="Opacity" Value="0.86" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="ButtonChrome" Property="BorderBrush" Value="{StaticResource SettingsAccentBrush}" />
+                                <Setter TargetName="ButtonChrome" Property="BorderBrush" Value="{DynamicResource SettingsAccentBrush}" />
                                 <Setter TargetName="ButtonChrome" Property="BorderThickness" Value="2" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
@@ -156,9 +175,9 @@
         </Style>
 
         <Style x:Key="SettingsSecondaryButtonStyle" TargetType="Button" BasedOn="{StaticResource SettingsPrimaryButtonStyle}">
-            <Setter Property="Background" Value="White" />
-            <Setter Property="Foreground" Value="{StaticResource SettingsTextBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource SettingsBorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource SettingsSurfaceBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource SettingsTextBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SettingsBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -175,14 +194,14 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ButtonChrome" Property="Background" Value="#F6F8FC" />
-                                <Setter TargetName="ButtonChrome" Property="BorderBrush" Value="#CBD5E1" />
+                                <Setter TargetName="ButtonChrome" Property="Background" Value="{DynamicResource SettingsHoverBrush}" />
+                                <Setter TargetName="ButtonChrome" Property="BorderBrush" Value="{DynamicResource SettingsAccentBrush}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="ButtonChrome" Property="Opacity" Value="0.86" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="ButtonChrome" Property="BorderBrush" Value="{StaticResource SettingsAccentBrush}" />
+                                <Setter TargetName="ButtonChrome" Property="BorderBrush" Value="{DynamicResource SettingsAccentBrush}" />
                                 <Setter TargetName="ButtonChrome" Property="BorderThickness" Value="2" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
@@ -195,36 +214,44 @@
         </Style>
 
         <Style x:Key="SettingsCardStyle" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource SettingsSurfaceBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource SettingsBorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource SettingsSurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SettingsBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="12" />
             <Setter Property="Padding" Value="18" />
             <Setter Property="Margin" Value="0,0,0,14" />
         </Style>
+
+        <Style TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}">
+            <Setter Property="Foreground" Value="{DynamicResource SettingsTextBrush}" />
+        </Style>
+
+        <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+            <Setter Property="Foreground" Value="{DynamicResource SettingsTextBrush}" />
+        </Style>
     </Window.Resources>
 
-    <Border Margin="16"
-            Background="#FCFFFFFF"
-            BorderBrush="#DCE4EF"
+    <Border x:Name="SettingsRootBorder" Margin="16"
+            Background="{DynamicResource SettingsContentBrush}"
+            BorderBrush="{DynamicResource SettingsBorderBrush}"
             BorderThickness="1"
             CornerRadius="18"
             SnapsToDevicePixels="True">
         <Border.Effect>
-            <DropShadowEffect Color="#29364B" BlurRadius="28" ShadowDepth="8" Direction="270" Opacity="0.20" />
+            <DropShadowEffect Color="#0F172A" BlurRadius="28" ShadowDepth="8" Direction="270" Opacity="0.28" />
         </Border.Effect>
 
-        <Grid ClipToBounds="True">
+        <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="224" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <!-- Content is placed first so the sidebar and its divider remain visually above it. -->
-            <Border Grid.Column="1" Background="{StaticResource SettingsContentBrush}" />
+            <!-- Content is placed first with matching right rounded corners so corners never bleed square. -->
+            <Border Grid.Column="1" Background="{DynamicResource SettingsContentBrush}" CornerRadius="0,17,17,0" />
 
-            <!-- Left navigation: light neutral tone, title first, search directly below it. -->
-            <Border Grid.Column="0" Background="{StaticResource SettingsSidebarBrush}">
+            <!-- Left navigation with matching left rounded corners. -->
+            <Border Grid.Column="0" Background="{DynamicResource SettingsSidebarBrush}" CornerRadius="17,0,0,17">
                 <Grid Margin="18,22,16,18">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -235,28 +262,30 @@
 
                     <StackPanel Grid.Row="0" Margin="2,0,0,18">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Border Width="34" Height="34" CornerRadius="10" Background="{StaticResource SettingsAccentSoftBrush}" Margin="0,0,10,0">
-                                <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="17" Foreground="{StaticResource SettingsAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Border Width="34" Height="34" CornerRadius="10" Background="{DynamicResource SettingsAccentSoftBrush}" Margin="0,0,10,0">
+                                <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="17" Foreground="{DynamicResource SettingsAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="Cài đặt" FontSize="17" FontWeight="SemiBold" />
-                                <TextBlock Text="NETWORKTOOLS" FontSize="9" FontWeight="SemiBold" Foreground="{StaticResource SettingsSecondaryTextBrush}" Margin="0,2,0,0" />
+                                <TextBlock Text="NETWORKTOOLS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource SettingsSecondaryTextBrush}" Margin="0,2,0,0" />
                             </StackPanel>
                         </StackPanel>
                     </StackPanel>
 
                     <Border Grid.Row="1"
-                            Background="White"
-                            BorderBrush="{StaticResource SettingsBorderBrush}"
+                            Background="{DynamicResource SettingsSurfaceBrush}"
+                            BorderBrush="{DynamicResource SettingsBorderBrush}"
                             BorderThickness="1"
                             CornerRadius="9"
                             Height="40"
                             Margin="0,0,0,20">
                         <Grid>
-                            <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{StaticResource SettingsSecondaryTextBrush}" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="11,0,0,0" />
+                            <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource SettingsSecondaryTextBrush}" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="11,0,0,0" />
                             <TextBox x:Name="txtSettingsSearch"
                                      TextChanged="TxtSettingsSearch_TextChanged"
                                      Background="Transparent"
+                                     Foreground="{DynamicResource SettingsTextBrush}"
+                                     CaretBrush="{DynamicResource SettingsAccentBrush}"
                                      BorderThickness="0"
                                      Padding="34,0,8,0"
                                      FontSize="12"
@@ -267,13 +296,13 @@
                                        Margin="35,0,8,0"
                                        VerticalAlignment="Center"
                                        FontSize="12"
-                                       Foreground="#8995A7"
+                                       Foreground="{DynamicResource SettingsSecondaryTextBrush}"
                                        IsHitTestVisible="False" />
                         </Grid>
                     </Border>
 
                     <StackPanel x:Name="SettingsNavigationPanel" Grid.Row="2">
-                        <TextBlock Text="TÙY CHỈNH" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource SettingsSecondaryTextBrush}" Margin="8,0,0,10" />
+                        <TextBlock Text="TÙY CHỈNH" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource SettingsSecondaryTextBrush}" Margin="8,0,0,10" />
 
                         <ToggleButton x:Name="btnNavGeneral" Tag="general|chung tổng quan general preferences" Style="{StaticResource SettingsNavStyle}" IsChecked="True" Click="SettingsNavigation_Click" AutomationProperties.Name="Cài đặt chung">
                             <DockPanel LastChildFill="True">
@@ -289,10 +318,17 @@
                             </DockPanel>
                         </ToggleButton>
 
-                        <ToggleButton x:Name="btnNavAppearance" Tag="appearance|giao diện appearance compact density bảng" Style="{StaticResource SettingsNavStyle}" Click="SettingsNavigation_Click" AutomationProperties.Name="Cài đặt giao diện">
+                        <ToggleButton x:Name="btnNavAppearance" Tag="appearance|giao diện theme sáng tối dark light custom màu" Style="{StaticResource SettingsNavStyle}" Click="SettingsNavigation_Click" AutomationProperties.Name="Cài đặt giao diện">
                             <DockPanel LastChildFill="True">
                                 <TextBlock Text="&#xE790;" FontFamily="Segoe MDL2 Assets" FontSize="16" Width="28" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
                                 <TextBlock Text="Giao diện" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </ToggleButton>
+
+                        <ToggleButton x:Name="btnNavShortcuts" Tag="shortcuts|phím tắt hotkey keyboard shortcut ctrl" Style="{StaticResource SettingsNavStyle}" Click="SettingsNavigation_Click" AutomationProperties.Name="Cài đặt phím tắt">
+                            <DockPanel LastChildFill="True">
+                                <TextBlock Text="&#xE765;" FontFamily="Segoe MDL2 Assets" FontSize="16" Width="28" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
+                                <TextBlock Text="Phím tắt" VerticalAlignment="Center" />
                             </DockPanel>
                         </ToggleButton>
 
@@ -310,13 +346,13 @@
                             </DockPanel>
                         </ToggleButton>
 
-                        <TextBlock x:Name="lblNoSearchResults" Text="Không tìm thấy mục phù hợp." FontSize="12" Foreground="{StaticResource SettingsSecondaryTextBrush}" Margin="8,8,4,0" Visibility="Collapsed" />
+                        <TextBlock x:Name="lblNoSearchResults" Text="Không tìm thấy mục phù hợp." FontSize="12" Foreground="{DynamicResource SettingsSecondaryTextBrush}" Margin="8,8,4,0" Visibility="Collapsed" />
                     </StackPanel>
 
                     <StackPanel Grid.Row="3" Margin="2,16,0,0">
-                        <Border Height="1" Background="#DCE4EF" Margin="0,0,0,12" />
-                        <TextBlock Text="NETWORKTOOLS" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource SettingsSecondaryTextBrush}" />
-                        <TextBlock Text="Cấu hình được lưu trên máy này" FontSize="10" Foreground="{StaticResource SettingsSecondaryTextBrush}" Margin="0,4,0,0" />
+                        <Border Height="1" Background="{DynamicResource SettingsBorderBrush}" Margin="0,0,0,12" />
+                        <TextBlock Text="NETWORKTOOLS" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource SettingsSecondaryTextBrush}" />
+                        <TextBlock Text="Cấu hình được lưu trên máy này" FontSize="10" Foreground="{DynamicResource SettingsSecondaryTextBrush}" Margin="0,4,0,0" />
                     </StackPanel>
                 </Grid>
             </Border>
@@ -326,7 +362,7 @@
                     Width="1"
                     HorizontalAlignment="Right"
                     VerticalAlignment="Stretch"
-                    Background="#D8E0EB">
+                    Background="{DynamicResource SettingsBorderBrush}">
                 <Border.Effect>
                     <DropShadowEffect Color="#34445B" Direction="0" ShadowDepth="4" BlurRadius="13" Opacity="0.16" />
                 </Border.Effect>
@@ -347,7 +383,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
                         <TextBlock x:Name="lblPageTitle" Text="Chung" FontSize="23" FontWeight="SemiBold" />
-                        <TextBlock x:Name="lblPageDescription" Text="Tùy chỉnh cách NetworkTools hoạt động." FontSize="12" Foreground="{StaticResource SettingsSecondaryTextBrush}" Margin="0,5,10,0" />
+                        <TextBlock x:Name="lblPageDescription" Text="Tùy chỉnh cách NetworkTools hoạt động." FontSize="12" Foreground="{DynamicResource SettingsSecondaryTextBrush}" Margin="0,5,10,0" />
                     </StackPanel>
                     <Button Grid.Column="1"
                             Width="36"
@@ -355,7 +391,7 @@
                             Padding="0"
                             Background="Transparent"
                             BorderThickness="0"
-                            Foreground="{StaticResource SettingsSecondaryTextBrush}"
+                            Foreground="{DynamicResource SettingsSecondaryTextBrush}"
                             Cursor="Hand"
                             ToolTip="Đóng cài đặt"
                             AutomationProperties.Name="Đóng cài đặt"
@@ -364,16 +400,16 @@
                     </Button>
                 </Grid>
 
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="True">
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False" local:MotionHelper.SmoothScroll="True">
                     <StackPanel>
                         <StackPanel x:Name="pageGeneral" Visibility="Visible">
                             <Border Style="{StaticResource SettingsCardStyle}">
                                 <StackPanel>
                                     <TextBlock Text="Cấu hình cá nhân" FontSize="15" FontWeight="SemiBold" />
                                     <TextBlock Text="Các tùy chỉnh được lưu trong hồ sơ Windows của bạn, không sửa cấu hình mạng của hệ thống." Style="{StaticResource SettingDescriptionStyle}" Margin="0,6,0,0" />
-                                    <Border Background="#F5F8FD" CornerRadius="9" Padding="12" Margin="0,16,0,0">
+                                    <Border Background="{DynamicResource SettingsAccentSoftBrush}" CornerRadius="9" Padding="12" Margin="0,16,0,0">
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE946;" FontFamily="Segoe MDL2 Assets" FontSize="17" Foreground="{StaticResource SettingsAccentBrush}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="&#xE946;" FontFamily="Segoe MDL2 Assets" FontSize="17" Foreground="{DynamicResource SettingsAccentBrush}" Margin="0,0,10,0" VerticalAlignment="Center" />
                                             <StackPanel>
                                                 <TextBlock Text="Lưu cục bộ" FontSize="13" FontWeight="SemiBold" />
                                                 <TextBlock Text="Thiết lập được giữ lại khi đóng và mở ứng dụng." Style="{StaticResource SettingDescriptionStyle}" />
@@ -413,8 +449,29 @@
                             </Border>
                             <Border Style="{StaticResource SettingsCardStyle}" Padding="16">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE9CE;" FontFamily="Segoe MDL2 Assets" FontSize="17" Foreground="{StaticResource SettingsAccentBrush}" Margin="0,0,10,0" />
-                                    <TextBlock Text="Concurrency cao có thể tăng tải mạng và máy tính. Chọn mức phù hợp với dải mạng đang kiểm tra." FontSize="12" Foreground="{StaticResource SettingsSecondaryTextBrush}" />
+                                    <TextBlock Text="&#xE9CE;" FontFamily="Segoe MDL2 Assets" FontSize="17" Foreground="{DynamicResource SettingsAccentBrush}" Margin="0,0,10,0" />
+                                    <TextBlock Text="Concurrency cao có thể tăng tải mạng và máy tính. Chọn mức phù hợp với dải mạng đang kiểm tra." FontSize="12" Foreground="{DynamicResource SettingsSecondaryTextBrush}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingsCardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="Giám sát thiết bị trọng yếu (Watchlist / Auto-Ping)" FontSize="15" FontWeight="SemiBold" />
+                                    <TextBlock Text="Tự động ping ngầm các thiết bị đánh dấu ★ và bật thông báo khi mất kết nối." Style="{StaticResource SettingDescriptionStyle}" Margin="0,6,0,14" />
+
+                                    <CheckBox x:Name="chkWatchlistEnabled" Content="Bật giám sát tự động ở nền" IsChecked="True" Margin="0,0,0,14" />
+
+                                    <TextBlock Text="Chu kỳ kiểm tra (giây)" Style="{StaticResource SettingLabelStyle}" />
+                                    <ComboBox x:Name="cmbWatchlistInterval" MinHeight="38" SelectedValuePath="Tag" Margin="0,0,0,14">
+                                        <ComboBoxItem Content="15 giây" Tag="15" />
+                                        <ComboBoxItem Content="30 giây (Khuyên dùng)" Tag="30" IsSelected="True" />
+                                        <ComboBoxItem Content="60 giây (1 phút)" Tag="60" />
+                                        <ComboBoxItem Content="300 giây (5 phút)" Tag="300" />
+                                    </ComboBox>
+
+                                    <TextBlock Text="Số lần rớt liên tiếp mới cảnh báo" Style="{StaticResource SettingLabelStyle}" />
+                                    <TextBox x:Name="txtWatchlistThreshold" Style="{StaticResource SettingsTextBoxStyle}" Text="2" />
+                                    <TextBlock Text="Phạm vi cho phép: 1–10 lần (khuyên dùng 2 lần để tránh báo giả)." Style="{StaticResource SettingDescriptionStyle}" Margin="0,5,0,0" />
                                 </StackPanel>
                             </Border>
                         </StackPanel>
@@ -430,14 +487,162 @@
                             </Border>
                             <Border Style="{StaticResource SettingsCardStyle}">
                                 <StackPanel>
-                                    <TextBlock Text="Giao diện ứng dụng" FontSize="15" FontWeight="SemiBold" />
-                                    <TextBlock Text="NetworkTools đang sử dụng theme sáng theo design system hiện tại. Tùy chọn theme bổ sung sẽ được triển khai khi có bộ màu sáng/tối đầy đủ." Style="{StaticResource SettingDescriptionStyle}" Margin="0,6,0,0" />
-                                    <Border Background="#F6F8FC" CornerRadius="8" Padding="10" Margin="0,14,0,0">
-                                        <StackPanel Orientation="Horizontal">
-                                            <Ellipse Width="10" Height="10" Fill="{StaticResource SettingsAccentBrush}" Margin="0,0,9,0" VerticalAlignment="Center" />
-                                            <TextBlock Text="Theme hiện tại: Sáng" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                        </StackPanel>
+                                    <TextBlock Text="Giao diện &amp; Tone màu" FontSize="15" FontWeight="SemiBold" />
+                                    <TextBlock Text="Chọn giao diện Sáng, Tối (Midnight Slate) hoặc tự thiết kế bộ màu riêng theo tỉ lệ 60-30-10." Style="{StaticResource SettingDescriptionStyle}" Margin="0,6,0,12" />
+
+                                    <UniformGrid Columns="3" Margin="0,0,0,12">
+                                        <RadioButton x:Name="rbThemeLight" GroupName="ThemeModeGroup" Content="☀️ Sáng (Light)" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,8,0" Checked="ThemeMode_Changed" />
+                                        <RadioButton x:Name="rbThemeDark" GroupName="ThemeModeGroup" Content="🌙 Tối (Dark)" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,8,0" Checked="ThemeMode_Changed" />
+                                        <RadioButton x:Name="rbThemeCustom" GroupName="ThemeModeGroup" Content="🎨 Tự tùy chỉnh" FontSize="12.5" FontWeight="SemiBold" Checked="ThemeMode_Changed" />
+                                    </UniformGrid>
+
+                                    <StackPanel x:Name="pnlCustomTheme" Visibility="Collapsed" Margin="0,4,0,12">
+                                        <TextBlock Text="BẢNG MÀU GỢI Ý NHANH" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource SettingsSecondaryTextBrush}" Margin="0,0,0,6" />
+                                        <WrapPanel Margin="0,0,0,10">
+                                            <Button Content="Ocean Night" Style="{StaticResource SettingsSecondaryButtonStyle}" Padding="10,4" MinHeight="28" Margin="0,0,6,6" Tag="#0B1120|#1E293B|#38BDF8|#F1F5F9" Click="BtnThemePreset_Click" />
+                                            <Button Content="Emerald Dark" Style="{StaticResource SettingsSecondaryButtonStyle}" Padding="10,4" MinHeight="28" Margin="0,0,6,6" Tag="#071A15|#0F2922|#10B981|#ECFDF5" Click="BtnThemePreset_Click" />
+                                            <Button Content="Royal Indigo" Style="{StaticResource SettingsSecondaryButtonStyle}" Padding="10,4" MinHeight="28" Margin="0,0,6,6" Tag="#0F0F23|#1E1B4B|#818CF8|#EEF2FF" Click="BtnThemePreset_Click" />
+                                            <Button Content="Soft Ice (Sáng)" Style="{StaticResource SettingsSecondaryButtonStyle}" Padding="10,4" MinHeight="28" Margin="0,0,0,6" Tag="#CBE0FA|#FFFFFF|#2563EB|#0F172A" Click="BtnThemePreset_Click" />
+                                        </WrapPanel>
+
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="10" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="10" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+
+                                            <StackPanel Grid.Row="0" Grid.Column="0">
+                                                <TextBlock Text="Nền chính 60% (Hex)" Style="{StaticResource SettingLabelStyle}" />
+                                                <DockPanel>
+                                                    <Border x:Name="swCustomBg" DockPanel.Dock="Right" Width="28" Height="28" CornerRadius="6" BorderBrush="{DynamicResource SettingsBorderBrush}" BorderThickness="1" Margin="6,0,0,0" />
+                                                    <TextBox x:Name="txtCustomBg" Style="{StaticResource SettingsTextBoxStyle}" TextChanged="CustomColorHex_Changed" />
+                                                </DockPanel>
+                                            </StackPanel>
+                                            <StackPanel Grid.Row="0" Grid.Column="2">
+                                                <TextBlock Text="Bề mặt Card 30% (Hex)" Style="{StaticResource SettingLabelStyle}" />
+                                                <DockPanel>
+                                                    <Border x:Name="swCustomSurface" DockPanel.Dock="Right" Width="28" Height="28" CornerRadius="6" BorderBrush="{DynamicResource SettingsBorderBrush}" BorderThickness="1" Margin="6,0,0,0" />
+                                                    <TextBox x:Name="txtCustomSurface" Style="{StaticResource SettingsTextBoxStyle}" TextChanged="CustomColorHex_Changed" />
+                                                </DockPanel>
+                                            </StackPanel>
+                                            <StackPanel Grid.Row="2" Grid.Column="0">
+                                                <TextBlock Text="Màu nhấn 10% (Hex)" Style="{StaticResource SettingLabelStyle}" />
+                                                <DockPanel>
+                                                    <Border x:Name="swCustomAccent" DockPanel.Dock="Right" Width="28" Height="28" CornerRadius="6" BorderBrush="{DynamicResource SettingsBorderBrush}" BorderThickness="1" Margin="6,0,0,0" />
+                                                    <TextBox x:Name="txtCustomAccent" Style="{StaticResource SettingsTextBoxStyle}" TextChanged="CustomColorHex_Changed" />
+                                                </DockPanel>
+                                            </StackPanel>
+                                            <StackPanel Grid.Row="2" Grid.Column="2">
+                                                <TextBlock Text="Màu chữ chính (Hex)" Style="{StaticResource SettingLabelStyle}" />
+                                                <DockPanel>
+                                                    <Border x:Name="swCustomText" DockPanel.Dock="Right" Width="28" Height="28" CornerRadius="6" BorderBrush="{DynamicResource SettingsBorderBrush}" BorderThickness="1" Margin="6,0,0,0" />
+                                                    <TextBox x:Name="txtCustomText" Style="{StaticResource SettingsTextBoxStyle}" TextChanged="CustomColorHex_Changed" />
+                                                </DockPanel>
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+
+                                    <!-- Live Theme Preview -->
+                                    <Border x:Name="brdThemePreviewBg" CornerRadius="10" Padding="12" BorderBrush="{DynamicResource SettingsBorderBrush}" BorderThickness="1">
+                                        <Border x:Name="brdThemePreviewCard" CornerRadius="8" Padding="12" BorderThickness="1">
+                                            <DockPanel>
+                                                <Border x:Name="brdThemePreviewAccent" DockPanel.Dock="Right" CornerRadius="6" Padding="10,5" VerticalAlignment="Center">
+                                                    <TextBlock x:Name="txtThemePreviewAccentFg" Text="Nút chính" FontSize="11.5" FontWeight="SemiBold" Foreground="White" />
+                                                </Border>
+                                                <StackPanel>
+                                                    <TextBlock x:Name="txtThemePreviewTitle" Text="Xem trước giao diện NetworkTools" FontSize="13" FontWeight="SemiBold" />
+                                                    <TextBlock x:Name="txtThemePreviewSub" Text="Khung xem trước cục bộ. Thay đổi chỉ áp dụng khi bấm Lưu." FontSize="11" Margin="0,2,0,0" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
                                     </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingsCardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="Hoạt ảnh thông báo (Toast)" FontSize="15" FontWeight="SemiBold" />
+                                    <TextBlock Text="Chọn kiểu xuất hiện cho thông báo ToastHost. Di chuột vào bất kỳ Toast nào sẽ dừng đếm ngược của tất cả Toast đang bật."
+                                               Style="{StaticResource SettingDescriptionStyle}" Margin="0,6,0,12" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox x:Name="cmbToastAnimation" Grid.Column="0" MinHeight="38" Margin="0,0,10,0"
+                                                  SelectionChanged="CmbToastAnimation_SelectionChanged">
+                                            <ComboBoxItem Tag="OvershootPop" Content="Phóng to bật nhẹ (+7%) — Mặc định" />
+                                            <ComboBoxItem Tag="SmoothZoom" Content="Phóng to êm (Smooth Zoom)" />
+                                            <ComboBoxItem Tag="SlideRight" Content="Trượt từ phải sang trái (Slide Right)" />
+                                            <ComboBoxItem Tag="SlideUp" Content="Trượt từ dưới lên (Slide Up)" />
+                                            <ComboBoxItem Tag="Fade" Content="Mờ dần tối giản (Fade)" />
+                                        </ComboBox>
+                                        <Button Grid.Column="1" Content="▶ Xem thử Toast" Style="{StaticResource SettingsSecondaryButtonStyle}"
+                                                MinHeight="38" Padding="14,6" Click="BtnPreviewToast_Click" />
+                                    </Grid>
+                                    <TextBlock x:Name="txtToastAnimHint"
+                                               Text="Gợi ý: bấm 'Xem thử Toast' 2 lần để thử di chuột dừng cả 2 thanh ngang cùng lúc."
+                                               Style="{StaticResource SettingDescriptionStyle}" Margin="0,8,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <StackPanel x:Name="pageShortcuts" Visibility="Collapsed">
+                            <Border Style="{StaticResource SettingsCardStyle}">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,10">
+                                        <Button DockPanel.Dock="Right" Content="Khôi phục mặc định" Style="{StaticResource SettingsSecondaryButtonStyle}"
+                                                Padding="12,6" MinHeight="32" Click="BtnResetShortcuts_Click" />
+                                        <StackPanel>
+                                            <TextBlock Text="Thiết lập phím tắt nhanh" FontSize="15" FontWeight="SemiBold" />
+                                            <TextBlock Text="Bấm vào ô phím tắt rồi nhấn tổ hợp phím mới (VD: Ctrl+1, Ctrl+Shift+S, F5)." Style="{StaticResource SettingDescriptionStyle}" Margin="0,4,0,0" />
+                                        </StackPanel>
+                                    </DockPanel>
+
+                                    <ItemsControl x:Name="lstShortcuts">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{DynamicResource SettingsContentBrush}" BorderBrush="{DynamicResource SettingsBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,6">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="10" />
+                                                            <ColumnDefinition Width="150" />
+                                                            <ColumnDefinition Width="6" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource SettingsTextBrush}" />
+                                                            <TextBlock Text="{Binding Description}" FontSize="11" Foreground="{DynamicResource SettingsSecondaryTextBrush}" Margin="0,1,0,0" />
+                                                        </StackPanel>
+                                                        <TextBox Grid.Column="2"
+                                                                 Text="{Binding DisplayGesture, Mode=OneWay}"
+                                                                 IsReadOnly="True"
+                                                                 Cursor="Hand"
+                                                                 HorizontalContentAlignment="Center"
+                                                                 VerticalContentAlignment="Center"
+                                                                 FontFamily="Consolas"
+                                                                 FontWeight="SemiBold"
+                                                                 FontSize="12"
+                                                                 Style="{StaticResource SettingsTextBoxStyle}"
+                                                                 Tag="{Binding}"
+                                                                 ToolTip="Bấm vào đây và nhấn tổ hợp phím mới"
+                                                                 PreviewKeyDown="TxtShortcut_PreviewKeyDown" />
+                                                        <Button Grid.Column="4" Content="✕" Width="30" Height="30" MinHeight="30" Padding="0"
+                                                                Style="{StaticResource SettingsSecondaryButtonStyle}"
+                                                                Tag="{Binding}" ToolTip="Xóa phím tắt này"
+                                                                Click="BtnClearShortcut_Click" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                 </StackPanel>
                             </Border>
                         </StackPanel>
@@ -462,8 +667,8 @@
                                     <TextBlock Text="Sao lưu &amp; Khôi phục toàn bộ dữ liệu (.zip)" FontSize="15" FontWeight="SemiBold" />
                                     <TextBlock Text="Đóng gói toàn bộ danh mục thiết bị, cấu hình, lịch sử IP-MAC và nhật ký kiểm tra tại %LOCALAPPDATA%\NetworkTools để chuyển sang máy mới hoặc khôi phục khi cần." Style="{StaticResource SettingDescriptionStyle}" Margin="0,6,0,14" />
                                     <WrapPanel>
-                                        <Button Content="Sao lưu dữ liệu (.zip)" Style="{StaticResource AppPrimaryButtonStyle}" Margin="0,0,10,6" Click="BtnBackupData_Click" />
-                                        <Button Content="Khôi phục từ tệp .zip" Style="{StaticResource AppSecondaryButtonStyle}" Margin="0,0,0,6" Click="BtnRestoreData_Click" />
+                                        <Button Content="Sao lưu dữ liệu (.zip)" Style="{StaticResource SettingsPrimaryButtonStyle}" MinHeight="38" Padding="14,6" Margin="0,0,10,6" Click="BtnBackupData_Click" />
+                                        <Button Content="Khôi phục từ tệp .zip" Style="{StaticResource SettingsSecondaryButtonStyle}" MinHeight="38" Padding="14,6" Margin="0,0,0,6" Click="BtnRestoreData_Click" />
                                     </WrapPanel>
                                 </StackPanel>
                             </Border>
@@ -472,11 +677,11 @@
                         <StackPanel x:Name="pageAbout" Visibility="Collapsed">
                             <Border Style="{StaticResource SettingsCardStyle}">
                                 <StackPanel>
-                                    <Border Width="56" Height="56" CornerRadius="14" Background="{StaticResource SettingsAccentSoftBrush}" HorizontalAlignment="Left" Margin="0,0,0,14">
-                                        <TextBlock Text="&#xE774;" FontFamily="Segoe MDL2 Assets" FontSize="25" Foreground="{StaticResource SettingsAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <Border Width="56" Height="56" CornerRadius="14" Background="{DynamicResource SettingsAccentSoftBrush}" HorizontalAlignment="Left" Margin="0,0,0,14">
+                                        <TextBlock Text="&#xE774;" FontFamily="Segoe MDL2 Assets" FontSize="25" Foreground="{DynamicResource SettingsAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Border>
                                     <TextBlock Text="NetworkTools" FontSize="20" FontWeight="SemiBold" />
-                                    <TextBlock x:Name="lblAppVersion" Text="Phiên bản" FontSize="12" Foreground="{StaticResource SettingsSecondaryTextBrush}" Margin="0,5,0,0" />
+                                    <TextBlock x:Name="lblAppVersion" Text="Phiên bản" FontSize="12" Foreground="{DynamicResource SettingsSecondaryTextBrush}" Margin="0,5,0,0" />
                                     <TextBlock Text="Bộ công cụ desktop cho tính toán IPv4, kiểm tra ICMP và xuất kết quả quét mạng." FontSize="13" Margin="0,16,0,0" />
                                 </StackPanel>
                             </Border>
@@ -490,19 +695,28 @@
                     </StackPanel>
                 </ScrollViewer>
 
-                <Border Grid.Row="2" BorderBrush="#E5EAF2" BorderThickness="0,1,0,0" Padding="0,16,0,0" Margin="0,16,0,0">
+                <Border Grid.Row="2" BorderBrush="{DynamicResource SettingsBorderBrush}" BorderThickness="0,1,0,0" Padding="0,16,0,0" Margin="0,16,0,0">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Thay đổi chỉ áp dụng sau khi lưu." FontSize="11" Foreground="{StaticResource SettingsSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Grid.Column="0" Text="Thay đổi chỉ áp dụng sau khi bấm Lưu." FontSize="11" Foreground="{DynamicResource SettingsSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
                         <Button Grid.Column="1" Content="Hủy" Style="{StaticResource SettingsSecondaryButtonStyle}" Margin="0,0,8,0" Click="BtnCancelSettings_Click" />
-                        <Button Grid.Column="2" Content="Lưu thay đổi" Style="{StaticResource SettingsPrimaryButtonStyle}" Click="BtnSaveSettings_Click" />
+                        <Button Grid.Column="2" Content="Lưu" Style="{StaticResource SettingsPrimaryButtonStyle}" Click="BtnSaveSettings_Click" />
                     </Grid>
                 </Border>
             </Grid>
+
+            <!-- Preview ToastHost inside SettingsWindow so user can test animation presets live without closing Settings -->
+            <local:ToastHost x:Name="SettingsToastPreviewHost"
+                             Grid.ColumnSpan="2"
+                             IsPreviewHost="True"
+                             HorizontalAlignment="Center"
+                             VerticalAlignment="Top"
+                             Margin="0,16,0,0"
+                             Panel.ZIndex="200" />
         </Grid>
     </Border>
 </Window>

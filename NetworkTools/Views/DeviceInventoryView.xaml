@@ -4,20 +4,21 @@
              xmlns:local="clr-namespace:NetworkTools"
              FontFamily="Segoe UI"
              FontSize="13"
+             Foreground="{DynamicResource ThemeTextPrimaryBrush}"
              Background="Transparent"
              SizeChanged="DeviceInventoryView_SizeChanged">
     <UserControl.Resources>
-        <SolidColorBrush x:Key="Ink" Color="#17243A" />
-        <SolidColorBrush x:Key="Muted" Color="#68778D" />
+        <SolidColorBrush x:Key="Ink" Color="#0F172A" />
+        <SolidColorBrush x:Key="Muted" Color="#475569" />
         <SolidColorBrush x:Key="Line" Color="#E3E9F2" />
         <SolidColorBrush x:Key="Blue" Color="#2563EB" />
         <Style x:Key="InventoryButtonStyle" TargetType="Button">
             <Setter Property="Padding" Value="14,9" />
             <Setter Property="MinHeight" Value="38" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderBrush" Value="#DCE4F0" />
-            <Setter Property="Background" Value="White" />
-            <Setter Property="Foreground" Value="#17243A" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ThemeBorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource ThemeSecondaryBtnBgBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource ThemeTextPrimaryBrush}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -31,10 +32,10 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ButtonChrome" Property="Background" Value="#F4F7FC" />
+                                <Setter TargetName="ButtonChrome" Property="Background" Value="{DynamicResource ThemeSecondaryBtnHoverBrush}" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="ButtonChrome" Property="BorderBrush" Value="#2563EB" />
+                                <Setter TargetName="ButtonChrome" Property="BorderBrush" Value="{DynamicResource ThemeAccentBrush}" />
                                 <Setter TargetName="ButtonChrome" Property="BorderThickness" Value="2" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
@@ -60,9 +61,9 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
-                <TextBlock Text="Thông tin thiết bị" FontSize="24" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
+                <TextBlock Text="Thông tin thiết bị" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" />
                 <TextBlock Text="Danh mục thiết bị đã quan sát được qua nhiều lần quét mạng. Phân loại thủ công để thống kê chính xác hơn."
-                           Foreground="{StaticResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                           FontSize="12" Foreground="{DynamicResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap" />
             </StackPanel>
             <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <Button Content="Lưu thay đổi" Style="{StaticResource AppPrimaryButtonStyle}" Click="BtnSave_Click" Margin="0,0,8,4" />
@@ -71,17 +72,17 @@
         </Grid>
 
         <UniformGrid x:Name="kpiInventoryGrid" Grid.Row="1" Columns="4" Margin="0,0,0,14">
-            <Border Background="#E6FFFFFF" BorderBrush="#E6FFFFFF" BorderThickness="1" CornerRadius="14" Padding="14" Margin="0,0,10,8">
-                <StackPanel><TextBlock Text="TỔNG THIẾT BỊ" FontSize="10" Foreground="{StaticResource Muted}"/><TextBlock x:Name="txtTotalCount" Text="0" FontSize="25" FontWeight="SemiBold" Foreground="{StaticResource Ink}" Margin="0,4,0,0"/></StackPanel>
+            <Border Background="{DynamicResource ThemeCardBrush}" BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="14" Margin="0,0,10,8">
+                <StackPanel><TextBlock Text="TỔNG THIẾT BỊ" FontSize="10" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="txtTotalCount" Text="0" FontSize="25" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" Margin="0,4,0,0"/></StackPanel>
             </Border>
-            <Border Background="#E6FFFFFF" BorderBrush="#E6FFFFFF" BorderThickness="1" CornerRadius="14" Padding="14" Margin="0,0,10,8">
-                <StackPanel><TextBlock Text="ICMP / TCP MỞ XÁC NHẬN" FontSize="10" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="txtOnlineCount" Text="0" FontSize="25" FontWeight="SemiBold" Foreground="#059669" Margin="0,4,0,0"/></StackPanel>
+            <Border Background="{DynamicResource ThemeCardBrush}" BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="14" Margin="0,0,10,8">
+                <StackPanel><TextBlock Text="ICMP / TCP MỞ XÁC NHẬN" FontSize="10" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="txtOnlineCount" Text="0" FontSize="25" FontWeight="SemiBold" Foreground="{DynamicResource ThemeSuccessBrush}" Margin="0,4,0,0"/></StackPanel>
             </Border>
-            <Border Background="#E6FFFFFF" BorderBrush="#E6FFFFFF" BorderThickness="1" CornerRadius="14" Padding="14" Margin="0,0,10,8">
-                <StackPanel><TextBlock Text="ĐÃ CÓ MAC" FontSize="10" Foreground="{StaticResource Muted}"/><TextBlock x:Name="txtMacCount" Text="0" FontSize="25" FontWeight="SemiBold" Foreground="{StaticResource Ink}" Margin="0,4,0,0"/></StackPanel>
+            <Border Background="{DynamicResource ThemeCardBrush}" BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="14" Margin="0,0,10,8">
+                <StackPanel><TextBlock Text="ĐÃ CÓ MAC" FontSize="10" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="txtMacCount" Text="0" FontSize="25" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" Margin="0,4,0,0"/></StackPanel>
             </Border>
-            <Border Background="#E6FFFFFF" BorderBrush="#E6FFFFFF" BorderThickness="1" CornerRadius="14" Padding="14" Margin="0,0,0,8">
-                <StackPanel><TextBlock Text="CHƯA PHÂN LOẠI" FontSize="10" Foreground="{StaticResource Muted}"/><TextBlock x:Name="txtUnclassifiedCount" Text="0" FontSize="25" FontWeight="SemiBold" Foreground="#D97706" Margin="0,4,0,0"/></StackPanel>
+            <Border Background="{DynamicResource ThemeCardBrush}" BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="14" Margin="0,0,0,8">
+                <StackPanel><TextBlock Text="CHƯA PHÂN LOẠI" FontSize="10" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="txtUnclassifiedCount" Text="0" FontSize="25" FontWeight="SemiBold" Foreground="{DynamicResource ThemeWarningBrush}" Margin="0,4,0,0"/></StackPanel>
             </Border>
         </UniformGrid>
 
@@ -90,15 +91,15 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
-            <Border Grid.Row="0" Background="#DEFFFFFF" BorderBrush="#E6FFFFFF" BorderThickness="1" CornerRadius="14" Padding="14" Margin="0,0,0,12">
+            <Border Grid.Row="0" Background="{DynamicResource ThemeSurfaceBrush}" BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="14" Margin="0,0,0,12">
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <Grid Grid.Row="0" Margin="0,0,0,10">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                            <TextBlock Text="Danh mục thiết bị" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
+                            <TextBlock Text="Danh mục thiết bị" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" />
                             <TextBlock Text="Chọn một hoặc nhiều thẻ bằng Ctrl/Shift để Ping lại đúng nhóm IP đang chọn."
-                                       FontSize="12" Foreground="{StaticResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                       FontSize="12" Foreground="{DynamicResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap" />
                         </StackPanel>
                         <WrapPanel Grid.Column="1" VerticalAlignment="Center">
                             <Button x:Name="btnPingSelectedInventory" Content="↻  Ping lại lựa chọn" Style="{StaticResource AppPrimaryButtonStyle}"
@@ -123,7 +124,7 @@
                             <ComboBoxItem Content="IP giảm dần" />
                         </ComboBox>
                         <TextBlock x:Name="txtInventorySelectionCount" Text="Đã chọn 0 IP" VerticalAlignment="Center"
-                                   Foreground="{StaticResource Muted}" Margin="0,0,0,6" />
+                                   Foreground="{DynamicResource Muted}" Margin="0,0,0,6" />
                     </WrapPanel>
                 </Grid>
             </Border>
@@ -167,53 +168,53 @@
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="6*"/><ColumnDefinition Width="4*"/></Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0" Margin="0,0,18,0">
-                                        <TextBlock Text="{Binding IpAddress}" FontSize="21" FontWeight="Bold" Foreground="#17243A" />
-                                        <TextBlock Text="{Binding Hostname}" FontSize="16" FontWeight="SemiBold" Foreground="#2563EB" Margin="0,5,0,0" />
-                                        <TextBlock Text="{Binding Manufacturer}" FontSize="12" Foreground="#68778D" Margin="0,4,0,0" />
+                                        <TextBlock Text="{Binding IpAddress}" FontSize="21" FontWeight="Bold" Foreground="{DynamicResource Ink}" />
+                                        <TextBlock Text="{Binding Hostname}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" Margin="0,5,0,0" />
+                                        <TextBlock Text="{Binding Manufacturer}" FontSize="12" Foreground="{DynamicResource Muted}" Margin="0,4,0,0" />
                                         <WrapPanel Margin="0,10,0,0">
                                             <Border CornerRadius="5" Padding="8,4" Margin="0,0,8,0">
                                                 <Border.Style>
                                                     <Style TargetType="Border">
-                                                        <Setter Property="Background" Value="#FFF5DF" />
+                                                        <Setter Property="Background" Value="{DynamicResource ThemeWarningSoftBrush}" />
                                                         <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding CurrentStatus}" Value="Đang phản hồi"><Setter Property="Background" Value="#E8F7F0" /></DataTrigger>
-                                                            <DataTrigger Binding="{Binding CurrentStatus}" Value="ICMP phản hồi"><Setter Property="Background" Value="#E8F7F0" /></DataTrigger>
-                                                            <DataTrigger Binding="{Binding CurrentStatus}" Value="TCP có dịch vụ mở"><Setter Property="Background" Value="#E8F7F0" /></DataTrigger>
-                                                            <DataTrigger Binding="{Binding CurrentStatus}" Value="Không phản hồi"><Setter Property="Background" Value="#FFF1F0" /></DataTrigger>
-                                                            <DataTrigger Binding="{Binding CurrentStatus}" Value="Chưa xác minh"><Setter Property="Background" Value="#F2F4F7" /></DataTrigger>
+                                                            <DataTrigger Binding="{Binding CurrentStatus}" Value="Đang phản hồi"><Setter Property="Background" Value="{DynamicResource ThemeSuccessSoftBrush}" /></DataTrigger>
+                                                            <DataTrigger Binding="{Binding CurrentStatus}" Value="ICMP phản hồi"><Setter Property="Background" Value="{DynamicResource ThemeSuccessSoftBrush}" /></DataTrigger>
+                                                            <DataTrigger Binding="{Binding CurrentStatus}" Value="TCP có dịch vụ mở"><Setter Property="Background" Value="{DynamicResource ThemeSuccessSoftBrush}" /></DataTrigger>
+                                                            <DataTrigger Binding="{Binding CurrentStatus}" Value="Không phản hồi"><Setter Property="Background" Value="{DynamicResource ThemeDangerSoftBrush}" /></DataTrigger>
+                                                            <DataTrigger Binding="{Binding CurrentStatus}" Value="Chưa xác minh"><Setter Property="Background" Value="{DynamicResource ThemeSubtleCardBrush}" /></DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
                                                 </Border.Style>
                                                 <TextBlock Text="{Binding CurrentStatus}" FontSize="11" FontWeight="SemiBold">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
-                                                            <Setter Property="Foreground" Value="#9A6700" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource ThemeWarningBrush}" />
                                                             <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding CurrentStatus}" Value="Đang phản hồi"><Setter Property="Foreground" Value="#16835D" /></DataTrigger>
-                                                                <DataTrigger Binding="{Binding CurrentStatus}" Value="ICMP phản hồi"><Setter Property="Foreground" Value="#16835D" /></DataTrigger>
-                                                                <DataTrigger Binding="{Binding CurrentStatus}" Value="TCP có dịch vụ mở"><Setter Property="Foreground" Value="#16835D" /></DataTrigger>
-                                                                <DataTrigger Binding="{Binding CurrentStatus}" Value="Không phản hồi"><Setter Property="Foreground" Value="#B42318" /></DataTrigger>
-                                                                <DataTrigger Binding="{Binding CurrentStatus}" Value="Chưa xác minh"><Setter Property="Foreground" Value="#68778D" /></DataTrigger>
+                                                                <DataTrigger Binding="{Binding CurrentStatus}" Value="Đang phản hồi"><Setter Property="Foreground" Value="{DynamicResource ThemeSuccessBrush}" /></DataTrigger>
+                                                                <DataTrigger Binding="{Binding CurrentStatus}" Value="ICMP phản hồi"><Setter Property="Foreground" Value="{DynamicResource ThemeSuccessBrush}" /></DataTrigger>
+                                                                <DataTrigger Binding="{Binding CurrentStatus}" Value="TCP có dịch vụ mở"><Setter Property="Foreground" Value="{DynamicResource ThemeSuccessBrush}" /></DataTrigger>
+                                                                <DataTrigger Binding="{Binding CurrentStatus}" Value="Không phản hồi"><Setter Property="Foreground" Value="{DynamicResource ThemeDangerBrush}" /></DataTrigger>
+                                                                <DataTrigger Binding="{Binding CurrentStatus}" Value="Chưa xác minh"><Setter Property="Foreground" Value="{DynamicResource ThemeTextMutedBrush}" /></DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
                                                     </TextBlock.Style>
                                                 </TextBlock>
                                             </Border>
-                                            <TextBlock Text="MAC" FontSize="10" Foreground="#68778D" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                            <TextBlock Text="{Binding MacAddress}" FontSize="11" Foreground="#17243A" VerticalAlignment="Center" />
+                                            <TextBlock Text="MAC" FontSize="10" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                            <TextBlock Text="{Binding MacAddress}" FontSize="11" Foreground="{DynamicResource Ink}" VerticalAlignment="Center" />
                                         </WrapPanel>
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                        <TextBlock Text="LOẠI THIẾT BỊ" FontSize="10" FontWeight="SemiBold" Foreground="#68778D" Margin="0,0,0,6" />
+                                        <TextBlock Text="LOẠI THIẾT BỊ" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" Margin="0,0,0,6" />
                                         <ComboBox SelectedValue="{Binding DeviceType, UpdateSourceTrigger=PropertyChanged}"
                                                   SelectedValuePath="Content" IsEditable="False" Padding="8" MinHeight="34"
                                                   SelectionChanged="DeviceType_SelectionChanged">
                                             <ComboBoxItem Content="Chưa phân loại"/><ComboBoxItem Content="Máy tính"/><ComboBoxItem Content="Máy tính nhỏ (Mini PC)"/><ComboBoxItem Content="Máy tính công nghiệp"/><ComboBoxItem Content="Máy in"/><ComboBoxItem Content="Switch"/><ComboBoxItem Content="Router Wi-Fi"/><ComboBoxItem Content="Access Point"/><ComboBoxItem Content="Firewall"/><ComboBoxItem Content="Switch core"/><ComboBoxItem Content="Laptop"/><ComboBoxItem Content="Điện thoại"/><ComboBoxItem Content="Camera"/><ComboBoxItem Content="Server"/><ComboBoxItem Content="NAS"/><ComboBoxItem Content="Khác"/>
                                         </ComboBox>
-                                        <TextBlock Text="TCP PORTS MỞ" FontSize="10" FontWeight="SemiBold" Foreground="#68778D" Margin="0,12,0,4" />
-                                        <TextBlock Text="{Binding OpenTcpPorts}" FontSize="12" Foreground="#17243A" TextWrapping="Wrap" />
-                                        <TextBlock Text="{Binding TcpRefusedPortCount, StringFormat='TCP refused/RST: {0}', TargetNullValue='TCP chưa kiểm tra'}" FontSize="10" Foreground="#9A6700" Margin="0,4,0,0" />
-                                        <TextBlock Text="{Binding LastSeenDisplay}" FontSize="10" Foreground="#68778D" Margin="0,8,0,0" />
+                                        <TextBlock Text="TCP PORTS MỞ" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" Margin="0,12,0,4" />
+                                        <TextBlock Text="{Binding OpenTcpPorts}" FontSize="12" Foreground="{DynamicResource Ink}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding TcpRefusedPortCount, StringFormat='TCP refused/RST: {0}', TargetNullValue='TCP chưa kiểm tra'}" FontSize="10" Foreground="{DynamicResource ThemeWarningBrush}" Margin="0,4,0,0" />
+                                        <TextBlock Text="{Binding LastSeenDisplay}" FontSize="10" Foreground="{DynamicResource Muted}" Margin="0,8,0,0" />
                                     </StackPanel>
                                 </Grid>
                             </Border>

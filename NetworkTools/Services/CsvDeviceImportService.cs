@@ -330,7 +330,7 @@ public sealed class CsvDeviceImportService
     {
         string v = raw.Trim().ToLowerInvariant();
         if (v.Contains("giữ") || v.Contains("tạm vắng") || v.Contains("reserve") || v.Contains("roam")) return "Giữ chỗ / Tạm vắng";
-        if (v.Contains("thu hồi") || v.Contains("release") || v.Contains("trống")) return "Đã thu hồi";
+        if (v.Contains("rảnh") || v.Contains("available") || v.Contains("thu hồi") || v.Contains("release") || v.Contains("trống")) return "Rảnh (Available)";
         return "Đang sử dụng";
     }
 
@@ -420,34 +420,5 @@ public sealed class CsvDeviceImportService
         return records;
     }
 
-    private static InventoryDevice CloneDevice(InventoryDevice d) => new()
-    {
-        DeviceId = d.DeviceId == Guid.Empty ? Guid.NewGuid() : d.DeviceId,
-        AssetTag = d.AssetTag,
-        Owner = d.Owner,
-        AllocationState = string.IsNullOrWhiteSpace(d.AllocationState) ? "Đang sử dụng" : d.AllocationState,
-        AttachedComponents = d.AttachedComponents is not null ? new List<string>(d.AttachedComponents) : new List<string>(),
-        CustomAttributes = d.CustomAttributes is not null
-            ? new Dictionary<string, string>(d.CustomAttributes, StringComparer.OrdinalIgnoreCase)
-            : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase),
-        AdditionalIps = d.AdditionalIps is not null ? new List<string>(d.AdditionalIps) : new List<string>(),
-        IpAddress = d.IpAddress,
-        Hostname = d.Hostname,
-        MacAddress = d.MacAddress,
-        Manufacturer = d.Manufacturer,
-        DeviceType = d.DeviceType,
-        OpenTcpPorts = d.OpenTcpPorts,
-        TcpRefusedPortCount = d.TcpRefusedPortCount,
-        Status = d.Status,
-        PingMs = d.PingMs,
-        LastSeen = d.LastSeen,
-        FirstSeen = d.FirstSeen,
-        Notes = d.Notes,
-        NetworkCidr = d.NetworkCidr,
-        Location = d.Location,
-        LastProbeAt = d.LastProbeAt,
-        LastProbeMethod = d.LastProbeMethod,
-        LastProbeSummary = d.LastProbeSummary,
-        LastStatusReason = d.LastStatusReason
-    };
+    private static InventoryDevice CloneDevice(InventoryDevice d) => d.Clone();
 }

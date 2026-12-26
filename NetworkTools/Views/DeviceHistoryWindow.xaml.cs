@@ -22,6 +22,7 @@ public partial class DeviceHistoryWindow : Window
         IReadOnlyList<IpMacChangeLog> ipMacLogs)
     {
         InitializeComponent();
+        MotionHelper.AttachWindowContentFadeIn(this);
         _device = device;
 
         txtDeviceTitle.Text = $"{device.IpAddress} — {device.Hostname}";
@@ -30,6 +31,7 @@ public partial class DeviceHistoryWindow : Window
 
         txtAssetTag.Text = device.AssetTag ?? string.Empty;
         txtOwner.Text = device.Owner ?? string.Empty;
+        txtDepartment.Text = device.Department ?? string.Empty;
 
         if (device.CustomAttributes is not null)
         {
@@ -104,6 +106,7 @@ public partial class DeviceHistoryWindow : Window
     {
         _device.AssetTag = txtAssetTag.Text?.Trim() ?? string.Empty;
         _device.Owner = txtOwner.Text?.Trim() ?? string.Empty;
+        _device.Department = txtDepartment.Text?.Trim() ?? string.Empty;
 
         var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (CustomAttrItem item in _attributes)

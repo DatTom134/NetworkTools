@@ -32,6 +32,7 @@ public partial class DeviceInventoryView : UserControl
         "Camera", "Server", "NAS", "Khác", "Chưa phân loại"
     };
     private readonly DeviceInventoryService _service = new();
+    private List<InventoryDevice> _baselineSnapshot = new();
     private readonly BatchObservableCollection<InventoryDevice> _inventory = new();
     private readonly SelectedIpPingService _selectedIpPingService = new();
     private ICollectionView _inventoryView = null!;
@@ -124,20 +125,23 @@ public partial class DeviceInventoryView : UserControl
         {
             // Nạp snapshot mới nhất trước khi merge để không ghi đè chỉnh sửa vừa lưu từ trang quản lý hạ tầng.
             List<InventoryDevice> latestInventory = await Task.Run(() => _service.Load());
+            List<InventoryDevice> baseline = latestInventory.Select(CloneDevice).ToList();
             _inventory.ReplaceAll(latestInventory);
             DeviceInventoryService.MergeScanResults(_inventory, latestScan, scanCidr);
             RefreshCounters();
             ApplySearchFilter();
 
-            // Snapshot độc lập: serialize và ghi file trên thread nền, không chặn Dispatcher.
+            // Snapshot độc lập: dùng SaveMerged theo delta để không ghi đè chỉnh sửa hồ sơ diễn ra song song.
             List<InventoryDevice> snapshot = _inventory.Select(CloneDevice).ToList();
             try
             {
-                _loadedStorageStamp = await Task.Run(() =>
+                (List<InventoryDevice> merged, string stamp) = await Task.Run(() =>
                 {
-                    _service.Save(snapshot);
-                    return _service.GetStorageStamp();
+                    List<InventoryDevice> saved = _service.SaveMerged(baseline, snapshot);
+                    return (saved, _service.GetStorageStamp());
                 });
+                _baselineSnapshot = merged.Select(CloneDevice).ToList();
+                _loadedStorageStamp = stamp;
             }
             catch (Exception ex)
             {
@@ -168,6 +172,7 @@ public partial class DeviceInventoryView : UserControl
 
         List<InventoryDevice> loaded = await Task.Run(() => _service.Load());
         _inventory.ReplaceAll(loaded);
+        _baselineSnapshot = loaded.Select(CloneDevice).ToList();
         _loadedStorageStamp = await Task.Run(() => _service.GetStorageStamp());
         ApplySearchFilter();
         RefreshCounters();
@@ -223,27 +228,7 @@ public partial class DeviceInventoryView : UserControl
         await SaveInventoryAsync(showMessage: false);
     }
 
-    private static InventoryDevice CloneDevice(InventoryDevice device) => new()
-    {
-        IpAddress = device.IpAddress,
-        Hostname = device.Hostname,
-        MacAddress = device.MacAddress,
-        Manufacturer = device.Manufacturer,
-        DeviceType = device.DeviceType,
-        OpenTcpPorts = device.OpenTcpPorts,
-        TcpRefusedPortCount = device.TcpRefusedPortCount,
-        Status = device.Status,
-        PingMs = device.PingMs,
-        LastSeen = device.LastSeen,
-        FirstSeen = device.FirstSeen,
-        Notes = device.Notes,
-        NetworkCidr = device.NetworkCidr,
-        Location = device.Location,
-        LastProbeAt = device.LastProbeAt,
-        LastProbeMethod = device.LastProbeMethod,
-        LastProbeSummary = device.LastProbeSummary,
-        LastStatusReason = device.LastStatusReason
-    };
+    private static InventoryDevice CloneDevice(InventoryDevice device) => device.Clone();
 
     private void TxtSearch_TextChanged(object sender, TextChangedEventArgs e) => ApplySearchFilter();
 
@@ -277,7 +262,7 @@ public partial class DeviceInventoryView : UserControl
 
         return query.Length == 0 ||
                Contains(device.IpAddress, query) || Contains(device.NetworkCidr, query) ||
-               Contains(device.Hostname, query) || Contains(device.MacAddress, query) ||
+               Contains(device.Hostname, query) || SearchMatchHelper.MatchesMac(device.MacAddress, query) ||
                Contains(device.Manufacturer, query) || Contains(device.DeviceType, query) ||
                Contains(device.CurrentStatus, query) || Contains(device.LastStatusReason, query) ||
                Contains(device.Location, query) || Contains(device.Notes, query);
@@ -409,13 +394,16 @@ public partial class DeviceInventoryView : UserControl
     private async Task SaveInventoryAsync(bool showMessage)
     {
         List<InventoryDevice> snapshot = _inventory.Select(CloneDevice).ToList();
+        List<InventoryDevice> baseline = _baselineSnapshot.Select(CloneDevice).ToList();
         try
         {
-            _loadedStorageStamp = await Task.Run(() =>
+            (List<InventoryDevice> merged, string stamp) = await Task.Run(() =>
             {
-                _service.Save(snapshot);
-                return _service.GetStorageStamp();
+                List<InventoryDevice> saved = _service.SaveMerged(baseline, snapshot);
+                return (saved, _service.GetStorageStamp());
             });
+            _baselineSnapshot = merged.Select(CloneDevice).ToList();
+            _loadedStorageStamp = stamp;
             RefreshCounters();
             if (showMessage)
                 ToastHost.Show(
@@ -433,11 +421,11 @@ public partial class DeviceInventoryView : UserControl
 
     private void RefreshCounters()
     {
-        txtTotalCount.Text = _inventory.Count.ToString("N0");
-        txtOnlineCount.Text = _inventory.Count(x => x.CurrentStatus is
-            "Đang phản hồi" or "ICMP phản hồi" or "TCP có dịch vụ mở").ToString("N0");
-        txtMacCount.Text = _inventory.Count(x => !string.IsNullOrWhiteSpace(x.MacAddress) && x.MacAddress != "—").ToString("N0");
-        txtUnclassifiedCount.Text = _inventory.Count(x => x.DeviceType == "Chưa phân loại").ToString("N0");
+        MotionHelper.TweenIntText(txtTotalCount, _inventory.Count);
+        MotionHelper.TweenIntText(txtOnlineCount, _inventory.Count(x => x.CurrentStatus is
+            "Đang phản hồi" or "ICMP phản hồi" or "TCP có dịch vụ mở"));
+        MotionHelper.TweenIntText(txtMacCount, _inventory.Count(x => !string.IsNullOrWhiteSpace(x.MacAddress) && x.MacAddress != "—"));
+        MotionHelper.TweenIntText(txtUnclassifiedCount, _inventory.Count(x => x.DeviceType == "Chưa phân loại"));
     }
 
     /// <summary>Thay collection trong một lần thông báo để tránh refresh giao diện theo từng thiết bị.</summary>
@@ -454,8 +442,71 @@ public partial class DeviceInventoryView : UserControl
         }
     }
 
+    private const string DeviceInventoryGridKey = "DeviceInventory";
+
     private void BtnExport_Click(object sender, RoutedEventArgs e)
     {
+        var columns = new (string Key, string Label, Func<InventoryDevice, string?> Getter)[]
+        {
+            ("IP", "IP (Chính)", d => d.IpAddress),
+            ("AdditionalIps", "IP phụ (AdditionalIps)", d => string.Join("; ", d.SecondaryIps)),
+            ("NetworkCidr", "Dải mạng", d => d.NetworkCidr),
+            ("Hostname", "Hostname", d => d.Hostname),
+            ("AssetTag", "Mã tài sản", d => d.AssetTag),
+            ("Owner", "Người phụ trách", d => d.Owner),
+            ("Department", "Bộ phận / Phòng ban", d => d.Department),
+            ("AllocationState", "Trạng thái IP", d => d.AllocationState),
+            ("MAC", "MAC Address", d => d.MacAddress),
+            ("Manufacturer", "Hãng", d => d.Manufacturer),
+            ("DeviceType", "Loại thiết bị", d => d.DeviceType),
+            ("Status", "Trạng thái phản hồi", d => d.CurrentStatus),
+            ("LastProbeAt", "Kiểm tra gần nhất", d => d.LastProbeAt?.ToString("O", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty),
+            ("LastProbeMethod", "Phương pháp kiểm tra", d => d.LastProbeMethod),
+            ("StatusReason", "Lý do / Bằng chứng", d => d.StatusReasonDisplay),
+            ("PingMs", "Ping (ms)", d => d.PingMs?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty),
+            ("OpenTcpPorts", "TCP Ports mở", d => d.OpenTcpPorts),
+            ("TcpRefusedPortCount", "Port RST", d => d.TcpRefusedPortCount?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty),
+            ("FirstSeen", "Phát hiện lần đầu", d => d.FirstSeen.ToString("O")),
+            ("LastSeen", "Phản hồi gần nhất", d => d.LastSeen == DateTime.MinValue ? string.Empty : d.LastSeen.ToString("O")),
+            ("Location", "Vị trí", d => d.Location),
+            ("Notes", "Ghi chú", d => d.Notes)
+        };
+
+        var options = columns
+            .Select(c => new CsvExportColumnOption(c.Key, c.Label))
+            .ToList();
+
+        var presets = new List<CsvExportPreset>
+        {
+            new("Danh sách IP cơ bản", new[] { "IP", "AdditionalIps", "Hostname", "MAC", "AllocationState" }),
+            new("Kiểm kê tài sản", new[] { "IP", "AdditionalIps", "Hostname", "AssetTag", "Owner", "Department", "DeviceType", "Location", "Notes" }),
+            new("Kỹ thuật / Giám sát", new[] { "IP", "NetworkCidr", "Hostname", "MAC", "Status", "PingMs", "OpenTcpPorts", "TcpRefusedPortCount", "LastProbeAt", "StatusReason" }),
+            new("Tất cả cột", columns.Select(c => c.Key).ToList())
+        };
+
+        int filteredCount = _inventoryView.Cast<object>().Count();
+        var picker = new CsvExportColumnWindow(
+            "Xuất danh mục thiết bị (CSV)",
+            DeviceInventoryGridKey,
+            options,
+            _inventory.Count,
+            filteredCount,
+            presets)
+        {
+            Owner = Window.GetWindow(this)
+        };
+
+        if (picker.ShowDialog() != true)
+        {
+            return;
+        }
+
+        var selectedSet = new HashSet<string>(picker.SelectedColumnKeys, StringComparer.OrdinalIgnoreCase);
+        var activeColumns = columns.Where(c => selectedSet.Contains(c.Key)).ToList();
+        IEnumerable<InventoryDevice> sourceDevices = picker.ExportFilteredOnly
+            ? _inventoryView.Cast<InventoryDevice>()
+            : _inventory;
+
         var dialog = new SaveFileDialog
         {
             Title = "Xuất danh mục thiết bị",
@@ -472,35 +523,20 @@ public partial class DeviceInventoryView : UserControl
             static string EscapeCsv(string? value) => "\"" + (value ?? string.Empty).Replace("\"", "\"\"") + "\"";
             var lines = new List<string>
             {
-                "IP,NetworkCidr,Hostname,MAC,Manufacturer,DeviceType,Status,LastProbeAt,LastProbeMethod,StatusReason,PingMs,OpenTcpPorts,TcpRefusedPortCount,FirstSeen,LastSeen,Location,Notes"
+                string.Join(",", activeColumns.Select(c => c.Key))
             };
-            lines.AddRange(_inventory.Select(device => string.Join(",", new[]
-            {
-                device.IpAddress,
-                device.NetworkCidr,
-                device.Hostname,
-                device.MacAddress,
-                device.Manufacturer,
-                device.DeviceType,
-                device.CurrentStatus,
-                device.LastProbeAt?.ToString("O", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty,
-                device.LastProbeMethod,
-                device.StatusReasonDisplay,
-                device.PingMs?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty,
-                device.OpenTcpPorts,
-                device.TcpRefusedPortCount?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty,
-                device.FirstSeen.ToString("O"),
-                device.LastSeen == DateTime.MinValue ? string.Empty : device.LastSeen.ToString("O"),
-                device.Location,
-                device.Notes
-            }.Select(EscapeCsv))));
+            lines.AddRange(sourceDevices.Select(device =>
+                string.Join(",", activeColumns.Select(c => EscapeCsv(c.Getter(device))))));
 
             File.WriteAllText(dialog.FileName, string.Join(Environment.NewLine, lines), new UTF8Encoding(true));
+            string exportedPath = dialog.FileName;
             ToastHost.Show(
                 "Xuất CSV thành công",
-                $"Đã xuất {lines.Count - 1:N0} thiết bị ra tệp CSV.",
+                $"Đã xuất {lines.Count - 1:N0} thiết bị × {activeColumns.Count} cột ra tệp CSV.",
                 ToastKind.Success,
-                details: $"Đường dẫn tệp:\n{dialog.FileName}");
+                details: $"Đường dẫn tệp:\n{exportedPath}",
+                actionText: "Mở thư mục",
+                onAction: () => ToastHost.OpenContainingFolder(exportedPath));
         }
         catch (Exception ex)
         {

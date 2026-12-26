@@ -17,6 +17,7 @@ public partial class NetworkDiagnosticsWindow : Window
     public NetworkDiagnosticsWindow(string? initialTarget = null, string? initialMac = null)
     {
         InitializeComponent();
+        MotionHelper.AttachWindowContentFadeIn(this);
         dgTraceHops.ItemsSource = _hops;
         if (!string.IsNullOrWhiteSpace(initialTarget))
         {

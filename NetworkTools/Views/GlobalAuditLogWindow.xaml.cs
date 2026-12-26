@@ -23,6 +23,7 @@ public partial class GlobalAuditLogWindow : Window
         cmbActionFilter.ItemsSource = new[] { "Tất cả", "Created", "Updated", "Deleted" };
         cmbActionFilter.SelectedIndex = 0;
         LoadLogs();
+        MotionHelper.AttachWindowContentFadeIn(this);
     }
 
     private void LoadLogs()
@@ -55,7 +56,14 @@ public partial class GlobalAuditLogWindow : Window
     private void FilterChanged(object sender, TextChangedEventArgs e) => ApplyTextFilter();
     private void ActionFilter_SelectionChanged(object sender, SelectionChangedEventArgs e) { if (IsLoaded) LoadLogs(); }
     private void DateFilter_Changed(object? sender, SelectionChangedEventArgs e) { if (IsLoaded) LoadLogs(); }
-    private void BtnRefresh_Click(object sender, RoutedEventArgs e) => LoadLogs();
+    private void BtnRefresh_Click(object sender, RoutedEventArgs e)
+    {
+        MotionHelper.Fade(dgAuditLogs, 0.55, TimeSpan.FromMilliseconds(90), () =>
+        {
+            LoadLogs();
+            MotionHelper.Fade(dgAuditLogs, 1.0, TimeSpan.FromMilliseconds(180));
+        });
+    }
 
     private void BtnExportCsv_Click(object sender, RoutedEventArgs e)
     {
@@ -84,7 +92,14 @@ public partial class GlobalAuditLogWindow : Window
         }.Select(CsvEscape))));
 
         File.WriteAllText(dialog.FileName, string.Join(Environment.NewLine, lines), new UTF8Encoding(true));
-        ToastHost.Show("Đã xuất Audit Log", $"Đã xuất {_filteredEntries.Count:N0} bản ghi nhật ký ra CSV.", ToastKind.Success, details: dialog.FileName);
+        string exportedPath = dialog.FileName;
+        ToastHost.Show(
+            "Đã xuất Audit Log",
+            $"Đã xuất {_filteredEntries.Count:N0} bản ghi nhật ký ra CSV.",
+            ToastKind.Success,
+            details: exportedPath,
+            actionText: "Mở thư mục",
+            onAction: () => ToastHost.OpenContainingFolder(exportedPath));
     }
 
     private static string CsvEscape(string? value)
