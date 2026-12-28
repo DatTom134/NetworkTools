@@ -30,7 +30,7 @@ public partial class DeviceManagementView : UserControl
 
     private static readonly string[] AllocationStateOptions =
     {
-        "Đang sử dụng", "Giữ chỗ / Tạm vắng", "Rảnh (Available)"
+        "Đang sử dụng", "Giữ chỗ / Tạm vắng", "Từ xa / VPN", "Rảnh (Available)"
     };
 
     public event Action? WatchlistUpdated;
@@ -168,6 +168,12 @@ public partial class DeviceManagementView : UserControl
         }
 
         _isLoading = true;
+        bool showSkeleton = _devices.Count == 0;
+        if (showSkeleton)
+        {
+            skeletonDeviceCards?.ScheduleShow(delayMs: 150);
+        }
+
         try
         {
             string stamp = await Task.Run(() => _service.GetStorageStamp());
@@ -206,6 +212,10 @@ public partial class DeviceManagementView : UserControl
         }
         finally
         {
+            if (showSkeleton)
+            {
+                skeletonDeviceCards?.HideAndReveal(lstMasterDevices);
+            }
             _isLoading = false;
         }
     }
@@ -369,6 +379,7 @@ public partial class DeviceManagementView : UserControl
         txtEditorDeviceId.Text = "ID: Mới";
         brdDuplicateNameBadge.Visibility = Visibility.Collapsed;
         btnDeleteDevice.IsEnabled = false;
+        btnMoveToVpn.IsEnabled = false;
         btnQuickPingDevice.IsEnabled = false;
         btnQuickWolDevice.IsEnabled = false;
         btnQuickHistoryDevice.IsEnabled = false;
@@ -414,6 +425,7 @@ public partial class DeviceManagementView : UserControl
             brdDuplicateNameBadge.Visibility = Visibility.Collapsed;
         }
         btnDeleteDevice.IsEnabled = true;
+        btnMoveToVpn.IsEnabled = true;
         btnQuickPingDevice.IsEnabled = true;
         btnQuickWolDevice.IsEnabled = true;
         btnQuickHistoryDevice.IsEnabled = true;
@@ -850,6 +862,14 @@ public partial class DeviceManagementView : UserControl
         }
 
         await PersistChangesAsync(isNew ? "AddDevicePage" : "EditDevicePage");
+        if (LocalDataProtectionService.LooksLikeContainsSecret(target.Notes))
+        {
+            ToastHost.Show(
+                "Cảnh báo bảo mật ở ô Ghi chú",
+                "Ghi chú có chứa từ khóa giống mật khẩu / khóa bí mật. Không nên lưu thông tin đăng nhập tại đây.",
+                ToastKind.Warning,
+                durationSeconds: 7);
+        }
         if (!string.IsNullOrWhiteSpace(target.Department) &&
             !_savedDepartments.Any(d => string.Equals(d, target.Department, StringComparison.OrdinalIgnoreCase)))
         {
@@ -983,6 +1003,95 @@ public partial class DeviceManagementView : UserControl
     {
         _pendingDeletePlan = null;
         MotionHelper.CloseModal(DeleteDeviceModalOverlay, DeleteDeviceModalCard);
+    }
+
+    private void BtnMoveToVpn_Click(object sender, RoutedEventArgs e)
+    {
+        if (_editingDevice is null)
+        {
+            return;
+        }
+
+        string displayName = string.IsNullOrWhiteSpace(_editingDevice.Hostname) || _editingDevice.Hostname == "—"
+            ? "Thiết bị chưa đặt tên"
+            : _editingDevice.Hostname;
+        List<string> currentIps = _editingDevice.AllAssignedIps
+            .Where(ip => !string.IsNullOrWhiteSpace(ip) && ip != "—")
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        txtVpnModalSubtitle.Text = $"Thiết bị \"{displayName}\" sẽ được chuyển sang trạng thái Từ xa / VPN.";
+        txtVpnReleaseList.Text = currentIps.Count > 0 ? string.Join(", ", currentIps) : "Không có IP LAN nào đang giữ.";
+        rbVpnDynamic.IsChecked = true;
+        txtVpnIp.Clear();
+        txtVpnCidr.Clear();
+        txtVpnNote.Clear();
+        pnlVpnStaticInputs.Visibility = Visibility.Collapsed;
+
+        MotionHelper.OpenModal(VpnTransitionModalOverlay, VpnTransitionModalCard);
+    }
+
+    private void VpnIpMode_Changed(object sender, RoutedEventArgs e)
+    {
+        if (pnlVpnStaticInputs is null) return;
+        pnlVpnStaticInputs.Visibility = rbVpnStatic.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void BtnCloseVpnModal_Click(object sender, RoutedEventArgs e)
+    {
+        MotionHelper.CloseModal(VpnTransitionModalOverlay, VpnTransitionModalCard);
+    }
+
+    private void VpnTransitionModalOverlay_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource == VpnTransitionModalOverlay)
+        {
+            BtnCloseVpnModal_Click(sender, e);
+        }
+    }
+
+    private async void BtnConfirmMoveToVpn_Click(object sender, RoutedEventArgs e)
+    {
+        if (_editingDevice is null)
+        {
+            return;
+        }
+
+        string? vpnIp = null;
+        string? vpnCidr = null;
+        if (rbVpnStatic.IsChecked == true)
+        {
+            string rawIp = txtVpnIp.Text?.Trim() ?? string.Empty;
+            if (!IPAddress.TryParse(rawIp, out IPAddress? parsed) || parsed.AddressFamily != AddressFamily.InterNetwork)
+            {
+                MessageBox.Show(Window.GetWindow(this), "Vui lòng nhập địa chỉ IPv4 VPN tĩnh hợp lệ.",
+                    "IP VPN không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+                txtVpnIp.Focus();
+                return;
+            }
+
+            vpnIp = parsed.ToString();
+            vpnCidr = txtVpnCidr.Text?.Trim();
+        }
+
+        InventoryDevice target = _editingDevice;
+        MotionHelper.CloseModal(VpnTransitionModalOverlay, VpnTransitionModalCard);
+
+        List<string> releasedIps = DeviceDeletionHelper.ReleaseLanIpsAndMoveToVpn(
+            _devices, target, vpnIp, vpnCidr, txtVpnNote.Text);
+
+        await PersistChangesAsync("MoveToVpn");
+        WatchlistUpdated?.Invoke();
+        RefreshDuplicateHostnameCounts();
+        _devicesView.Refresh();
+        UpdateListCount();
+        lstMasterDevices.SelectedItem = target;
+        LoadDeviceIntoEditor(target);
+
+        string releasedSummary = releasedIps.Count > 0
+            ? $"Đã giải phóng {releasedIps.Count} IP LAN ({string.Join(", ", releasedIps)}) về Rảnh (Available)."
+            : "Giữ nguyên hồ sơ tài sản và đã tắt Watchlist Auto-Ping.";
+        ToastHost.Show("Đã chuyển sang Từ xa / VPN", releasedSummary, ToastKind.Success, durationSeconds: 6);
     }
 
     private void DeleteDeviceModalOverlay_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)

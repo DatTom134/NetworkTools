@@ -2,6 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none';" />
   <title>NetworkTools Sơ đồ 2D/3D</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
@@ -919,6 +920,15 @@
       });
     }
 
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     function rebuildTreeDropdown(buildings, buckets) {
       if (!selectedScope.buildingName) lblSpaceTreeSelected.textContent = '🌐 Toàn bộ công ty';
       else if (!selectedScope.floorNumber) lblSpaceTreeSelected.textContent = `🏢 ${selectedScope.buildingName} (Tất cả tầng)`;
@@ -945,7 +955,7 @@
 
         const bEl = document.createElement('div');
         bEl.className = 'tree-node tree-building' + (selectedScope.buildingName === b.name && !selectedScope.floorNumber ? ' selected' : '');
-        bEl.innerHTML = `<span>▾ 🏢 ${b.name}</span><span class="tree-count">${bTotal} TB</span>`;
+        bEl.innerHTML = `<span>▾ 🏢 ${escapeHtml(b.name)}</span><span class="tree-count">${bTotal} TB</span>`;
         bEl.onclick = () => {
           selectedScope = interactionMode === 'draw' ? { buildingName: b.name, floorNumber: 1 } : { buildingName: b.name, floorNumber: null };
           spaceTreeDropdown.style.display = 'none';
@@ -998,8 +1008,8 @@
         const title = (dev.hostname && dev.hostname !== '—') ? dev.hostname : dev.ipAddress;
         item.innerHTML = `
           <div class="drawer-item-info">
-            <div class="drawer-item-title">${title}</div>
-            <div class="drawer-item-sub">${dev.ipAddress} · ${dev.deviceType}${isPlaced ? ' · ✓ Trên sàn' : ' · Chưa đặt'}</div>
+            <div class="drawer-item-title">${escapeHtml(title)}</div>
+            <div class="drawer-item-sub">${escapeHtml(dev.ipAddress)} · ${escapeHtml(dev.deviceType)}${isPlaced ? ' · ✓ Trên sàn' : ' · Chưa đặt'}</div>
           </div>
           <div class="drawer-item-actions">
             <button class="primary btn-place">${isPlaced ? '🎯' : '+ Đặt'}</button>
@@ -1038,7 +1048,7 @@
       for (const b of buildings) {
         const bDiv = document.createElement('div');
         bDiv.className = 'drop-building';
-        bDiv.innerHTML = `<div class="drop-building-name">🏢 ${b.name}</div><div class="drop-floors"></div>`;
+        bDiv.innerHTML = `<div class="drop-building-name">🏢 ${escapeHtml(b.name)}</div><div class="drop-floors"></div>`;
         const floorsDiv = bDiv.querySelector('.drop-floors');
         for (let f = 1; f <= Math.max(1, b.floorCount || 1); f++) {
           const chip = document.createElement('div');
@@ -1672,7 +1682,7 @@
       draftBuildings.forEach((b, idx) => {
         const row = document.createElement('div');
         row.className = 'row-item';
-        row.innerHTML = `<input type="text" value="${b.name}" data-idx="${idx}" class="b-name" /><input type="number" min="1" max="20" value="${b.floorCount}" data-idx="${idx}" class="b-floors" /><button class="danger b-del" data-idx="${idx}">Xóa</button>`;
+        row.innerHTML = `<input type="text" value="${escapeHtml(b.name)}" data-idx="${idx}" class="b-name" /><input type="number" min="1" max="20" value="${Number(b.floorCount) || 1}" data-idx="${idx}" class="b-floors" /><button class="danger b-del" data-idx="${idx}">Xóa</button>`;
         buildingsListEl.appendChild(row);
       });
       buildingsListEl.querySelectorAll('.b-name').forEach(inp => { inp.oninput = (e) => { draftBuildings[+e.target.dataset.idx].name = e.target.value; renderMappingsDropdowns(); }; });
@@ -1693,8 +1703,8 @@
         }
         const row = document.createElement('div');
         row.className = 'map-item';
-        const optionsHtml = draftBuildings.map(b => `<option value="${b.name}" ${b.name === existing.buildingName ? 'selected' : ''}>${b.name}</option>`).join('');
-        row.innerHTML = `<span>${key}</span><select class="m-building">${optionsHtml}</select><input type="number" class="m-floor" min="1" max="20" value="${existing.floorNumber}" />`;
+        const optionsHtml = draftBuildings.map(b => `<option value="${escapeHtml(b.name)}" ${b.name === existing.buildingName ? 'selected' : ''}>${escapeHtml(b.name)}</option>`).join('');
+        row.innerHTML = `<span>${escapeHtml(key)}</span><select class="m-building">${optionsHtml}</select><input type="number" class="m-floor" min="1" max="20" value="${Number(existing.floorNumber) || 1}" />`;
         row.querySelector('.m-building').onchange = (e) => { existing.buildingName = e.target.value; };
         row.querySelector('.m-floor').oninput = (e) => { existing.floorNumber = Math.max(1, Math.min(20, parseInt(e.target.value || '1', 10))); };
         mappingsListEl.appendChild(row);
@@ -2263,7 +2273,7 @@
           tooltip.style.display = 'block';
           tooltip.style.left = (e.clientX + 14) + 'px';
           tooltip.style.top = (e.clientY + 14) + 'px';
-          tooltip.innerHTML = `<strong>${d.hostname || d.ipAddress}</strong><br/>IP: ${d.ipAddress}<br/>Loại: ${d.deviceType}<br/>Trạng thái: ${d.status}`;
+          tooltip.innerHTML = `<strong>${escapeHtml(d.hostname || d.ipAddress)}</strong><br/>IP: ${escapeHtml(d.ipAddress)}<br/>Loại: ${escapeHtml(d.deviceType)}<br/>Trạng thái: ${escapeHtml(d.status)}`;
         } else {
           renderer.domElement.style.cursor = interactionMode === 'draw' ? 'crosshair' : (boxSelectActive ? 'crosshair' : 'default');
           tooltip.style.display = 'none';
@@ -2405,7 +2415,7 @@
           selectedIds.clear();
           selectedIds.add(selectedDevice.deviceId);
           insTitle.textContent = `${selectedDevice.hostname || '—'} (${selectedDevice.ipAddress})`;
-          insMeta.innerHTML = `Loại: ${selectedDevice.deviceType}<br/>Trạng thái: ${selectedDevice.status}<br/>MAC: ${selectedDevice.macAddress || '—'}<br/>Vị trí: ${selectedDevice.location || 'Chưa gán'}<br/>Dải mạng: ${selectedDevice.networkCidr || '—'}`;
+          insMeta.innerHTML = `Loại: ${escapeHtml(selectedDevice.deviceType)}<br/>Trạng thái: ${escapeHtml(selectedDevice.status)}<br/>MAC: ${escapeHtml(selectedDevice.macAddress || '—')}<br/>Vị trí: ${escapeHtml(selectedDevice.location || 'Chưa gán')}<br/>Dải mạng: ${escapeHtml(selectedDevice.networkCidr || '—')}`;
           inspectorCard.style.display = 'block';
         }
         refreshSelectionVisuals();

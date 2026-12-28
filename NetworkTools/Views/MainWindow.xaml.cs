@@ -79,6 +79,7 @@ public partial class MainWindow : Window
         _ouiVendorLookupService = new OuiVendorLookupService();
         _deviceDiscoveryService = new DeviceDiscoveryService(_ouiVendorLookupService);
         _appSettings = AppSettingsService.Load();
+        try { new DataBackupService().EnsureDataFolders(); } catch { }
         foreach (string cidr in _appSettings.RecentScanCidrs)
         {
             _recentScanCidrs.Add(cidr);
@@ -131,6 +132,56 @@ public partial class MainWindow : Window
         Closed += (_, _) => ThemeService.ThemeChanged -= OnGlobalThemeChanged;
         ApplyCurrentTheme();
         SetActiveNavigation("scan");
+        Loaded += (_, _) =>
+        {
+            if (!_appSettings.HasCompletedOnboarding)
+            {
+                MotionHelper.OpenModal(OnboardingOverlay, OnboardingCard);
+            }
+        };
+    }
+
+    private void BtnChecklist_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new ChecklistWindow(_appSettings) { Owner = this };
+        window.SettingsUpdated += updated => _appSettings = updated.Clone();
+        window.RequestShowOnboarding += () => MotionHelper.OpenModal(OnboardingOverlay, OnboardingCard);
+        window.Show();
+    }
+
+    private void MarkOnboardingCompleted()
+    {
+        if (!_appSettings.HasCompletedOnboarding)
+        {
+            _appSettings.HasCompletedOnboarding = true;
+            try { AppSettingsService.Save(_appSettings); } catch { }
+        }
+    }
+
+    private void BtnOnboardingStart_Click(object sender, RoutedEventArgs e)
+    {
+        MarkOnboardingCompleted();
+        MotionHelper.CloseModal(OnboardingOverlay, OnboardingCard);
+    }
+
+    private void BtnOnboardingOpenChecklist_Click(object sender, RoutedEventArgs e)
+    {
+        MarkOnboardingCompleted();
+        MotionHelper.CloseModal(OnboardingOverlay, OnboardingCard);
+        BtnChecklist_Click(sender, e);
+    }
+
+    private void BtnOnboardingLater_Click(object sender, RoutedEventArgs e)
+    {
+        MotionHelper.CloseModal(OnboardingOverlay, OnboardingCard);
+    }
+
+    private void OnboardingOverlay_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource == OnboardingOverlay)
+        {
+            MotionHelper.CloseModal(OnboardingOverlay, OnboardingCard);
+        }
     }
 
     private void MainWindow_SourceInitialized(object? sender, EventArgs e)
@@ -2529,13 +2580,12 @@ public partial class MainWindow : Window
 
         try
         {
-            static string Csv(string? value) => "\"" + (value ?? string.Empty).Replace("\"", "\"\"") + "\"";
             var rows = new List<string>
             {
-                string.Join(",", activeColumns.Select(c => c.Key))
+                string.Join(",", activeColumns.Select(c => CsvExportService.EscapeField(c.Key)))
             };
             rows.AddRange(sourceRows.Select(item =>
-                string.Join(",", activeColumns.Select(c => Csv(c.Getter(item))))));
+                string.Join(",", activeColumns.Select(c => CsvExportService.EscapeField(c.Getter(item))))));
             File.WriteAllText(saveFileDialog.FileName, string.Join(Environment.NewLine, rows), new System.Text.UTF8Encoding(true));
 
             int exportedCount = rows.Count - 1;

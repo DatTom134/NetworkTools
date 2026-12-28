@@ -12,6 +12,7 @@ public sealed class OuiVendorLookupService
 {
     private const string IEEE_OUI_CSV_URL = "https://standards-oui.ieee.org/oui/oui.csv";
     private const long MINIMUM_VALID_REGISTRY_BYTES = 100_000;
+    private const long MAXIMUM_VALID_REGISTRY_BYTES = 25_000_000;
 
     private readonly object _syncLock = new();
     private Dictionary<string, string> _vendorsByOui = new(StringComparer.OrdinalIgnoreCase);
@@ -111,7 +112,26 @@ public sealed class OuiVendorLookupService
             cancellationToken).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
 
-        byte[] content = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
+        if (response.Content.Headers.ContentLength is long contentLength && contentLength > MAXIMUM_VALID_REGISTRY_BYTES)
+        {
+            throw new InvalidDataException("Tệp OUI vượt giới hạn kích thước an toàn (25 MB).");
+        }
+
+        await using Stream responseStream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        using var memory = new MemoryStream();
+        byte[] buffer = new byte[81920];
+        int bytesRead;
+        while ((bytesRead = await responseStream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
+        {
+            if (memory.Length + bytesRead > MAXIMUM_VALID_REGISTRY_BYTES)
+            {
+                throw new InvalidDataException("Tệp OUI tải xuống vượt giới hạn kích thước an toàn (25 MB).");
+            }
+
+            memory.Write(buffer, 0, bytesRead);
+        }
+
+        byte[] content = memory.ToArray();
         if (content.LongLength < MINIMUM_VALID_REGISTRY_BYTES)
         {
             throw new InvalidDataException(

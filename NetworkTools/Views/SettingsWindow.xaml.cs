@@ -379,7 +379,10 @@ public partial class SettingsWindow : Window
             ToastAnimationStyle = GetSelectedToastAnimationStyle(),
             Shortcuts = shortcutsDict,
             HiddenGridColumns = _currentSettings.Clone().HiddenGridColumns,
-            LastCsvExportColumns = _currentSettings.Clone().LastCsvExportColumns
+            LastCsvExportColumns = _currentSettings.Clone().LastCsvExportColumns,
+            HasCompletedOnboarding = _currentSettings.HasCompletedOnboarding,
+            LastBackupAt = _currentSettings.LastBackupAt,
+            CustomChecklistItems = _currentSettings.Clone().CustomChecklistItems
         };
 
         try
@@ -411,9 +414,13 @@ public partial class SettingsWindow : Window
 
     private void BtnBackupData_Click(object sender, RoutedEventArgs e)
     {
+        var backupService = new DataBackupService();
+        backupService.EnsureDataFolders();
+
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
             Filter = "Zip backup (*.zip)|*.zip",
+            InitialDirectory = backupService.BackupsDirectory,
             FileName = $"NetworkTools-Backup-{DateTime.Now:yyyyMMdd-HHmm}.zip",
             Title = "Sao lưu toàn bộ dữ liệu NetworkTools"
         };
@@ -424,8 +431,9 @@ public partial class SettingsWindow : Window
 
         try
         {
-            var backupService = new DataBackupService();
             int count = backupService.ExportBackupZip(dialog.FileName);
+            _currentSettings.LastBackupAt = DateTime.Now;
+            AppSettingsService.Save(_currentSettings);
             MessageBox.Show(this, $"Đã sao lưu {count:N0} tệp dữ liệu thành công.\n\nĐường dẫn:\n{dialog.FileName}",
                 "Sao lưu hoàn tất", MessageBoxButton.OK, MessageBoxImage.Information);
         }
@@ -433,6 +441,24 @@ public partial class SettingsWindow : Window
         {
             MessageBox.Show(this, $"Không thể sao lưu dữ liệu.\n{ex.Message}",
                 "Lỗi sao lưu", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void BtnOpenDataFolder_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var backupService = new DataBackupService();
+            backupService.EnsureDataFolders();
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(backupService.DataDirectory)
+            {
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"Không thể mở thư mục dữ liệu.\n{ex.Message}",
+                "Lỗi mở thư mục", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 

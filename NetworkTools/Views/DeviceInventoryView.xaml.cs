@@ -520,13 +520,12 @@ public partial class DeviceInventoryView : UserControl
 
         try
         {
-            static string EscapeCsv(string? value) => "\"" + (value ?? string.Empty).Replace("\"", "\"\"") + "\"";
             var lines = new List<string>
             {
-                string.Join(",", activeColumns.Select(c => c.Key))
+                string.Join(",", activeColumns.Select(c => CsvExportService.EscapeField(c.Key)))
             };
             lines.AddRange(sourceDevices.Select(device =>
-                string.Join(",", activeColumns.Select(c => EscapeCsv(c.Getter(device))))));
+                string.Join(",", activeColumns.Select(c => CsvExportService.EscapeField(c.Getter(device))))));
 
             File.WriteAllText(dialog.FileName, string.Join(Environment.NewLine, lines), new UTF8Encoding(true));
             string exportedPath = dialog.FileName;

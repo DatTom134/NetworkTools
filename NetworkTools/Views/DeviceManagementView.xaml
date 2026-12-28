@@ -82,7 +82,9 @@
                         </Grid>
                     </StackPanel>
 
-                    <ListBox x:Name="lstMasterDevices"
+                    <Grid>
+                        <local:SkeletonLoader x:Name="skeletonDeviceCards" Variant="Cards" Panel.ZIndex="20" Visibility="Collapsed" />
+                        <ListBox x:Name="lstMasterDevices"
                              BorderThickness="0"
                              Background="Transparent"
                              SelectionChanged="LstMasterDevices_SelectionChanged"
@@ -236,6 +238,7 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
+                    </Grid>
                 </DockPanel>
             </Border>
 
@@ -268,10 +271,16 @@
                     <!-- Slim bottom bar: tách riêng nút Xóa thiết bị để tránh bấm nhầm khi lưu nhanh -->
                     <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0" Padding="0,12,0,0" Margin="0,12,0,0">
                         <Grid>
-                            <Button x:Name="btnDeleteDevice" Content="Xóa thiết bị"
-                                    Style="{StaticResource AppDangerButtonStyle}" IsEnabled="False"
-                                    HorizontalAlignment="Left"
-                                    Click="BtnDeleteDevice_Click" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                                <Button x:Name="btnDeleteDevice" Content="Xóa thiết bị"
+                                        Style="{StaticResource AppDangerButtonStyle}" IsEnabled="False"
+                                        Margin="0,0,8,0"
+                                        Click="BtnDeleteDevice_Click" />
+                                <Button x:Name="btnMoveToVpn" Content="Chuyển VPN / Giải phóng IP"
+                                        Style="{StaticResource AppSecondaryButtonStyle}" IsEnabled="False"
+                                        ToolTip="Giải phóng IP LAN cũ về Rảnh (Available) và chuyển thiết bị sang trạng thái Từ xa / VPN (giữ nguyên hồ sơ tài sản)"
+                                        Click="BtnMoveToVpn_Click" />
+                            </StackPanel>
                             <TextBlock Text="Mẹo: Dùng Ctrl+S để lưu nhanh thiết bị đang mở."
                                        FontSize="11.5" Foreground="{DynamicResource ThemeTextMutedBrush}"
                                        HorizontalAlignment="Right" VerticalAlignment="Center" />
@@ -420,6 +429,8 @@
                                             <TextBlock Text="GHI CHÚ" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" Margin="0,0,0,5" />
                                             <TextBox x:Name="txtEditNotes" MinHeight="68" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" Padding="10,8"
                                                      local:TextBoxHelper.Placeholder="Ghi chú bảo trì, cấu hình hoặc lý do giữ chỗ..." />
+                                            <TextBlock Text="⚠ Không lưu mật khẩu, khóa API hoặc thông tin đăng nhập trong ô Ghi chú."
+                                                       FontSize="10.5" Foreground="{DynamicResource ThemeWarningBrush}" Margin="2,4,0,0" TextWrapping="Wrap" />
                                         </StackPanel>
                                     </Grid>
                                 </StackPanel>
@@ -756,6 +767,77 @@
                         </StackPanel>
                     </ScrollViewer>
                 </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- Move Device to Remote / VPN & Release LAN IP Modal -->
+        <Grid x:Name="VpnTransitionModalOverlay" Grid.RowSpan="2" Panel.ZIndex="115" Background="#660F172A" Visibility="Collapsed" MouseDown="VpnTransitionModalOverlay_MouseDown">
+            <Border x:Name="VpnTransitionModalCard"
+                    Width="510" MaxWidth="580"
+                    Background="{DynamicResource ThemePopupBgBrush}"
+                    BorderBrush="{DynamicResource ThemeBorderBrush}"
+                    BorderThickness="1" CornerRadius="16" Padding="20"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.28" Color="#020617" />
+                </Border.Effect>
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,12">
+                        <Button DockPanel.Dock="Right" Content="✕" Width="30" Height="30" Padding="0"
+                                Style="{StaticResource AppSecondaryButtonStyle}" Click="BtnCloseVpnModal_Click" />
+                        <StackPanel>
+                            <TextBlock Text="Chuyển sang Từ xa / VPN" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" />
+                            <TextBlock x:Name="txtVpnModalSubtitle" Text="" FontSize="12" Foreground="{DynamicResource Muted}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DockPanel>
+
+                    <Border Background="{DynamicResource ThemeSubtleCardBrush}" BorderBrush="{DynamicResource ThemeBorderBrush}"
+                            BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="IP LAN SẼ ĐƯỢC GIẢI PHÓNG VỀ RẢNH (AVAILABLE)" FontSize="10.5" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource ThemeAccentBrush}" Margin="0,0,0,6" />
+                            <TextBlock x:Name="txtVpnReleaseList" Text="Không có IP LAN nào." FontFamily="Consolas" FontSize="12.5" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource ThemeTextPrimaryBrush}" TextWrapping="Wrap" />
+                            <TextBlock Text="Giữ nguyên dải mạng CIDR để hiển thị lại trong Tìm IP trống; tự tắt Watchlist Auto-Ping và giữ nguyên Mã tài sản, Người phụ trách, Bộ phận, MAC &amp; AuditLog."
+                                       FontSize="11.5" Foreground="{DynamicResource Muted}" Margin="0,5,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="CẤU HÌNH ĐỊA CHỈ VPN" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" Margin="0,0,0,6" />
+                    <RadioButton x:Name="rbVpnDynamic" Content="VPN cấp IP động (đặt IP = &quot;—&quot;)" GroupName="VpnIpMode" IsChecked="True"
+                                 Margin="0,0,0,6" Checked="VpnIpMode_Changed" />
+                    <RadioButton x:Name="rbVpnStatic" Content="VPN cấp IP tĩnh riêng" GroupName="VpnIpMode"
+                                 Margin="0,0,0,8" Checked="VpnIpMode_Changed" />
+
+                    <Grid x:Name="pnlVpnStaticInputs" Visibility="Collapsed" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="IP VPN tĩnh" FontSize="11" Foreground="{DynamicResource Muted}" Margin="0,0,0,4" />
+                            <TextBox x:Name="txtVpnIp" MinHeight="36" Padding="10,6" local:TextBoxHelper.Placeholder="VD: 10.8.0.25" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Dải mạng VPN (CIDR)" FontSize="11" Foreground="{DynamicResource Muted}" Margin="0,0,0,4" />
+                            <TextBox x:Name="txtVpnCidr" MinHeight="36" Padding="10,6" local:TextBoxHelper.Placeholder="VD: 10.8.0.0/24" />
+                        </StackPanel>
+                    </Grid>
+
+                    <TextBlock Text="Ghi chú chuyển đổi (tùy chọn)" FontSize="11" Foreground="{DynamicResource Muted}" Margin="0,0,0,4" />
+                    <TextBox x:Name="txtVpnNote" MinHeight="36" Padding="10,6" Margin="0,0,0,14"
+                             local:TextBoxHelper.Placeholder="VD: Chuyển ra chi nhánh ngoài / làm việc từ xa qua VPN" />
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="Hủy" Style="{StaticResource AppSecondaryButtonStyle}"
+                                MinHeight="34" Padding="14,4" Margin="0,0,8,0"
+                                Click="BtnCloseVpnModal_Click" />
+                        <Button Content="Xác nhận chuyển VPN" Style="{StaticResource AppPrimaryButtonStyle}"
+                                MinHeight="34" Padding="14,4"
+                                Click="BtnConfirmMoveToVpn_Click" />
+                    </StackPanel>
+                </StackPanel>
             </Border>
         </Grid>
     </Grid>

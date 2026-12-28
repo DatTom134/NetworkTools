@@ -1,0 +1,28 @@
+<UserControl x:Class="NetworkTools.SkeletonLoader"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             IsHitTestVisible="False"
+             ClipToBounds="True"
+             Visibility="Collapsed">
+    <Grid x:Name="SkeletonRoot" Background="{DynamicResource ThemeCardBrush}">
+        <Grid x:Name="PlaceholderHost" Margin="4" />
+
+        <!-- Subtle GPU shimmer beam sweeping across the placeholders -->
+        <Rectangle x:Name="ShimmerBeam"
+                   HorizontalAlignment="Left"
+                   Width="240"
+                   IsHitTestVisible="False"
+                   Opacity="0.42">
+            <Rectangle.Fill>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                    <GradientStop Color="#00FFFFFF" Offset="0.0" />
+                    <GradientStop Color="#38FFFFFF" Offset="0.5" />
+                    <GradientStop Color="#00FFFFFF" Offset="1.0" />
+                </LinearGradientBrush>
+            </Rectangle.Fill>
+            <Rectangle.RenderTransform>
+                <TranslateTransform x:Name="ShimmerTranslate" X="-260" />
+            </Rectangle.RenderTransform>
+        </Rectangle>
+    </Grid>
+</UserControl>

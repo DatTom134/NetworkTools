@@ -55,7 +55,7 @@ public partial class InfrastructureManagementView : UserControl
     };
     private readonly string[] _allocationStateOptions =
     {
-        "Đang sử dụng", "Giữ chỗ / Tạm vắng", "Rảnh (Available)"
+        "Đang sử dụng", "Giữ chỗ / Tạm vắng", "Từ xa / VPN", "Rảnh (Available)"
     };
     private readonly ICollectionView _deviceView;
     private readonly ICollectionView _networkSummaryView;
@@ -771,6 +771,12 @@ public partial class InfrastructureManagementView : UserControl
     {
         if (_isRefreshing) return;
         _isRefreshing = true;
+        bool showSkeleton = _devices.Count == 0 && _currentViewMode == "table";
+        if (showSkeleton)
+        {
+            skeletonInfraTable?.ScheduleShow(delayMs: 150);
+        }
+
         try
         {
             // Chỉ đọc/deserialize inventory khi file thay đổi; chuyển trang không dựng lại toàn bộ danh sách vô ích.
@@ -790,11 +796,15 @@ public partial class InfrastructureManagementView : UserControl
             _loadedStorageStamp = await Task.Run(() => _service.GetStorageStamp());
             SafeRefreshDeviceView();
             SafeRefreshDeviceView();
-        RefreshReports();
+            RefreshReports();
             if (lstTopologyVirtualized.Visibility == Visibility.Visible) RefreshFilteredTopology();
         }
         finally
         {
+            if (showSkeleton)
+            {
+                skeletonInfraTable?.HideAndReveal(dgInfrastructureDevices);
+            }
             _isRefreshing = false;
         }
     }
@@ -1523,6 +1533,11 @@ public partial class InfrastructureManagementView : UserControl
         object? sender,
         Microsoft.Web.WebView2.Core.CoreWebView2WebMessageReceivedEventArgs e)
     {
+        if (!Topology3DWindow.IsTrustedTopologySource(e.Source))
+        {
+            return;
+        }
+
         try
         {
             using var doc = System.Text.Json.JsonDocument.Parse(e.WebMessageAsJson);
@@ -2764,13 +2779,12 @@ public partial class InfrastructureManagementView : UserControl
 
         try
         {
-            static string Csv(string? value) => "\"" + (value ?? string.Empty).Replace("\"", "\"\"") + "\"";
             var rows = new List<string>
             {
-                string.Join(",", activeColumns.Select(c => c.Key))
+                string.Join(",", activeColumns.Select(c => CsvExportService.EscapeField(c.Key)))
             };
             rows.AddRange(sourceDevices.Select(device =>
-                string.Join(",", activeColumns.Select(c => Csv(c.Getter(device))))));
+                string.Join(",", activeColumns.Select(c => CsvExportService.EscapeField(c.Getter(device))))));
             File.WriteAllText(dialog.FileName, string.Join(Environment.NewLine, rows), new UTF8Encoding(true));
             string exportedPath = dialog.FileName;
             ToastHost.Show(

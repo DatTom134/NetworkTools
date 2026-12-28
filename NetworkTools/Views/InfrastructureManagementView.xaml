@@ -600,6 +600,7 @@
         <!-- Main management content -->
         <Border Grid.Row="4" Background="{DynamicResource ThemeCardBrush}" BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="10" MinHeight="180">
             <Grid>
+                <local:SkeletonLoader x:Name="skeletonInfraTable" Variant="Table" Panel.ZIndex="20" Visibility="Collapsed" />
                 <DataGrid x:Name="dgInfrastructureDevices" ItemsSource="{Binding DeviceView}"
                           Visibility="Visible" SelectionMode="Extended" SelectionUnit="FullRow"
                           FrozenColumnCount="1"

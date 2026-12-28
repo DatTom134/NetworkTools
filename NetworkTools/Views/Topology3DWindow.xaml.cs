@@ -91,8 +91,39 @@ public partial class Topology3DWindow : Window
         }
     }
 
+    private const int MaxExportPngBytes = 15 * 1024 * 1024;
+    private static readonly byte[] PngSignature = { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
+
+    internal static bool IsTrustedTopologySource(string? source) =>
+        Uri.TryCreate(source, UriKind.Absolute, out Uri? uri) &&
+        string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(uri.Host, "topology3d.local", StringComparison.OrdinalIgnoreCase);
+
+    private static bool HasValidPngHeader(byte[] bytes)
+    {
+        if (bytes.Length < PngSignature.Length)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < PngSignature.Length; i++)
+        {
+            if (bytes[i] != PngSignature[i])
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private async void WebView_WebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
+        if (!IsTrustedTopologySource(e.Source))
+        {
+            return;
+        }
+
         try
         {
             using var doc = JsonDocument.Parse(e.WebMessageAsJson);
@@ -158,7 +189,17 @@ public partial class Topology3DWindow : Window
                 {
                     int commaIdx = dataUrl.IndexOf(',');
                     string base64 = commaIdx >= 0 ? dataUrl[(commaIdx + 1)..] : dataUrl;
+                    if (base64.Length > (MaxExportPngBytes * 4L / 3L) + 16)
+                    {
+                        return;
+                    }
+
                     byte[] bytes = Convert.FromBase64String(base64);
+                    if (bytes.Length > MaxExportPngBytes || !HasValidPngHeader(bytes))
+                    {
+                        return;
+                    }
+
                     var dlg = new Microsoft.Win32.SaveFileDialog
                     {
                         Title = "Xuất ảnh Sơ đồ 2D/3D",

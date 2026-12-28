@@ -37,6 +37,11 @@ public sealed class AppSettings
     // Danh sách khóa cột xuất CSV gần nhất theo mã bảng
     public Dictionary<string, List<string>> LastCsvExportColumns { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+    // Onboarding & Quy trình việc cần làm
+    public bool HasCompletedOnboarding { get; set; }
+    public DateTime? LastBackupAt { get; set; }
+    public List<ChecklistCustomItem> CustomChecklistItems { get; set; } = new();
+
     public static Dictionary<string, string> CreateDefaultShortcuts() => new(StringComparer.OrdinalIgnoreCase)
     {
         ["NavScan"] = "Ctrl+1",
@@ -84,7 +89,18 @@ public sealed class AppSettings
             ToastAnimationStyle = string.IsNullOrWhiteSpace(ToastAnimationStyle) ? "OvershootPop" : ToastAnimationStyle,
             Shortcuts = mergedShortcuts,
             HiddenGridColumns = CloneStringListDict(HiddenGridColumns),
-            LastCsvExportColumns = CloneStringListDict(LastCsvExportColumns)
+            LastCsvExportColumns = CloneStringListDict(LastCsvExportColumns),
+            HasCompletedOnboarding = HasCompletedOnboarding,
+            LastBackupAt = LastBackupAt,
+            CustomChecklistItems = CustomChecklistItems?
+                .Where(x => x is not null && !string.IsNullOrWhiteSpace(x.Title))
+                .Select(x => new ChecklistCustomItem
+                {
+                    Id = string.IsNullOrWhiteSpace(x.Id) ? Guid.NewGuid().ToString("N") : x.Id,
+                    Title = x.Title.Trim(),
+                    IsDone = x.IsDone
+                })
+                .ToList() ?? new List<ChecklistCustomItem>()
         };
     }
 
@@ -107,4 +123,11 @@ public sealed class AppSettings
 
         return copy;
     }
+}
+
+public sealed class ChecklistCustomItem
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Title { get; set; } = string.Empty;
+    public bool IsDone { get; set; }
 }

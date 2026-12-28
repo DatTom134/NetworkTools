@@ -133,9 +133,8 @@ public partial class DeviceInventoryWindow : Window
         if (dialog.ShowDialog(this) != true) return;
         try
         {
-            static string Esc(string? value) => "\"" + (value ?? string.Empty).Replace("\"", "\"\"") + "\"";
             var lines = new List<string> { "IP,AdditionalIps,Hostname,MAC,Manufacturer,DeviceType,Status,PingMs,OpenTcpPorts,FirstSeen,LastSeen,Notes" };
-            lines.AddRange(_inventory.Select(x => string.Join(",", new[] { x.IpAddress, string.Join("; ", x.SecondaryIps), x.Hostname, x.MacAddress, x.Manufacturer, x.DeviceType, x.Status, x.PingMs?.ToString() ?? string.Empty, x.OpenTcpPorts, x.FirstSeen.ToString("O"), x.LastSeen.ToString("O"), x.Notes }.Select(Esc))));
+            lines.AddRange(_inventory.Select(x => string.Join(",", new[] { x.IpAddress, string.Join("; ", x.SecondaryIps), x.Hostname, x.MacAddress, x.Manufacturer, x.DeviceType, x.Status, x.PingMs?.ToString() ?? string.Empty, x.OpenTcpPorts, x.FirstSeen.ToString("O"), x.LastSeen.ToString("O"), x.Notes }.Select(CsvExportService.EscapeField))));
             File.WriteAllText(dialog.FileName, "\uFEFF" + string.Join(Environment.NewLine, lines), new UTF8Encoding(true));
             MessageBox.Show(this, "Đã xuất danh mục thiết bị.", "NetworkTools", MessageBoxButton.OK, MessageBoxImage.Information);
         }

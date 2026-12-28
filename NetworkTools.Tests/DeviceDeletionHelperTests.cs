@@ -120,4 +120,75 @@ public sealed class DeviceDeletionHelperTests
         Assert.AreEqual("192.168.110.0/24", free10.NetworkCidr);
         Assert.IsFalse(free10.IsManagedDevice);
     }
+
+    [TestMethod]
+    public void ReleaseLanIpsAndMoveToVpn_DynamicVpn_ReleasesLanIpsAndPreservesProfile()
+    {
+        var laptop = new InventoryDevice
+        {
+            IpAddress = "192.168.110.42",
+            AdditionalIps = new List<string> { "192.168.110.43" },
+            NetworkCidr = "192.168.110.0/24",
+            Hostname = "SALE-LAP01",
+            AssetTag = "TS-900",
+            Owner = "Tran Thi B",
+            Department = "Kinh doanh",
+            DeviceType = "Laptop",
+            MacAddress = "AA:BB:CC:11:22:33",
+            AllocationState = "Đang sử dụng",
+            IsWatchlisted = true
+        };
+        var devices = new List<InventoryDevice> { laptop };
+
+        var released = DeviceDeletionHelper.ReleaseLanIpsAndMoveToVpn(
+            devices, laptop, vpnIpAddress: null, vpnCidr: null, reasonNote: "Làm việc từ xa");
+
+        Assert.HasCount(2, released);
+        Assert.AreEqual(DeviceDeletionHelper.RemoteVpnState, laptop.AllocationState);
+        Assert.AreEqual("—", laptop.IpAddress);
+        Assert.AreEqual("VPN / Từ xa", laptop.NetworkCidr);
+        Assert.IsEmpty(laptop.AdditionalIps);
+        Assert.IsFalse(laptop.IsWatchlisted);
+        Assert.AreEqual("TS-900", laptop.AssetTag);
+        Assert.AreEqual("Tran Thi B", laptop.Owner);
+        Assert.AreEqual("Kinh doanh", laptop.Department);
+        Assert.AreEqual("AA:BB:CC:11:22:33", laptop.MacAddress);
+        Assert.Contains("Làm việc từ xa", laptop.Notes);
+
+        foreach (string ip in new[] { "192.168.110.42", "192.168.110.43" })
+        {
+            var free = devices.Single(d => d.IpAddress == ip);
+            Assert.AreEqual(DeviceDeletionHelper.AvailableState, free.AllocationState);
+            Assert.AreEqual("192.168.110.0/24", free.NetworkCidr);
+            Assert.IsFalse(free.IsManagedDevice);
+        }
+    }
+
+    [TestMethod]
+    public void ReleaseLanIpsAndMoveToVpn_StaticVpn_SetsVpnIpAndCidrAndDisablesWatchlist()
+    {
+        var laptop = new InventoryDevice
+        {
+            IpAddress = "192.168.110.88",
+            NetworkCidr = "192.168.110.0/24",
+            Hostname = "DEV-LAP02",
+            DeviceType = "Laptop",
+            AllocationState = "Đang sử dụng",
+            IsWatchlisted = true
+        };
+        var devices = new List<InventoryDevice> { laptop };
+
+        var released = DeviceDeletionHelper.ReleaseLanIpsAndMoveToVpn(
+            devices, laptop, vpnIpAddress: "10.8.0.25", vpnCidr: "10.8.0.0/24", reasonNote: null);
+
+        CollectionAssert.AreEqual(new[] { "192.168.110.88" }, released);
+        Assert.AreEqual(DeviceDeletionHelper.RemoteVpnState, laptop.AllocationState);
+        Assert.AreEqual("10.8.0.25", laptop.IpAddress);
+        Assert.AreEqual("10.8.0.0/24", laptop.NetworkCidr);
+        Assert.IsFalse(laptop.IsWatchlisted);
+
+        var free = devices.Single(d => d.IpAddress == "192.168.110.88");
+        Assert.AreEqual(DeviceDeletionHelper.AvailableState, free.AllocationState);
+        Assert.AreEqual("192.168.110.0/24", free.NetworkCidr);
+    }
 }

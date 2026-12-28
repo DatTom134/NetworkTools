@@ -31,6 +31,7 @@ public sealed record DeleteDevicePlan(
 public static class DeviceDeletionHelper
 {
     public const string AvailableState = "Rảnh (Available)";
+    public const string RemoteVpnState = "Từ xa / VPN";
 
     public static DeleteDevicePlan Analyze(InventoryDevice target, IEnumerable<InventoryDevice> allDevices)
     {
@@ -175,6 +176,103 @@ public static class DeviceDeletionHelper
             };
             devices.Add(releasedRecord);
             releasedIps.Add(ip);
+        }
+
+        return releasedIps;
+    }
+
+    /// <summary>
+    /// Giải phóng các địa chỉ IP LAN hiện tại của thiết bị về Rảnh (Available) (giữ NetworkCidr)
+    /// và chuyển hồ sơ thiết bị sang trạng thái Từ xa / VPN (giữ nguyên toàn bộ thông tin tài sản).
+    /// </summary>
+    public static List<string> ReleaseLanIpsAndMoveToVpn(
+        IList<InventoryDevice> devices,
+        InventoryDevice target,
+        string? vpnIpAddress,
+        string? vpnCidr,
+        string? reasonNote)
+    {
+        ArgumentNullException.ThrowIfNull(devices);
+        ArgumentNullException.ThrowIfNull(target);
+
+        string normalizedVpnIp = string.IsNullOrWhiteSpace(vpnIpAddress) ? string.Empty : vpnIpAddress.Trim();
+        string originalCidr = target.NetworkCidr?.Trim() ?? string.Empty;
+
+        List<string> lanIpsToRelease = target.AllAssignedIps
+            .Where(ip => !string.IsNullOrWhiteSpace(ip) && ip != "—")
+            .Select(ip => ip.Trim())
+            .Where(ip => !string.Equals(ip, normalizedVpnIp, StringComparison.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var releasedIps = new List<string>();
+        List<InventoryDevice> otherManaged = devices
+            .Where(d => d.DeviceId != target.DeviceId && d.IsManagedDevice)
+            .ToList();
+
+        foreach (string ip in lanIpsToRelease)
+        {
+            bool heldByOther = otherManaged.Any(other =>
+                other.AllAssignedIps.Any(otherIp => string.Equals(otherIp.Trim(), ip, StringComparison.OrdinalIgnoreCase)));
+            if (heldByOther)
+            {
+                continue;
+            }
+
+            InventoryDevice? existingFree = devices.FirstOrDefault(d =>
+                d.DeviceId != target.DeviceId &&
+                string.Equals(d.IpAddress?.Trim(), ip, StringComparison.OrdinalIgnoreCase) &&
+                !d.IsManagedDevice);
+
+            if (existingFree is not null)
+            {
+                ResetToAvailable(existingFree, ip, string.IsNullOrWhiteSpace(existingFree.NetworkCidr) ? originalCidr : existingFree.NetworkCidr);
+                releasedIps.Add(ip);
+                continue;
+            }
+
+            devices.Add(new InventoryDevice
+            {
+                DeviceId = Guid.NewGuid(),
+                IpAddress = ip,
+                NetworkCidr = originalCidr,
+                AllocationState = AvailableState,
+                Hostname = "—",
+                AssetTag = string.Empty,
+                Owner = string.Empty,
+                Department = string.Empty,
+                DeviceType = "Chưa phân loại",
+                AdditionalIps = new List<string>(),
+                AttachedComponents = new List<string>(),
+                IsWatchlisted = false,
+                Location = string.Empty,
+                Notes = string.Empty,
+                FirstSeen = DateTime.Now,
+                LastSeen = DateTime.MinValue
+            });
+            releasedIps.Add(ip);
+        }
+
+        target.AllocationState = RemoteVpnState;
+        target.IpAddress = normalizedVpnIp.Length > 0 ? normalizedVpnIp : "—";
+        target.AdditionalIps = new List<string>();
+        target.NetworkCidr = !string.IsNullOrWhiteSpace(vpnCidr)
+            ? vpnCidr.Trim()
+            : (normalizedVpnIp.Length > 0 ? originalCidr : "VPN / Từ xa");
+        target.IsWatchlisted = false;
+
+        if (string.IsNullOrWhiteSpace(target.Location))
+        {
+            target.Location = "Ngoài mạng nội bộ (VPN)";
+        }
+
+        string trimmedNote = reasonNote?.Trim() ?? string.Empty;
+        if (trimmedNote.Length > 0)
+        {
+            string entry = $"[VPN {DateTime.Now:dd/MM/yyyy}] {trimmedNote}";
+            target.Notes = string.IsNullOrWhiteSpace(target.Notes)
+                ? entry
+                : $"{target.Notes.Trim()}\n{entry}";
         }
 
         return releasedIps;

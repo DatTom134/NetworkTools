@@ -22,6 +22,15 @@ public sealed class DataBackupService
     }
 
     public string DataDirectory => _dataDirectory;
+    public string BackupsDirectory => Path.Combine(_dataDirectory, "backups");
+
+    /// <summary>Tạo sẵn các thư mục dữ liệu chuẩn (%LOCALAPPDATA%\NetworkTools, backups, audit-logs).</summary>
+    public void EnsureDataFolders()
+    {
+        Directory.CreateDirectory(_dataDirectory);
+        Directory.CreateDirectory(BackupsDirectory);
+        Directory.CreateDirectory(Path.Combine(_dataDirectory, "audit-logs"));
+    }
 
     public int ExportBackupZip(string destinationZipPath)
     {
@@ -62,6 +71,16 @@ public sealed class DataBackupService
         return fileCount;
     }
 
+    private const int MaxRestoreEntryCount = 500;
+    private const long MaxSingleEntryBytes = 50L * 1024 * 1024;
+    private const long MaxRestoreTotalBytes = 100L * 1024 * 1024;
+    private static readonly HashSet<string> AllowedRestoreExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".json",
+        ".jsonl",
+        ".csv"
+    };
+
     public int RestoreBackupZip(string sourceZipPath)
     {
         if (string.IsNullOrWhiteSpace(sourceZipPath) || !File.Exists(sourceZipPath))
@@ -70,10 +89,12 @@ public sealed class DataBackupService
         }
 
         string tempExtractDir = Path.Combine(Path.GetTempPath(), $"NetworkTools_Restore_{Guid.NewGuid():N}");
+        string tempRootWithSeparator = EnsureTrailingSeparator(Path.GetFullPath(tempExtractDir));
+        string dataRootWithSeparator = EnsureTrailingSeparator(Path.GetFullPath(_dataDirectory));
         try
         {
             Directory.CreateDirectory(tempExtractDir);
-            ZipFile.ExtractToDirectory(sourceZipPath, tempExtractDir, overwriteFiles: true);
+            ExtractValidatedZipEntries(sourceZipPath, tempRootWithSeparator);
 
             string[] extractedFiles = Directory.GetFiles(tempExtractDir, "*", SearchOption.AllDirectories);
             bool looksValid = extractedFiles.Any(f =>
@@ -95,11 +116,17 @@ public sealed class DataBackupService
             int restoredCount = 0;
             foreach (string sourceFile in extractedFiles)
             {
-                string relative = Path.GetRelativePath(tempExtractDir, sourceFile);
-                string targetFile = Path.GetFullPath(Path.Combine(_dataDirectory, relative));
-                if (!targetFile.StartsWith(Path.GetFullPath(_dataDirectory), StringComparison.OrdinalIgnoreCase))
+                string ext = Path.GetExtension(sourceFile);
+                if (!AllowedRestoreExtensions.Contains(ext))
                 {
                     continue;
+                }
+
+                string relative = Path.GetRelativePath(tempExtractDir, sourceFile);
+                string targetFile = Path.GetFullPath(Path.Combine(_dataDirectory, relative));
+                if (!targetFile.StartsWith(dataRootWithSeparator, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidDataException("Tệp sao lưu chứa đường dẫn vượt khỏi thư mục dữ liệu.");
                 }
 
                 string? targetDir = Path.GetDirectoryName(targetFile);
@@ -122,4 +149,62 @@ public sealed class DataBackupService
             }
         }
     }
+
+    private static void ExtractValidatedZipEntries(string sourceZipPath, string tempRootWithSeparator)
+    {
+        using ZipArchive archive = ZipFile.OpenRead(sourceZipPath);
+        if (archive.Entries.Count > MaxRestoreEntryCount)
+        {
+            throw new InvalidDataException($"Tệp sao lưu có quá nhiều tệp con ({archive.Entries.Count} > {MaxRestoreEntryCount}).");
+        }
+
+        long totalBytes = 0;
+        byte[] buffer = new byte[81920];
+        foreach (ZipArchiveEntry entry in archive.Entries)
+        {
+            if (string.IsNullOrEmpty(entry.Name))
+            {
+                continue;
+            }
+
+            string destinationPath = Path.GetFullPath(Path.Combine(tempRootWithSeparator, entry.FullName));
+            if (!destinationPath.StartsWith(tempRootWithSeparator, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidDataException($"Phát hiện đường dẫn không an toàn trong tệp .zip: {entry.FullName}");
+            }
+
+            string ext = Path.GetExtension(destinationPath);
+            if (!AllowedRestoreExtensions.Contains(ext))
+            {
+                continue;
+            }
+
+            string? destDir = Path.GetDirectoryName(destinationPath);
+            if (!string.IsNullOrWhiteSpace(destDir))
+            {
+                Directory.CreateDirectory(destDir);
+            }
+
+            long entryBytes = 0;
+            using Stream input = entry.Open();
+            using FileStream output = new(destinationPath, FileMode.Create, FileAccess.Write, FileShare.None);
+            int read;
+            while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+            {
+                entryBytes += read;
+                totalBytes += read;
+                if (entryBytes > MaxSingleEntryBytes || totalBytes > MaxRestoreTotalBytes)
+                {
+                    throw new InvalidDataException("Dung lượng giải nén vượt giới hạn an toàn (nghi ngờ Zip Bomb).");
+                }
+
+                output.Write(buffer, 0, read);
+            }
+        }
+    }
+
+    private static string EnsureTrailingSeparator(string path) =>
+        path.EndsWith(Path.DirectorySeparatorChar) || path.EndsWith(Path.AltDirectorySeparatorChar)
+            ? path
+            : path + Path.DirectorySeparatorChar;
 }

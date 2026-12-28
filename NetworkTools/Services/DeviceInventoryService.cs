@@ -67,7 +67,9 @@ public sealed class DeviceInventoryService
         try
         {
             if (!File.Exists(_filePath)) return new List<InventoryDevice>();
-            List<InventoryDevice> loaded = JsonSerializer.Deserialize<List<InventoryDevice>>(File.ReadAllText(_filePath)) ?? new();
+            string rawText = File.ReadAllText(_filePath);
+            string json = LocalDataProtectionService.UnprotectOrPlaintext(rawText);
+            List<InventoryDevice> loaded = JsonSerializer.Deserialize<List<InventoryDevice>>(json) ?? new();
             foreach (InventoryDevice item in loaded)
             {
                 if (string.Equals(item.AllocationState?.Trim(), "Đã thu hồi", StringComparison.OrdinalIgnoreCase))
@@ -164,8 +166,9 @@ public sealed class DeviceInventoryService
         string? directory = Path.GetDirectoryName(_filePath);
         if (!string.IsNullOrWhiteSpace(directory)) Directory.CreateDirectory(directory);
         string json = JsonSerializer.Serialize(devices.OrderBy(x => x.Ipv4SortKey).ToList(), new JsonSerializerOptions { WriteIndented = true });
+        string protectedContent = LocalDataProtectionService.ProtectText(json);
         string tempPath = _filePath + ".tmp";
-        File.WriteAllText(tempPath, json);
+        File.WriteAllText(tempPath, protectedContent);
         File.Move(tempPath, _filePath, true);
     }
 
@@ -312,8 +315,10 @@ public sealed class DeviceInventoryService
             return new IpMacBindingState();
         }
 
+        string rawBinding = File.ReadAllText(_bindingStateFilePath);
+        string bindingJson = LocalDataProtectionService.UnprotectOrPlaintext(rawBinding);
         IpMacBindingState? state = JsonSerializer.Deserialize<IpMacBindingState>(
-            File.ReadAllText(_bindingStateFilePath), BindingJsonOptions);
+            bindingJson, BindingJsonOptions);
         if (state is null)
         {
             throw new InvalidDataException("Tệp trạng thái IP–MAC không chứa dữ liệu hợp lệ.");
@@ -334,7 +339,7 @@ public sealed class DeviceInventoryService
 
         string temporaryPath = _bindingStateFilePath + ".tmp";
         string json = JsonSerializer.Serialize(state, BindingJsonOptions);
-        File.WriteAllText(temporaryPath, json);
+        File.WriteAllText(temporaryPath, LocalDataProtectionService.ProtectText(json));
         File.Move(temporaryPath, _bindingStateFilePath, overwrite: true);
     }
 

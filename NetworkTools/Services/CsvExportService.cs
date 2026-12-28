@@ -147,11 +147,16 @@ public static class CsvExportService
     }
 
     /// <summary>
-    /// Escape trường CSV theo quy tắc dấu phẩy, dấu nháy kép và xuống dòng.
+    /// Escape trường CSV theo RFC 4180 và vô hiệu hóa công thức Excel (CSV Formula Injection).
     /// </summary>
-    private static string EscapeField(string? value)
+    public static string EscapeField(string? value)
     {
         value ??= string.Empty;
+
+        if (value.Length > 0 && (value[0] is '=' or '+' or '-' or '@' or '\t' or '\r'))
+        {
+            value = "'" + value;
+        }
 
         if (value.IndexOfAny(CsvSpecialCharacters) < 0)
         {

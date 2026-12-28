@@ -89,7 +89,7 @@ public partial class GlobalAuditLogWindow : Window
             entry.FieldName,
             entry.OldValue,
             entry.NewValue
-        }.Select(CsvEscape))));
+        }.Select(CsvExportService.EscapeField))));
 
         File.WriteAllText(dialog.FileName, string.Join(Environment.NewLine, lines), new UTF8Encoding(true));
         string exportedPath = dialog.FileName;
@@ -100,16 +100,5 @@ public partial class GlobalAuditLogWindow : Window
             details: exportedPath,
             actionText: "Mở thư mục",
             onAction: () => ToastHost.OpenContainingFolder(exportedPath));
-    }
-
-    private static string CsvEscape(string? value)
-    {
-        string text = value ?? string.Empty;
-        if (text.StartsWith('=') || text.StartsWith('+') || text.StartsWith('-') || text.StartsWith('@'))
-        {
-            text = "'" + text;
-        }
-
-        return $"\"{text.Replace("\"", "\"\"")}\"";
     }
 }
