@@ -462,6 +462,12 @@ public partial class SettingsWindow : Window
         }
     }
 
+    private void BtnManageDeviceTypes_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new DeviceTypeManagerWindow { Owner = this };
+        window.ShowDialog();
+    }
+
     private void BtnRestoreData_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new Microsoft.Win32.OpenFileDialog

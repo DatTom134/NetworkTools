@@ -24,13 +24,9 @@ namespace NetworkTools;
 /// </summary>
 public partial class DeviceInventoryView : UserControl
 {
-    // Các loại thiết bị dùng trong bộ lọc danh mục; đồng bộ với nhóm phân loại hạ tầng.
-    private static readonly string[] DeviceTypeOptions =
-    {
-        "Máy tính", "Máy tính nhỏ (Mini PC)", "Máy tính công nghiệp", "Máy in", "Switch", "Router Wi-Fi",
-        "Access Point", "Firewall", "Switch core", "Laptop", "Điện thoại",
-        "Camera", "Server", "NAS", "Khác", "Chưa phân loại"
-    };
+    // Các loại thiết bị lấy tập trung từ DeviceTypeService để đồng bộ giữa mọi công ty và mọi trang.
+    private readonly DeviceTypeService _deviceTypeService = new();
+    private List<string> _deviceTypeOptions = new();
     private readonly DeviceInventoryService _service = new();
     private List<InventoryDevice> _baselineSnapshot = new();
     private readonly BatchObservableCollection<InventoryDevice> _inventory = new();
@@ -39,6 +35,21 @@ public partial class DeviceInventoryView : UserControl
     private CancellationTokenSource? _selectedPingCancellationTokenSource;
     private bool _isInitializing;
     private string? _loadedStorageStamp;
+    private System.Windows.Threading.DispatcherTimer? _searchDebounceTimer;
+
+    private void OnDeviceTypesChanged()
+    {
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            string? selected = cboInventoryTypeFilter.SelectedItem as string;
+            _deviceTypeOptions = _deviceTypeService.Load();
+            List<string> items = new[] { "Tất cả loại thiết bị" }.Concat(_deviceTypeOptions).ToList();
+            cboInventoryTypeFilter.ItemsSource = items;
+            cboInventoryTypeFilter.SelectedItem = selected is not null && items.Contains(selected)
+                ? selected
+                : "Tất cả loại thiết bị";
+        }));
+    }
 
     public DeviceInventoryView()
     {
@@ -49,7 +60,10 @@ public partial class DeviceInventoryView : UserControl
         _inventoryView.SortDescriptions.Add(
             new SortDescription(nameof(InventoryDevice.Ipv4SortKey), ListSortDirection.Ascending));
         itemsDeviceCards.ItemsSource = _inventoryView;
-        cboInventoryTypeFilter.ItemsSource = new[] { "Tất cả loại thiết bị" }.Concat(DeviceTypeOptions).ToList();
+        _deviceTypeOptions = _deviceTypeService.Load();
+        cboInventoryTypeFilter.ItemsSource = new[] { "Tất cả loại thiết bị" }.Concat(_deviceTypeOptions).ToList();
+        DeviceTypeService.DeviceTypesChanged += OnDeviceTypesChanged;
+        Unloaded += (_, _) => DeviceTypeService.DeviceTypesChanged -= OnDeviceTypesChanged;
         cboInventoryTypeFilter.SelectedIndex = 0;
         cboInventoryStatusFilter.ItemsSource = new[]
         {
@@ -230,7 +244,24 @@ public partial class DeviceInventoryView : UserControl
 
     private static InventoryDevice CloneDevice(InventoryDevice device) => device.Clone();
 
-    private void TxtSearch_TextChanged(object sender, TextChangedEventArgs e) => ApplySearchFilter();
+    private void TxtSearch_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_searchDebounceTimer is null)
+        {
+            _searchDebounceTimer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background)
+            {
+                Interval = TimeSpan.FromMilliseconds(180)
+            };
+            _searchDebounceTimer.Tick += (_, _) =>
+            {
+                _searchDebounceTimer.Stop();
+                ApplySearchFilter();
+            };
+        }
+
+        _searchDebounceTimer.Stop();
+        _searchDebounceTimer.Start();
+    }
 
     private void InventoryFilter_SelectionChanged(object sender, SelectionChangedEventArgs e) => ApplySearchFilter();
 

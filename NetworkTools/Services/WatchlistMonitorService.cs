@@ -33,8 +33,31 @@ public sealed record WatchlistSummary(
     int OfflineCount,
     DateTime? LastCheckedAt);
 
+public sealed record PingSample(bool IsAlive, long? RttMs, DateTime Timestamp);
+
+public sealed record WatchlistStateSnapshot(
+    Guid DeviceId,
+    string IpAddress,
+    string Hostname,
+    string DeviceType,
+    bool? IsOnline,
+    int ConsecutiveFailures,
+    bool AlertActive,
+    long? LastRttMs,
+    DateTime? LastCheckedAt,
+    IReadOnlyList<PingSample> RecentSamples,
+    double PacketLossPercent,
+    double JitterMs,
+    long? AvgRttMs,
+    int FlapCount,
+    string HealthStatus);
+
 public sealed class WatchlistDeviceState
 {
+    public const int MaxSamples = 15;
+    internal object SyncRoot { get; } = new();
+    internal Queue<PingSample> Samples { get; } = new(MaxSamples + 1);
+
     public Guid DeviceId { get; init; }
     public string IpAddress { get; set; } = string.Empty;
     public string Hostname { get; set; } = string.Empty;
@@ -44,6 +67,94 @@ public sealed class WatchlistDeviceState
     public bool AlertActive { get; set; }
     public long? LastRttMs { get; set; }
     public DateTime? LastCheckedAt { get; set; }
+
+    public void RecordSample(bool isAlive, long? rttMs, DateTime timestamp)
+    {
+        lock (SyncRoot)
+        {
+            Samples.Enqueue(new PingSample(isAlive, rttMs, timestamp));
+            while (Samples.Count > MaxSamples)
+            {
+                Samples.Dequeue();
+            }
+        }
+    }
+
+    public WatchlistStateSnapshot ToSnapshot()
+    {
+        PingSample[] copy;
+        lock (SyncRoot)
+        {
+            copy = Samples.ToArray();
+        }
+
+        int total = copy.Length;
+        int lost = copy.Count(s => !s.IsAlive);
+        double lossPct = total > 0 ? Math.Round(lost * 100.0 / total, 1) : 0;
+
+        long[] rtts = copy.Where(s => s.IsAlive && s.RttMs.HasValue).Select(s => s.RttMs!.Value).ToArray();
+        long? avgRtt = rtts.Length > 0 ? (long)Math.Round(rtts.Average()) : null;
+
+        double jitter = 0;
+        if (rtts.Length >= 2)
+        {
+            double diffSum = 0;
+            for (int i = 1; i < rtts.Length; i++)
+            {
+                diffSum += Math.Abs(rtts[i] - rtts[i - 1]);
+            }
+            jitter = Math.Round(diffSum / (rtts.Length - 1), 1);
+        }
+
+        int flapCount = 0;
+        for (int i = 1; i < copy.Length; i++)
+        {
+            if (copy[i].IsAlive != copy[i - 1].IsAlive)
+            {
+                flapCount++;
+            }
+        }
+
+        // Guardrail: yêu cầu tối thiểu 4 mẫu trước khi cảnh báo chập chờn/suy hao để tránh báo giả lúc mới mở app.
+        string healthStatus;
+        if (AlertActive)
+        {
+            healthStatus = "Mất kết nối";
+        }
+        else if (total < 4)
+        {
+            healthStatus = "Đang thu thập mẫu";
+        }
+        else if (flapCount >= 2)
+        {
+            healthStatus = "Chập chờn";
+        }
+        else if (lossPct >= 20 || jitter >= 35 || (avgRtt.HasValue && avgRtt.Value >= 100))
+        {
+            healthStatus = "Suy hao";
+        }
+        else
+        {
+            healthStatus = "Ổn định";
+        }
+
+        return new WatchlistStateSnapshot(
+            DeviceId,
+            IpAddress,
+            Hostname,
+            DeviceType,
+            IsOnline,
+            ConsecutiveFailures,
+            AlertActive,
+            LastRttMs,
+            LastCheckedAt,
+            copy,
+            lossPct,
+            jitter,
+            avgRtt,
+            flapCount,
+            healthStatus);
+    }
 }
 
 /// <summary>
@@ -124,8 +235,12 @@ public sealed class WatchlistMonitorService : IDisposable
         return new WatchlistSummary(_enabled, active.Count, online, offline, _lastCycleAt);
     }
 
-    public IReadOnlyList<WatchlistDeviceState> GetStatesSnapshot() =>
-        _states.Values.OrderBy(s => s.AlertActive ? 0 : 1).ThenBy(s => s.Hostname, StringComparer.OrdinalIgnoreCase).ToList();
+    public IReadOnlyList<WatchlistStateSnapshot> GetStatesSnapshot() =>
+        _states.Values
+            .Select(s => s.ToSnapshot())
+            .OrderBy(s => s.AlertActive ? 0 : (s.HealthStatus == "Chập chờn" ? 1 : (s.HealthStatus == "Suy hao" ? 2 : 3)))
+            .ThenBy(s => s.Hostname, StringComparer.OrdinalIgnoreCase)
+            .ToList();
 
     public WatchlistAlertEvent? EvaluatePingResult(
         Guid deviceId,
@@ -157,6 +272,7 @@ public sealed class WatchlistMonitorService : IDisposable
             });
 
         state.LastCheckedAt = now;
+        state.RecordSample(isAlive, rttMs, now);
 
         if (isAlive)
         {

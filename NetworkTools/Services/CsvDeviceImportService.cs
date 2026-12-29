@@ -329,8 +329,11 @@ public sealed class CsvDeviceImportService
     private static string NormalizeAllocationState(string raw)
     {
         string v = raw.Trim().ToLowerInvariant();
+        if (v.Contains("trực tiếp") || v.Contains("usb") || v.Contains("local")) return DeviceDeletionHelper.DirectLocalState;
+        if (v.Contains("lưu kho") || v.Contains("chờ cấp") || v.Contains("storage") || v.Contains("stock") || v.Contains("kho")) return DeviceDeletionHelper.InStorageState;
+        if (v.Contains("từ xa") || v.Contains("vpn") || v.Contains("remote")) return DeviceDeletionHelper.RemoteVpnState;
         if (v.Contains("giữ") || v.Contains("tạm vắng") || v.Contains("reserve") || v.Contains("roam")) return "Giữ chỗ / Tạm vắng";
-        if (v.Contains("rảnh") || v.Contains("available") || v.Contains("thu hồi") || v.Contains("release") || v.Contains("trống")) return "Rảnh (Available)";
+        if (v.Contains("rảnh") || v.Contains("available") || v.Contains("thu hồi") || v.Contains("release") || v.Contains("trống")) return DeviceDeletionHelper.AvailableState;
         return "Đang sử dụng";
     }
 

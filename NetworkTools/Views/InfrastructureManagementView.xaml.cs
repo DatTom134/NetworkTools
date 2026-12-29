@@ -47,22 +47,16 @@ public partial class InfrastructureManagementView : UserControl
     private readonly ObservableCollection<InfrastructureNetworkSummary> _networkPopupChoices = new();
     private readonly BatchObservableCollection<object> _topologyRows = new();
     private readonly BatchObservableCollection<InfrastructureDeviceTypeSummary> _deviceTypeSummaries = new();
-    private readonly string[] _deviceTypeOptions =
-    {
-        "Máy tính", "Máy tính nhỏ (Mini PC)", "Máy tính công nghiệp", "Máy in", "Switch", "Router Wi-Fi",
-        "Access Point", "Firewall", "Switch core", "Laptop", "Điện thoại",
-        "Camera", "Server", "NAS", "Khác", "Chưa phân loại"
-    };
-    private readonly string[] _allocationStateOptions =
-    {
-        "Đang sử dụng", "Giữ chỗ / Tạm vắng", "Từ xa / VPN", "Rảnh (Available)"
-    };
+    private readonly DeviceTypeService _deviceTypeService = new();
+    private List<string> _deviceTypeOptions = new();
+    private readonly IReadOnlyList<string> _allocationStateOptions = DeviceDeletionHelper.StandardAllocationStates;
     private readonly ICollectionView _deviceView;
     private readonly ICollectionView _networkSummaryView;
     private readonly ICollectionView _deviceTypeSummaryView;
     private CancellationTokenSource? _selectedPingCancellationTokenSource;
     private DispatcherTimer? _statusRefreshTimer;
     private DispatcherTimer? _searchDebounceTimer;
+    private DispatcherTimer? _summaryFilterDebounceTimer;
     private string _activeSearchQuery = string.Empty;
     private const string AllDepartmentsOption = "Tất cả bộ phận";
     private const string UnassignedDepartmentOption = "Chưa gán bộ phận";
@@ -172,6 +166,25 @@ public partial class InfrastructureManagementView : UserControl
     public event Action<InventoryDevice>? OpenInDeviceProfileRequested;
     public event Action? WatchlistUpdated;
     public IReadOnlyList<string> DeviceTypeOptions => _deviceTypeOptions;
+
+    private void OnDeviceTypesChanged()
+    {
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            string? prevFilter = cmbTypeFilter.SelectedItem as string;
+            string? prevNew = cmbNewDeviceType.SelectedItem as string;
+            _deviceTypeOptions = _deviceTypeService.Load();
+            List<string> filterItems = new[] { "Tất cả loại thiết bị" }.Concat(_deviceTypeOptions).ToList();
+            cmbTypeFilter.ItemsSource = filterItems;
+            cmbTypeFilter.SelectedItem = prevFilter is not null && filterItems.Contains(prevFilter)
+                ? prevFilter
+                : "Tất cả loại thiết bị";
+            cmbNewDeviceType.ItemsSource = _deviceTypeOptions;
+            cmbNewDeviceType.SelectedItem = prevNew is not null && _deviceTypeOptions.Contains(prevNew)
+                ? prevNew
+                : DeviceTypeService.UnclassifiedType;
+        }));
+    }
     public IReadOnlyList<string> AllocationStateOptions => _allocationStateOptions;
     public ICollectionView DeviceView => _deviceView;
 
@@ -210,6 +223,7 @@ public partial class InfrastructureManagementView : UserControl
         dgDeviceTypeSummary.ItemsSource = _deviceTypeSummaryView;
         lstTopologyVirtualized.ItemsSource = _topologyRows;
 
+        _deviceTypeOptions = _deviceTypeService.Load();
         cmbTypeFilter.ItemsSource = new[] { "Tất cả loại thiết bị" }.Concat(_deviceTypeOptions).ToList();
         cmbTypeFilter.SelectedIndex = 0;
         RefreshDepartmentFilterOptions();
@@ -221,6 +235,8 @@ public partial class InfrastructureManagementView : UserControl
         cmbStatusFilter.SelectedIndex = 0;
         cmbNewDeviceType.ItemsSource = _deviceTypeOptions;
         cmbNewDeviceType.SelectedItem = "Chưa phân loại";
+        DeviceTypeService.DeviceTypesChanged += OnDeviceTypesChanged;
+        Unloaded += (_, _) => DeviceTypeService.DeviceTypesChanged -= OnDeviceTypesChanged;
 
         SafeRefreshDeviceView();
         RefreshReports();
@@ -877,8 +893,22 @@ public partial class InfrastructureManagementView : UserControl
 
     private void SummaryFilter_TextChanged(object sender, TextChangedEventArgs e)
     {
-        _networkSummaryView?.Refresh();
-        _deviceTypeSummaryView?.Refresh();
+        if (_summaryFilterDebounceTimer is null)
+        {
+            _summaryFilterDebounceTimer = new DispatcherTimer(DispatcherPriority.Background)
+            {
+                Interval = TimeSpan.FromMilliseconds(180)
+            };
+            _summaryFilterDebounceTimer.Tick += (_, _) =>
+            {
+                _summaryFilterDebounceTimer.Stop();
+                _networkSummaryView?.Refresh();
+                _deviceTypeSummaryView?.Refresh();
+            };
+        }
+
+        _summaryFilterDebounceTimer.Stop();
+        _summaryFilterDebounceTimer.Start();
     }
 
     private static readonly HashSet<string> LockedInfrastructureColumns = new(StringComparer.OrdinalIgnoreCase)

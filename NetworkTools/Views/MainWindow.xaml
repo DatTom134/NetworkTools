@@ -941,9 +941,23 @@
                                     </Border.RenderTransform>
                                 </Border>
                                 <StackPanel>
-                                    <Button x:Name="btnNavigateScan"
+                                    <Button x:Name="btnNavigateDashboard"
                                             Style="{StaticResource SidebarNavButtonStyle}"
                                             Tag="Active"
+                                            Click="BtnNavigateDashboard_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE9D2;"
+                                                       FontFamily="Segoe MDL2 Assets"
+                                                       FontSize="15"
+                                                       Margin="0,0,10,0"
+                                                       VerticalAlignment="Center"/>
+                                            <TextBlock Text="Tổng quan"
+                                                       VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="btnNavigateScan"
+                                            Style="{StaticResource SidebarNavButtonStyle}"
+                                            Tag="Inactive"
                                             Click="BtnNavigateScan_Click">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="&#xE8FD;"
@@ -1644,6 +1658,9 @@
             <local:DeviceInventoryView x:Name="DeviceInventoryPage"
                                        Margin="16,10,16,16"
                                        Visibility="Collapsed"/>
+            <local:DashboardView x:Name="DashboardPage"
+                                 Margin="16,10,16,16"
+                                 Visibility="Collapsed"/>
             <local:InfrastructureManagementView x:Name="InfrastructureManagementPage"
                                                 Margin="16,10,16,16"
                                                 Visibility="Collapsed"/>

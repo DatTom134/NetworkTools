@@ -1,0 +1,609 @@
+<UserControl x:Class="NetworkTools.DashboardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:NetworkTools"
+             FontFamily="Segoe UI"
+             FontSize="13"
+             Foreground="{DynamicResource ThemeTextPrimaryBrush}"
+             Background="Transparent"
+             IsVisibleChanged="DashboardView_IsVisibleChanged"
+             Unloaded="DashboardView_Unloaded">
+    <UserControl.Resources>
+        <Style x:Key="KpiCardStyle" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource ThemeCardBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ThemeBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="14,10" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+        </Style>
+
+        <Style x:Key="SegmentBtnStyle" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="11,5" />
+            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource ThemeTextSecondaryBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="7" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Opacity" Value="0.88" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="LiveTileButtonStyle" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <ContentPresenter />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Storyboard x:Key="LivePulseStoryboard" RepeatBehavior="Forever">
+            <DoubleAnimation Storyboard.TargetName="LivePulseRing"
+                             Storyboard.TargetProperty="Opacity"
+                             From="0.85" To="0.0" Duration="0:0:1.6" />
+            <DoubleAnimation Storyboard.TargetName="LivePulseScale"
+                             Storyboard.TargetProperty="ScaleX"
+                             From="1.0" To="2.3" Duration="0:0:1.6" />
+            <DoubleAnimation Storyboard.TargetName="LivePulseScale"
+                             Storyboard.TargetProperty="ScaleY"
+                             From="1.0" To="2.3" Duration="0:0:1.6" />
+        </Storyboard>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Row 0: Page Header -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,10">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Border x:Name="pnlLiveBadge"
+                        Background="{DynamicResource ThemeSuccessSoftBrush}"
+                        BorderBrush="{DynamicResource ThemeSuccessBorderBrush}"
+                        BorderThickness="1" CornerRadius="999" Padding="10,4" Margin="0,0,10,0" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Grid Width="10" Height="10" Margin="0,0,6,0" VerticalAlignment="Center">
+                            <Ellipse x:Name="LivePulseRing" Width="8" Height="8"
+                                     Fill="{DynamicResource ThemeSuccessBrush}"
+                                     RenderTransformOrigin="0.5,0.5">
+                                <Ellipse.RenderTransform>
+                                    <ScaleTransform x:Name="LivePulseScale" ScaleX="1" ScaleY="1" />
+                                </Ellipse.RenderTransform>
+                            </Ellipse>
+                            <Ellipse x:Name="LiveDot" Width="8" Height="8"
+                                     Fill="{DynamicResource ThemeSuccessBrush}" />
+                        </Grid>
+                        <TextBlock x:Name="txtLiveState" Text="Đang quan sát" FontSize="11.5" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource ThemeSuccessBrush}" />
+                    </StackPanel>
+                </Border>
+                <TextBlock x:Name="txtLastRefreshed" Text="Chưa cập nhật" FontSize="11.5"
+                           Foreground="{DynamicResource ThemeTextMutedBrush}"
+                           VerticalAlignment="Center" Margin="0,0,10,0" />
+                <Button x:Name="btnRefreshDashboard" Content="↻  Làm mới"
+                        Style="{StaticResource AppSecondaryButtonStyle}"
+                        MinHeight="32" Padding="11,3"
+                        Click="BtnRefreshDashboard_Click" />
+                <Button Content="Quét ngay" Style="{StaticResource AppPrimaryButtonStyle}"
+                        MinHeight="32" Padding="13,3" Margin="8,0,0,0"
+                        Click="BtnQuickScan_Click" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="Tổng quan mạng (Dashboard)" FontSize="22" FontWeight="SemiBold"
+                           Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                <TextBlock Text="Quan sát thời gian thực theo dải mạng chỉ định, lọc toàn bộ IP hoặc Watchlist, theo dõi xung đột &amp; suy hao đường truyền."
+                           FontSize="12" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,2,0,0" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Row 1: Realtime Observation Control Bar -->
+        <Border Grid.Row="1" Background="{DynamicResource ThemeCardBrush}"
+                BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1"
+                CornerRadius="12" Padding="12,10" Margin="0,0,0,10">
+            <StackPanel>
+                <DockPanel>
+                    <!-- Right Controls -->
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border x:Name="pnlTargetCapWarning" Visibility="Collapsed"
+                                Background="{DynamicResource ThemeWarningSoftBrush}"
+                                BorderBrush="{DynamicResource ThemeWarningBorderBrush}"
+                                BorderThickness="1" CornerRadius="7" Padding="8,3" Margin="0,0,8,0"
+                                ToolTip="Giới hạn tối đa 512 IP quan sát đồng thời để tránh nghẽn ICMP.">
+                            <TextBlock x:Name="txtTargetCapWarning" Text="Giới hạn 512 IP" FontSize="11" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource ThemeWarningBrush}" />
+                        </Border>
+                        <TextBlock x:Name="txtCycleProgress" Text="0/0 IP" FontSize="11.5" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource ThemeTextSecondaryBrush}"
+                                   VerticalAlignment="Center" Margin="0,0,10,0" />
+                        <Button x:Name="btnTogglePause" Content="❚❚ Tạm dừng"
+                                Style="{StaticResource AppSecondaryButtonStyle}"
+                                MinHeight="30" Padding="11,2" FontSize="12"
+                                Click="BtnTogglePause_Click" />
+                    </StackPanel>
+
+                    <!-- Left Controls -->
+                    <WrapPanel VerticalAlignment="Center">
+                        <!-- Multi-select Subnet Picker -->
+                        <Button x:Name="btnSubnetPicker"
+                                Style="{StaticResource AppSecondaryButtonStyle}"
+                                MinHeight="32" Padding="12,3" Margin="0,0,8,0"
+                                Click="BtnSubnetPicker_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="txtSubnetPickerLabel" Text="Chọn dải mạng (0)" FontSize="12" FontWeight="SemiBold" />
+                                <TextBlock Text="  ▾" FontSize="10" VerticalAlignment="Center" Opacity="0.8" />
+                            </StackPanel>
+                        </Button>
+
+                        <Popup x:Name="SubnetPickerPopup"
+                               PlacementTarget="{Binding ElementName=btnSubnetPicker}"
+                               Placement="Bottom" StaysOpen="False" AllowsTransparency="True"
+                               VerticalOffset="6">
+                            <Border MinWidth="270" MaxWidth="360"
+                                    Background="{DynamicResource ThemePopupGlassBrush}"
+                                    BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                    BorderThickness="1" CornerRadius="12" Padding="12">
+                                <Border.Effect>
+                                    <DropShadowEffect BlurRadius="18" ShadowDepth="6" Opacity="0.24" Color="#000000" />
+                                </Border.Effect>
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,8">
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                            <Button Content="Tất cả" Style="{StaticResource AppSecondaryButtonStyle}"
+                                                    MinHeight="24" Padding="8,1" FontSize="11" Margin="0,0,4,0"
+                                                    Click="BtnSelectAllSubnets_Click" />
+                                            <Button Content="Bỏ chọn" Style="{StaticResource AppSecondaryButtonStyle}"
+                                                    MinHeight="24" Padding="8,1" FontSize="11"
+                                                    Click="BtnClearSubnets_Click" />
+                                        </StackPanel>
+                                        <TextBlock Text="DẢI MẠNG QUAN SÁT" FontSize="10.5" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource ThemeTextMutedBrush}" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                    <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto">
+                                        <ItemsControl x:Name="lstSubnetChoices">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border CornerRadius="7" Padding="6,4" Margin="0,0,0,2">
+                                                        <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                                  Click="SubnetChoiceCheckBox_Click"
+                                                                  Foreground="{DynamicResource ThemeTextPrimaryBrush}"
+                                                                  VerticalContentAlignment="Center">
+                                                            <DockPanel Width="210">
+                                                                <TextBlock DockPanel.Dock="Right" Text="{Binding CountText}"
+                                                                           FontSize="11" Foreground="{DynamicResource ThemeTextMutedBrush}"
+                                                                           VerticalAlignment="Center" />
+                                                                <TextBlock Text="{Binding NetworkCidr}" FontFamily="Consolas"
+                                                                           FontSize="12" FontWeight="SemiBold" />
+                                                            </DockPanel>
+                                                        </CheckBox>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                    <TextBlock x:Name="txtNoSubnetsChoice" Visibility="Collapsed"
+                                               Text="Chưa có dải mạng IPv4 nào trong danh mục."
+                                               FontSize="11.5" Foreground="{DynamicResource ThemeTextMutedBrush}"
+                                               Margin="0,4,0,2" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+                        </Popup>
+
+                        <!-- Scope Segmented Toggle -->
+                        <Border Background="{DynamicResource ThemeSubtleCardBrush}"
+                                BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                BorderThickness="1" CornerRadius="9" Padding="2" Margin="0,0,8,0">
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="btnScopeAll" Content="Tất cả IP"
+                                        Style="{StaticResource SegmentBtnStyle}"
+                                        Click="BtnScopeAll_Click" />
+                                <Button x:Name="btnScopeWatchlist" Content="★ Watchlist"
+                                        Style="{StaticResource SegmentBtnStyle}"
+                                        Click="BtnScopeWatchlist_Click" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Interval Selector -->
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <TextBlock Text="Chu kỳ:" FontSize="11.5" Foreground="{DynamicResource ThemeTextMutedBrush}"
+                                       VerticalAlignment="Center" Margin="0,0,5,0" />
+                            <ComboBox x:Name="cboRealtimeInterval" Width="76" MinHeight="30"
+                                      SelectionChanged="CboRealtimeInterval_SelectionChanged">
+                                <ComboBoxItem Content="3s" Tag="3" />
+                                <ComboBoxItem Content="5s" Tag="5" IsSelected="True" />
+                                <ComboBoxItem Content="10s" Tag="10" />
+                                <ComboBoxItem Content="30s" Tag="30" />
+                            </ComboBox>
+                        </StackPanel>
+
+                        <!-- Live Filter -->
+                        <TextBox x:Name="txtLiveFilter" Width="165" MinHeight="30" FontSize="12"
+                                 VerticalContentAlignment="Center" Padding="8,2"
+                                 ToolTip="Lọc nhanh theo IP, tên thiết bị hoặc bộ phận"
+                                 TextChanged="TxtLiveFilter_TextChanged" />
+                    </WrapPanel>
+                </DockPanel>
+
+                <!-- Active Subnet Chips + Status Filter Pills -->
+                <DockPanel Margin="0,8,0,0">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="btnToggleHideAvailable" Content="Ẩn IP rảnh"
+                                Style="{StaticResource SegmentBtnStyle}"
+                                Padding="10,3" FontSize="11" Margin="0,0,8,0"
+                                ToolTip="Ẩn/hiện các địa chỉ IP đã đánh dấu Rảnh (Available) trên lưới quan sát"
+                                Click="BtnToggleHideAvailable_Click" />
+                        <Button x:Name="btnFilterAll" Content="Tất cả" Style="{StaticResource SegmentBtnStyle}"
+                                Padding="9,3" FontSize="11" Click="BtnStatusFilter_Click" Tag="All" />
+                        <Button x:Name="btnFilterOnline" Content="Online" Style="{StaticResource SegmentBtnStyle}"
+                                Padding="9,3" FontSize="11" Click="BtnStatusFilter_Click" Tag="Online" />
+                        <Button x:Name="btnFilterOffline" Content="Offline" Style="{StaticResource SegmentBtnStyle}"
+                                Padding="9,3" FontSize="11" Click="BtnStatusFilter_Click" Tag="Offline" />
+                        <Button x:Name="btnFilterIssue" Content="Sự cố" Style="{StaticResource SegmentBtnStyle}"
+                                Padding="9,3" FontSize="11" Click="BtnStatusFilter_Click" Tag="Issue" />
+                    </StackPanel>
+                    <WrapPanel x:Name="pnlSelectedSubnetChips" VerticalAlignment="Center">
+                        <ItemsControl x:Name="lstSelectedSubnetChips">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{DynamicResource ThemeAccentSoftBrush}"
+                                            BorderBrush="{DynamicResource ThemeAccentBorderBrush}"
+                                            BorderThickness="1" CornerRadius="999" Padding="8,2" Margin="0,0,6,2">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource ThemeAccentBrush}" VerticalAlignment="Center" />
+                                            <Button Content="×" Tag="{Binding}" Margin="5,0,0,0" Padding="2,0"
+                                                    FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                                    Background="Transparent" BorderThickness="0"
+                                                    Foreground="{DynamicResource ThemeAccentBrush}"
+                                                    Click="BtnRemoveSubnetChip_Click" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </WrapPanel>
+                </DockPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Row 2: Dynamic KPI Strip -->
+        <UniformGrid Grid.Row="2" Columns="5" Margin="0,0,-8,10">
+            <Border Style="{StaticResource KpiCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="ĐANG QUAN SÁT" FontSize="10" FontWeight="SemiBold"
+                               Foreground="{DynamicResource ThemeTextMutedBrush}" />
+                    <TextBlock x:Name="txtKpiWatching" Text="0" FontSize="24" FontWeight="SemiBold"
+                               Foreground="{DynamicResource ThemeTextPrimaryBrush}" Margin="0,2,0,1" />
+                    <TextBlock x:Name="txtKpiTotalSub" Text="Quản lý: 0 · VPN: 0" FontSize="11"
+                               Foreground="{DynamicResource ThemeTextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource KpiCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="ONLINE (LIVE)" FontSize="10" FontWeight="SemiBold"
+                               Foreground="{DynamicResource ThemeTextMutedBrush}" />
+                    <TextBlock x:Name="txtKpiLiveOnline" Text="0" FontSize="24" FontWeight="SemiBold"
+                               Foreground="{DynamicResource ThemeSuccessBrush}" Margin="0,2,0,1" />
+                    <TextBlock x:Name="txtKpiLiveOfflineSub" Text="Offline: 0 · Chờ: 0" FontSize="11"
+                               Foreground="{DynamicResource ThemeTextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource KpiCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="SỰ CỐ ĐƯỜNG TRUYỀN" FontSize="10" FontWeight="SemiBold"
+                               Foreground="{DynamicResource ThemeTextMutedBrush}" />
+                    <TextBlock x:Name="txtKpiIssues" Text="0" FontSize="24" FontWeight="SemiBold"
+                               Foreground="{DynamicResource ThemeWarningBrush}" Margin="0,2,0,1" />
+                    <TextBlock Text="Mất gói / Chập chờn / Suy hao" FontSize="11"
+                               Foreground="{DynamicResource ThemeTextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource KpiCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="XUNG ĐỘT TRÙNG IP" FontSize="10" FontWeight="SemiBold"
+                               Foreground="{DynamicResource ThemeTextMutedBrush}" />
+                    <TextBlock x:Name="txtKpiConflicts" Text="0" FontSize="24" FontWeight="SemiBold"
+                               Foreground="{DynamicResource ThemeDangerBrush}" Margin="0,2,0,1" />
+                    <TextBlock Text="Hồ sơ &amp; ARP/MAC" FontSize="11"
+                               Foreground="{DynamicResource ThemeTextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource KpiCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="ĐỘ TRỄ TB / RỚT GÓI" FontSize="10" FontWeight="SemiBold"
+                               Foreground="{DynamicResource ThemeTextMutedBrush}" />
+                    <TextBlock x:Name="txtKpiAvgRtt" Text="— ms" FontSize="24" FontWeight="SemiBold"
+                               Foreground="{DynamicResource ThemeAccentBrush}" Margin="0,2,0,1" />
+                    <TextBlock x:Name="txtKpiLossSub" Text="Loss TB: 0% · IP rảnh: 0" FontSize="11"
+                               Foreground="{DynamicResource ThemeTextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <!-- Row 3: Main Body -->
+        <Grid Grid.Row="3">
+            <local:SkeletonLoader x:Name="skeletonDashboard" Variant="Cards" Panel.ZIndex="20" Visibility="Collapsed" />
+            <Grid x:Name="DashboardContentGrid">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.65*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Left: Dynamic Live IP Matrix -->
+                <Border Grid.Column="0" Background="{DynamicResource ThemeCardBrush}"
+                        BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1"
+                        CornerRadius="14" Padding="12">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <TextBlock x:Name="txtLiveGridCount" DockPanel.Dock="Right" Text="0 thiết bị hiển thị"
+                                       FontSize="11.5" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource ThemeAccentBrush}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="txtLiveGridHeader" Text="QUAN SÁT REAL-TIME ĐỊA CHỈ IP" FontSize="11" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource ThemeTextMutedBrush}" VerticalAlignment="Center" />
+                        </DockPanel>
+
+                        <Grid>
+                            <Border x:Name="pnlLiveEmpty" Visibility="Collapsed"
+                                    Background="{DynamicResource ThemeSubtleCardBrush}"
+                                    BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                    BorderThickness="1" CornerRadius="10" Padding="20" VerticalAlignment="Top">
+                                <TextBlock x:Name="txtLiveEmptyMessage"
+                                           Text="Hãy chọn ít nhất một dải mạng ở thanh công cụ phía trên để bắt đầu quan sát real-time."
+                                           FontSize="12.5" Foreground="{DynamicResource ThemeTextMutedBrush}"
+                                           TextWrapping="Wrap" HorizontalAlignment="Center" TextAlignment="Center" />
+                            </Border>
+
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <ItemsControl x:Name="lstLiveTiles">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Style="{StaticResource LiveTileButtonStyle}"
+                                                    Tag="{Binding}" Click="BtnLiveTile_Click"
+                                                    Margin="0,0,8,8">
+                                                <Border Width="188"
+                                                        Background="{Binding CardBg}"
+                                                        BorderBrush="{Binding CardBorder}"
+                                                        BorderThickness="1" CornerRadius="10" Padding="10,8"
+                                                        ToolTip="{Binding TooltipText}">
+                                                    <StackPanel>
+                                                        <!-- Top line: Status dot + IP + RTT -->
+                                                        <DockPanel>
+                                                            <Border DockPanel.Dock="Right" Background="{Binding BadgeBg}"
+                                                                    CornerRadius="5" Padding="5,1" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding RttText}" FontSize="10.5" FontWeight="SemiBold"
+                                                                           FontFamily="Consolas" Foreground="{Binding StatusFg}" />
+                                                            </Border>
+                                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                                <Ellipse Width="8" Height="8" Fill="{Binding StatusFg}" Margin="0,0,6,0" />
+                                                                <TextBlock Text="{Binding IpAddress}" FontFamily="Consolas"
+                                                                           FontSize="12.5" FontWeight="SemiBold"
+                                                                           Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                                                                <TextBlock Text=" ★" FontSize="10.5" Foreground="{DynamicResource ThemeWarningBrush}"
+                                                                           Visibility="{Binding StarVisibility}" />
+                                                            </StackPanel>
+                                                        </DockPanel>
+
+                                                        <!-- Name / Category Pill -->
+                                                        <DockPanel Margin="0,3,0,4">
+                                                            <Border DockPanel.Dock="Right" Background="{Binding KindBg}"
+                                                                    CornerRadius="4" Padding="5,1" Margin="4,0,0,0" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding KindLabel}" FontSize="9.5" FontWeight="SemiBold"
+                                                                           Foreground="{Binding KindFg}" />
+                                                            </Border>
+                                                            <TextBlock Text="{Binding DisplayName}" FontSize="11.5"
+                                                                       Foreground="{DynamicResource ThemeTextSecondaryBrush}"
+                                                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                        </DockPanel>
+
+                                                        <!-- Mini 12-bar sparkline (fixed containers, zero nested ItemsControl overhead) -->
+                                                        <UniformGrid Columns="12" Margin="0,0,0,3" Height="8">
+                                                            <Border CornerRadius="2" Margin="0,0,2,0" Background="{Binding SampleColors[0]}" />
+                                                            <Border CornerRadius="2" Margin="0,0,2,0" Background="{Binding SampleColors[1]}" />
+                                                            <Border CornerRadius="2" Margin="0,0,2,0" Background="{Binding SampleColors[2]}" />
+                                                            <Border CornerRadius="2" Margin="0,0,2,0" Background="{Binding SampleColors[3]}" />
+                                                            <Border CornerRadius="2" Margin="0,0,2,0" Background="{Binding SampleColors[4]}" />
+                                                            <Border CornerRadius="2" Margin="0,0,2,0" Background="{Binding SampleColors[5]}" />
+                                                            <Border CornerRadius="2" Margin="0,0,2,0" Background="{Binding SampleColors[6]}" />
+                                                            <Border CornerRadius="2" Margin="0,0,2,0" Background="{Binding SampleColors[7]}" />
+                                                            <Border CornerRadius="2" Margin="0,0,2,0" Background="{Binding SampleColors[8]}" />
+                                                            <Border CornerRadius="2" Margin="0,0,2,0" Background="{Binding SampleColors[9]}" />
+                                                            <Border CornerRadius="2" Margin="0,0,2,0" Background="{Binding SampleColors[10]}" />
+                                                            <Border CornerRadius="2" Margin="0,0,0,0" Background="{Binding SampleColors[11]}" />
+                                                        </UniformGrid>
+
+                                                        <!-- Footer: Health + Loss -->
+                                                        <DockPanel>
+                                                            <TextBlock DockPanel.Dock="Right" Text="{Binding LossText}"
+                                                                       FontSize="10" Foreground="{DynamicResource ThemeTextMutedBrush}" />
+                                                            <TextBlock Text="{Binding HealthStatus}" FontSize="10.5" FontWeight="SemiBold"
+                                                                       Foreground="{Binding StatusFg}" TextTrimming="CharacterEllipsis" />
+                                                        </DockPanel>
+                                                    </StackPanel>
+                                                </Border>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </Grid>
+                    </DockPanel>
+                </Border>
+
+                <!-- Right: Incidents + Unknown 24h + Subnet Health + Ops -->
+                <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <!-- Incident Queue -->
+                        <Border Background="{DynamicResource ThemeCardBrush}"
+                                BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1"
+                                CornerRadius="14" Padding="12" Margin="0,0,0,10">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,8">
+                                    <TextBlock x:Name="txtIncidentCountBadge" DockPanel.Dock="Right" Text="0 cảnh báo"
+                                               FontSize="11" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource ThemeAccentBrush}" VerticalAlignment="Center" />
+                                    <TextBlock Text="CẦN XỬ LÝ NGAY" FontSize="10.5" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource ThemeTextMutedBrush}" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <Border x:Name="pnlNoIncidents"
+                                        Background="{DynamicResource ThemeSuccessSoftBrush}"
+                                        BorderBrush="{DynamicResource ThemeSuccessBorderBrush}"
+                                        BorderThickness="1" CornerRadius="9" Padding="10,8" Visibility="Collapsed">
+                                    <TextBlock Text="✓ Chưa phát hiện xung đột IP hoặc sự cố đường truyền."
+                                               FontSize="11.5" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource ThemeSuccessBrush}" TextWrapping="Wrap" />
+                                </Border>
+                                <ItemsControl x:Name="lstIncidents">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{Binding CardBg}"
+                                                    BorderBrush="{Binding CardBorder}"
+                                                    BorderThickness="1" CornerRadius="9"
+                                                    Padding="9,7" Margin="0,0,0,6">
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" Content="Hồ sơ" Tag="{Binding}"
+                                                            Style="{StaticResource AppSecondaryButtonStyle}"
+                                                            MinHeight="24" Padding="8,1" FontSize="11" Margin="8,0,0,0"
+                                                            VerticalAlignment="Center"
+                                                            Click="BtnIncidentOpenProfile_Click" />
+                                                    <StackPanel>
+                                                        <WrapPanel Margin="0,0,0,2">
+                                                            <Border Background="{Binding BadgeBg}" CornerRadius="4" Padding="5,0" Margin="0,0,5,0">
+                                                                <TextBlock Text="{Binding Category}" FontSize="10" FontWeight="SemiBold"
+                                                                           Foreground="{Binding AccentFg}" />
+                                                            </Border>
+                                                            <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold"
+                                                                       Foreground="{DynamicResource ThemeTextPrimaryBrush}" VerticalAlignment="Center" />
+                                                        </WrapPanel>
+                                                        <TextBlock Text="{Binding Detail}" FontSize="11"
+                                                                   Foreground="{DynamicResource ThemeTextPrimaryBrush}"
+                                                                   TextWrapping="Wrap" />
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Unknown Recent Devices (24h) -->
+                        <Border x:Name="pnlUnknownRecent" Visibility="Collapsed"
+                                Background="{DynamicResource ThemeCardBrush}"
+                                BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                BorderThickness="1" CornerRadius="14" Padding="12" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="THIẾT BỊ LẠ MỚI TRONG 24H" FontSize="10.5" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource ThemeWarningBrush}" Margin="0,0,0,6" />
+                                <ItemsControl x:Name="lstUnknownRecent">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel Margin="0,0,0,4">
+                                                <Button DockPanel.Dock="Right" Content="Gán" Tag="{Binding}"
+                                                        Style="{StaticResource AppSecondaryButtonStyle}"
+                                                        MinHeight="22" Padding="8,1" FontSize="10.5"
+                                                        Click="BtnUnknownAssign_Click" />
+                                                <TextBlock Text="{Binding Summary}" FontSize="11.5"
+                                                           Foreground="{DynamicResource ThemeTextPrimaryBrush}"
+                                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Subnet Health (clickable to toggle observation) -->
+                        <Border Background="{DynamicResource ThemeCardBrush}"
+                                BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1"
+                                CornerRadius="14" Padding="12" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="SỨC KHỎE DẢI MẠNG (BẤM ĐỂ CHỌN QUAN SÁT)" FontSize="10" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,0,0,8" />
+                                <ItemsControl x:Name="lstSubnets">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Style="{StaticResource LiveTileButtonStyle}"
+                                                    Tag="{Binding NetworkCidr}" Click="BtnSubnetRowToggle_Click"
+                                                    Margin="0,0,0,6">
+                                                <Border CornerRadius="8" Padding="8,6"
+                                                        Background="{Binding RowBg}"
+                                                        BorderBrush="{Binding RowBorder}"
+                                                        BorderThickness="1">
+                                                    <StackPanel>
+                                                        <DockPanel Margin="0,0,0,3">
+                                                            <TextBlock DockPanel.Dock="Right" Text="{Binding UsageText}" FontSize="10.5"
+                                                                       FontWeight="SemiBold" Foreground="{Binding BarFg}" />
+                                                            <TextBlock Text="{Binding NetworkCidr}" FontFamily="Consolas" FontSize="11.5" FontWeight="SemiBold"
+                                                                       Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                                                        </DockPanel>
+                                                        <ProgressBar Height="5" Minimum="0" Maximum="100" Value="{Binding UsagePercent}"
+                                                                     Background="{DynamicResource ThemeSubtleCardBrush}"
+                                                                     Foreground="{Binding BarFg}" BorderThickness="0" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Ops Reminder -->
+                        <Border Background="{DynamicResource ThemeCardBrush}"
+                                BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1"
+                                CornerRadius="14" Padding="12">
+                            <StackPanel>
+                                <TextBlock Text="NHẮC VẬN HÀNH" FontSize="10.5" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,0,0,5" />
+                                <TextBlock x:Name="txtOpsMissingProfile" Text="" FontSize="11.5"
+                                           Foreground="{DynamicResource ThemeTextPrimaryBrush}" Margin="0,0,0,3" TextWrapping="Wrap" />
+                                <TextBlock x:Name="txtOpsBackup" Text="" FontSize="11.5"
+                                           Foreground="{DynamicResource ThemeTextSecondaryBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

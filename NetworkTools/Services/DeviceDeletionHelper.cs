@@ -32,6 +32,28 @@ public static class DeviceDeletionHelper
 {
     public const string AvailableState = "Rảnh (Available)";
     public const string RemoteVpnState = "Từ xa / VPN";
+    public const string DirectLocalState = "Kết nối trực tiếp (USB / Local)";
+    public const string InStorageState = "Lưu kho / Chờ cấp";
+
+    public static readonly IReadOnlyList<string> StandardAllocationStates = new[]
+    {
+        "Đang sử dụng",
+        "Giữ chỗ / Tạm vắng",
+        InStorageState,
+        DirectLocalState,
+        RemoteVpnState,
+        AvailableState
+    };
+
+    public static bool ShouldAutoDisableWatchlist(string? allocationState)
+    {
+        if (string.IsNullOrWhiteSpace(allocationState)) return false;
+        string v = allocationState.Trim();
+        return string.Equals(v, AvailableState, StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(v, RemoteVpnState, StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(v, DirectLocalState, StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(v, InStorageState, StringComparison.OrdinalIgnoreCase);
+    }
 
     public static DeleteDevicePlan Analyze(InventoryDevice target, IEnumerable<InventoryDevice> allDevices)
     {

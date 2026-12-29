@@ -56,6 +56,7 @@ public partial class MainWindow : Window
     private bool _isBulkUpdatingScanSelection;
 
     private readonly WatchlistMonitorService _watchlistMonitor = new();
+    private DispatcherTimer? _scanFilterDebounceTimer;
     // Lưu cấu hình của lượt quét gần nhất để ghi đầy đủ ngữ cảnh vào CSV.
     private string _lastScanCidr = string.Empty;
     private int _lastTimeoutMs;
@@ -129,9 +130,16 @@ public partial class MainWindow : Window
         UpdateScanSelectionActions();
         DiscoveryOptions_Changed(this, new RoutedEventArgs());
         ThemeService.ThemeChanged += OnGlobalThemeChanged;
-        Closed += (_, _) => ThemeService.ThemeChanged -= OnGlobalThemeChanged;
+        Closed += (_, _) =>
+        {
+            ThemeService.ThemeChanged -= OnGlobalThemeChanged;
+            DashboardPage?.Shutdown();
+        };
+        DashboardPage.Initialize(_watchlistMonitor, () => _appSettings);
+        DashboardPage.OpenDeviceRequested += async dev => await NavigateToDeviceProfileAsync(dev);
+        DashboardPage.NavigateToScanRequested += () => BtnNavigateScan_Click(this, new RoutedEventArgs());
         ApplyCurrentTheme();
-        SetActiveNavigation("scan");
+        BtnNavigateDashboard_Click(this, new RoutedEventArgs());
         Loaded += (_, _) =>
         {
             if (!_appSettings.HasCompletedOnboarding)
@@ -338,9 +346,23 @@ public partial class MainWindow : Window
 
     private void TxtScanResultsFilter_TextChanged(object sender, TextChangedEventArgs e)
     {
-        _scanResultsView?.Refresh();
-        UpdateScanVisibleCount();
-        UpdateScanSelectionActions();
+        if (_scanFilterDebounceTimer is null)
+        {
+            _scanFilterDebounceTimer = new DispatcherTimer(DispatcherPriority.Background)
+            {
+                Interval = TimeSpan.FromMilliseconds(180)
+            };
+            _scanFilterDebounceTimer.Tick += (_, _) =>
+            {
+                _scanFilterDebounceTimer.Stop();
+                _scanResultsView?.Refresh();
+                UpdateScanVisibleCount();
+                UpdateScanSelectionActions();
+            };
+        }
+
+        _scanFilterDebounceTimer.Stop();
+        _scanFilterDebounceTimer.Start();
     }
 
     private void ScanStatusFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -1328,9 +1350,23 @@ public partial class MainWindow : Window
     /// <summary>
     /// Mở TCP Port Tester dưới dạng cửa sổ độc lập không chặn thao tác với cửa sổ chính.
     /// </summary>
+    private async void BtnNavigateDashboard_Click(object sender, RoutedEventArgs e)
+    {
+        PopupTransitionAnimation.Close(SubnetCalculatorPopup);
+        MainContentRoot.Visibility = Visibility.Collapsed;
+        DeviceInventoryPage.Visibility = Visibility.Collapsed;
+        InfrastructureManagementPage.Visibility = Visibility.Collapsed;
+        InfrastructureManagementPage.SetPageActive(false);
+        DeviceManagementPage.Visibility = Visibility.Collapsed;
+        DashboardPage.Visibility = Visibility.Visible;
+        SetActiveNavigation("dashboard");
+        await DashboardPage.RefreshAsync(forceReload: false);
+    }
+
     private void BtnNavigateScan_Click(object sender, RoutedEventArgs e)
     {
         PopupTransitionAnimation.Close(SubnetCalculatorPopup);
+        DashboardPage.Visibility = Visibility.Collapsed;
         MainContentRoot.Visibility = Visibility.Visible;
         DeviceInventoryPage.Visibility = Visibility.Collapsed;
         InfrastructureManagementPage.Visibility = Visibility.Collapsed;
@@ -1343,6 +1379,7 @@ public partial class MainWindow : Window
     private async void BtnNavigateInventory_Click(object sender, RoutedEventArgs e)
     {
         PopupTransitionAnimation.Close(SubnetCalculatorPopup);
+        DashboardPage.Visibility = Visibility.Collapsed;
         MainContentRoot.Visibility = Visibility.Collapsed;
         InfrastructureManagementPage.Visibility = Visibility.Collapsed;
         InfrastructureManagementPage.SetPageActive(false);
@@ -1357,6 +1394,7 @@ public partial class MainWindow : Window
     private async void BtnNavigateInfrastructure_Click(object sender, RoutedEventArgs e)
     {
         PopupTransitionAnimation.Close(SubnetCalculatorPopup);
+        DashboardPage.Visibility = Visibility.Collapsed;
         MainContentRoot.Visibility = Visibility.Collapsed;
         DeviceInventoryPage.Visibility = Visibility.Collapsed;
         DeviceManagementPage.Visibility = Visibility.Collapsed;
@@ -1372,6 +1410,7 @@ public partial class MainWindow : Window
     private async void BtnNavigateDeviceManager_Click(object sender, RoutedEventArgs e)
     {
         PopupTransitionAnimation.Close(SubnetCalculatorPopup);
+        DashboardPage.Visibility = Visibility.Collapsed;
         MainContentRoot.Visibility = Visibility.Collapsed;
         DeviceInventoryPage.Visibility = Visibility.Collapsed;
         InfrastructureManagementPage.Visibility = Visibility.Collapsed;
@@ -1387,6 +1426,7 @@ public partial class MainWindow : Window
     {
         PopupTransitionAnimation.Close(SubnetCalculatorPopup);
         MainContentRoot.Visibility = Visibility.Collapsed;
+        DashboardPage.Visibility = Visibility.Collapsed;
         DeviceInventoryPage.Visibility = Visibility.Collapsed;
         InfrastructureManagementPage.Visibility = Visibility.Collapsed;
         InfrastructureManagementPage.SetPageActive(false);
@@ -1445,6 +1485,7 @@ public partial class MainWindow : Window
 
         PopupTransitionAnimation.Close(SubnetCalculatorPopup);
         MainContentRoot.Visibility = Visibility.Collapsed;
+        DashboardPage.Visibility = Visibility.Collapsed;
         DeviceInventoryPage.Visibility = Visibility.Collapsed;
         InfrastructureManagementPage.Visibility = Visibility.Collapsed;
         InfrastructureManagementPage.SetPageActive(false);
@@ -1460,6 +1501,7 @@ public partial class MainWindow : Window
 
     private void SetActiveNavigation(string selectedPage)
     {
+        btnNavigateDashboard.Tag = selectedPage == "dashboard" ? "Active" : "Inactive";
         btnNavigateScan.Tag = selectedPage == "scan" ? "Active" : "Inactive";
         btnNavigateInventory.Tag = selectedPage == "inventory" ? "Active" : "Inactive";
         btnNavigateInfrastructure.Tag = selectedPage == "infrastructure" ? "Active" : "Inactive";
@@ -1467,6 +1509,7 @@ public partial class MainWindow : Window
 
         Button activeBtn = selectedPage switch
         {
+            "dashboard" => btnNavigateDashboard,
             "inventory" => btnNavigateInventory,
             "infrastructure" => btnNavigateInfrastructure,
             "devicemanager" => btnNavigateDeviceManager,
@@ -1621,6 +1664,11 @@ public partial class MainWindow : Window
 
     private void ApplyThemePalette(ThemePalette p)
     {
+        if (DashboardPage is not null)
+        {
+            ThemeService.ApplyToResources(DashboardPage.Resources, p);
+            DashboardPage.RefreshThemeBrushes();
+        }
         if (InfrastructureManagementPage is not null) ThemeService.ApplyToResources(InfrastructureManagementPage.Resources, p);
         if (DeviceManagementPage is not null) ThemeService.ApplyToResources(DeviceManagementPage.Resources, p);
         if (DeviceInventoryPage is not null) ThemeService.ApplyToResources(DeviceInventoryPage.Resources, p);
@@ -1730,7 +1778,7 @@ public partial class MainWindow : Window
             MotionHelper.StopSpin(WatchlistRefreshIcon);
         }
         WatchlistSummary summary = _watchlistMonitor.GetSummary();
-        IReadOnlyList<WatchlistDeviceState> states = _watchlistMonitor.GetStatesSnapshot();
+        IReadOnlyList<WatchlistStateSnapshot> states = _watchlistMonitor.GetStatesSnapshot();
         string details = states.Count == 0
             ? "Chưa có thiết bị nào được gắn ★ Watchlist. Chuột phải vào thiết bị ở Quản lý hạ tầng hoặc tích ★ trong Hồ sơ thiết bị."
             : string.Join("\n", states.Select(s =>

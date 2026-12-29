@@ -21,17 +21,10 @@ namespace NetworkTools;
 /// </summary>
 public partial class DeviceManagementView : UserControl
 {
-    private static readonly string[] DeviceTypeOptions =
-    {
-        "Chưa phân loại", "Máy tính", "Máy tính nhỏ (Mini PC)", "Máy tính công nghiệp",
-        "Máy in", "Switch", "Switch core", "Router Wi-Fi", "Access Point",
-        "Firewall", "Laptop", "Điện thoại", "Camera", "Server", "NAS", "Khác"
-    };
+    private readonly DeviceTypeService _deviceTypeService = new();
+    private List<string> _deviceTypeOptions = new();
 
-    private static readonly string[] AllocationStateOptions =
-    {
-        "Đang sử dụng", "Giữ chỗ / Tạm vắng", "Từ xa / VPN", "Rảnh (Available)"
-    };
+    private static readonly IReadOnlyList<string> AllocationStateOptions = DeviceDeletionHelper.StandardAllocationStates;
 
     public event Action? WatchlistUpdated;
     private readonly DeviceInventoryService _service = new();
@@ -62,8 +55,11 @@ public partial class DeviceManagementView : UserControl
         lstEditCustomAttributes.ItemsSource = _editingAttributes;
         lstDepartments.ItemsSource = _departmentRows;
         _savedDepartments = _departmentService.Load();
-        cmbEditDeviceType.ItemsSource = DeviceTypeOptions;
-        cmbEditDeviceType.SelectedItem = "Chưa phân loại";
+        _deviceTypeOptions = _deviceTypeService.Load();
+        cmbEditDeviceType.ItemsSource = _deviceTypeOptions;
+        cmbEditDeviceType.SelectedItem = DeviceTypeService.UnclassifiedType;
+        DeviceTypeService.DeviceTypesChanged += OnDeviceTypesChanged;
+        Unloaded += (_, _) => DeviceTypeService.DeviceTypesChanged -= OnDeviceTypesChanged;
         cmbEditAllocationState.ItemsSource = AllocationStateOptions;
         cmbEditAllocationState.SelectedItem = "Đang sử dụng";
         RefreshDepartmentOptions();
@@ -79,6 +75,35 @@ public partial class DeviceManagementView : UserControl
 
         MasterDetailGrid.ColumnDefinitions[0].Width = new GridLength(e.NewSize.Width < 760 ? 230 : 320);
         UpdateDepartmentModalSize(e.NewSize.Width, e.NewSize.Height);
+    }
+
+    private void OnDeviceTypesChanged()
+    {
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            string? current = cmbEditDeviceType.SelectedItem as string;
+            _deviceTypeOptions = _deviceTypeService.Load();
+            ApplyDeviceTypeSelectionPreservingUnknown(current);
+        }));
+    }
+
+    private void ApplyDeviceTypeSelectionPreservingUnknown(string? deviceType)
+    {
+        string target = string.IsNullOrWhiteSpace(deviceType)
+            ? DeviceTypeService.UnclassifiedType
+            : deviceType.Trim();
+        List<string> merged = DeviceTypeService.MergeWithExtra(_deviceTypeOptions, target);
+        cmbEditDeviceType.ItemsSource = merged;
+        cmbEditDeviceType.SelectedItem = merged.FirstOrDefault(t => string.Equals(t, target, StringComparison.OrdinalIgnoreCase))
+            ?? DeviceTypeService.UnclassifiedType;
+    }
+
+    private void BtnManageDeviceTypes_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new DeviceTypeManagerWindow { Owner = Window.GetWindow(this) };
+        window.ShowDialog();
+        _deviceTypeOptions = _deviceTypeService.Load();
+        ApplyDeviceTypeSelectionPreservingUnknown(cmbEditDeviceType.SelectedItem as string);
     }
 
     private void UpdateDepartmentModalSize(double viewWidth, double viewHeight)
@@ -432,7 +457,7 @@ public partial class DeviceManagementView : UserControl
         btnDuplicateDevice.IsEnabled = true;
 
         txtEditHostname.Text = device.Hostname == "—" ? string.Empty : device.Hostname;
-        cmbEditDeviceType.SelectedItem = DeviceTypeOptions.Contains(device.DeviceType) ? device.DeviceType : "Chưa phân loại";
+        ApplyDeviceTypeSelectionPreservingUnknown(device.DeviceType);
         cmbEditAllocationState.SelectedItem = AllocationStateOptions.Contains(device.AllocationState) ? device.AllocationState : "Đang sử dụng";
         txtEditAssetTag.Text = device.AssetTag;
         if (string.IsNullOrWhiteSpace(device.Department) && !string.IsNullOrWhiteSpace(device.Owner) && device.Owner.Contains('/'))
@@ -561,7 +586,7 @@ public partial class DeviceManagementView : UserControl
         EnterCreateMode();
 
         txtEditHostname.Text = string.IsNullOrWhiteSpace(baseHostname) ? string.Empty : $"{baseHostname}-Copy";
-        cmbEditDeviceType.SelectedItem = DeviceTypeOptions.Contains(deviceType) ? deviceType : "Chưa phân loại";
+        ApplyDeviceTypeSelectionPreservingUnknown(deviceType);
         txtEditOwner.Text = owner;
         cmbEditDepartment.Text = department;
         txtEditLocation.Text = location;
@@ -812,7 +837,12 @@ public partial class DeviceManagementView : UserControl
         target.Department = cmbEditDepartment.Text?.Trim() ?? string.Empty;
         target.Location = txtEditLocation.Text?.Trim() ?? string.Empty;
         target.Notes = txtEditNotes.Text?.Trim() ?? string.Empty;
-        target.IsWatchlisted = chkEditWatchlist.IsChecked == true;
+        bool autoDisableWatchlist = DeviceDeletionHelper.ShouldAutoDisableWatchlist(target.AllocationState);
+        target.IsWatchlisted = !autoDisableWatchlist && chkEditWatchlist.IsChecked == true;
+        if (autoDisableWatchlist && chkEditWatchlist.IsChecked == true)
+        {
+            chkEditWatchlist.IsChecked = false;
+        }
         target.AttachedComponents = _editingComponents.ToList();
         target.CustomAttributes = attrs;
 

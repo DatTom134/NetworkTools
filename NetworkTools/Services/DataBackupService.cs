@@ -104,6 +104,8 @@ public sealed class DataBackupService
                        string.Equals(name, "inventory.json", StringComparison.OrdinalIgnoreCase) ||
                        string.Equals(name, "settings.json", StringComparison.OrdinalIgnoreCase) ||
                        string.Equals(name, "ip-mac-bindings.json", StringComparison.OrdinalIgnoreCase) ||
+                       string.Equals(name, "device-types.json", StringComparison.OrdinalIgnoreCase) ||
+                       string.Equals(name, "departments.json", StringComparison.OrdinalIgnoreCase) ||
                        name.StartsWith("audit-", StringComparison.OrdinalIgnoreCase);
             });
 

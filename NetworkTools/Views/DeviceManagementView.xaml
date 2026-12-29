@@ -329,7 +329,18 @@
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
                                             <TextBlock Text="LOẠI THIẾT BỊ" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" Margin="0,0,0,5" />
-                                            <ComboBox x:Name="cmbEditDeviceType" Height="36" />
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="6" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <ComboBox x:Name="cmbEditDeviceType" Grid.Column="0" Height="36" />
+                                                <Button x:Name="btnManageDeviceTypes" Grid.Column="2" Content="⚙" Width="36" Height="36" Padding="0" FontSize="14"
+                                                        Style="{StaticResource AppSecondaryButtonStyle}"
+                                                        ToolTip="Quản lý danh sách loại thiết bị / áp dụng bộ mẫu ngành nghề"
+                                                        Click="BtnManageDeviceTypes_Click" />
+                                            </Grid>
                                         </StackPanel>
                                         <StackPanel Grid.Column="4">
                                             <TextBlock Text="MÃ TÀI SẢN (ASSET TAG)" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" Margin="0,0,0,5" />

@@ -669,9 +669,12 @@
                                     <WrapPanel>
                                         <Button Content="Sao lưu dữ liệu (.zip)" Style="{StaticResource SettingsPrimaryButtonStyle}" MinHeight="38" Padding="14,6" Margin="0,0,10,6" Click="BtnBackupData_Click" />
                                         <Button Content="Khôi phục từ tệp .zip" Style="{StaticResource SettingsSecondaryButtonStyle}" MinHeight="38" Padding="14,6" Margin="0,0,10,6" Click="BtnRestoreData_Click" />
-                                        <Button Content="Mở thư mục dữ liệu" Style="{StaticResource SettingsSecondaryButtonStyle}" MinHeight="38" Padding="14,6" Margin="0,0,0,6"
+                                        <Button Content="Mở thư mục dữ liệu" Style="{StaticResource SettingsSecondaryButtonStyle}" MinHeight="38" Padding="14,6" Margin="0,0,10,6"
                                                 ToolTip="Mở thư mục %LOCALAPPDATA%\NetworkTools chứa dữ liệu, nhật ký và bản sao lưu."
                                                 Click="BtnOpenDataFolder_Click" />
+                                        <Button Content="Quản lý loại thiết bị" Style="{StaticResource SettingsSecondaryButtonStyle}" MinHeight="38" Padding="14,6" Margin="0,0,0,6"
+                                                ToolTip="Thêm, đổi tên, xóa hoặc nạp bộ mẫu loại thiết bị theo ngành nghề."
+                                                Click="BtnManageDeviceTypes_Click" />
                                     </WrapPanel>
                                 </StackPanel>
                             </Border>
