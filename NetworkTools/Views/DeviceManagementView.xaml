@@ -299,6 +299,9 @@
                                 <Button x:Name="btnQuickHistoryDevice" Content="◷ Lịch sử" Style="{StaticResource AppSecondaryButtonStyle}"
                                         MinHeight="30" Padding="9,3" FontSize="11.5" Margin="0,0,6,4" IsEnabled="False"
                                         ToolTip="Xem lịch sử thay đổi và thuộc tính mở rộng" Click="BtnQuickHistoryDevice_Click" />
+                                <Button x:Name="btnQuickHardwareDevice" Content="💻 Phần cứng" Style="{StaticResource AppSecondaryButtonStyle}"
+                                        MinHeight="30" Padding="9,3" FontSize="11.5" Margin="0,0,6,4" IsEnabled="False"
+                                        ToolTip="Mở trang xem/nhập cấu hình phần cứng của thiết bị này" Click="BtnQuickHardwareDevice_Click" />
                                 <Button x:Name="btnDuplicateDevice" Content="⧉ Nhân bản" Style="{StaticResource AppSecondaryButtonStyle}"
                                         MinHeight="30" Padding="9,3" FontSize="11.5" Margin="0,0,8,4" IsEnabled="False"
                                         ToolTip="Tạo thiết bị mới sao chép cấu hình (loại, vị trí, linh kiện, thuộc tính) — bỏ trống IP/MAC/Mã TS"

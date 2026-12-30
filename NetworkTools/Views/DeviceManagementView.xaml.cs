@@ -27,6 +27,7 @@ public partial class DeviceManagementView : UserControl
     private static readonly IReadOnlyList<string> AllocationStateOptions = DeviceDeletionHelper.StandardAllocationStates;
 
     public event Action? WatchlistUpdated;
+    public event Action<InventoryDevice>? OpenHardwareRequested;
     private readonly DeviceInventoryService _service = new();
     private readonly DeviceAuditLogService _auditLogService = new();
     private readonly DepartmentService _departmentService = new();
@@ -454,6 +455,7 @@ public partial class DeviceManagementView : UserControl
         btnQuickPingDevice.IsEnabled = true;
         btnQuickWolDevice.IsEnabled = true;
         btnQuickHistoryDevice.IsEnabled = true;
+        btnQuickHardwareDevice.IsEnabled = true;
         btnDuplicateDevice.IsEnabled = true;
 
         txtEditHostname.Text = device.Hostname == "—" ? string.Empty : device.Hostname;
@@ -565,6 +567,14 @@ public partial class DeviceManagementView : UserControl
         {
             await PersistChangesAsync("DeviceHistoryWindow");
             LoadDeviceIntoEditor(target);
+        }
+    }
+
+    private void BtnQuickHardwareDevice_Click(object sender, RoutedEventArgs e)
+    {
+        if (_editingDevice is not null)
+        {
+            OpenHardwareRequested?.Invoke(_editingDevice);
         }
     }
 

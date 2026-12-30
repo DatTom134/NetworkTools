@@ -13,6 +13,7 @@ public static class ShortcutGestureHelper
         new("NavScan", "Chuyển trang Danh sách scan", "Mở nhanh màn hình quét IPv4", "Ctrl+1"),
         new("NavInfrastructure", "Chuyển trang Quản lý hạ tầng", "Mở nhanh bảng quản lý hạ tầng", "Ctrl+2"),
         new("NavDeviceProfile", "Chuyển trang Hồ sơ thiết bị", "Mở nhanh trang hồ sơ thiết bị tập trung", "Ctrl+3"),
+        new("NavHardware", "Chuyển trang Phần cứng (PC/Laptop)", "Mở nhanh trang cấu hình phần cứng PC/Laptop", "Ctrl+4"),
         new("StartOrStopScan", "Bắt đầu / Dừng quét mạng", "Kích hoạt hoặc dừng lượt quét IPv4 hiện tại", "F5"),
         new("FocusSearch", "Tìm kiếm nhanh trên trang", "Đưa con trỏ vào ô tìm kiếm của trang đang mở", "Ctrl+F"),
         new("QuickSave", "Lưu nhanh thay đổi", "Lưu thiết bị hoặc bảng dữ liệu trên trang đang mở", "Ctrl+S"),

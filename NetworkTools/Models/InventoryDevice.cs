@@ -44,6 +44,9 @@ public sealed class InventoryDevice
     /// <summary>Các trường mở rộng linh hoạt theo từng loại thiết bị (Camera, Mini PC, Công nghiệp, Switch...).</summary>
     public Dictionary<string, string> CustomAttributes { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Cấu hình phần cứng tùy chọn cho PC / Laptop / Mini PC / IPC / Server (null nếu chưa khai báo).</summary>
+    public HardwareProfile? Hardware { get; set; }
+
     /// <summary>Trạng thái cấp phát IP: Đang sử dụng, Giữ chỗ / Tạm vắng, hoặc Rảnh (Available).</summary>
     public string AllocationState { get; set; } = "Đang sử dụng";
 
@@ -291,6 +294,7 @@ public sealed class InventoryDevice
         CustomAttributes = CustomAttributes is not null
             ? new Dictionary<string, string>(CustomAttributes, StringComparer.OrdinalIgnoreCase)
             : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase),
+        Hardware = Hardware?.Clone(),
         AdditionalIps = AdditionalIps is not null ? new List<string>(AdditionalIps) : new List<string>(),
         IpAddress = IpAddress,
         Hostname = Hostname,

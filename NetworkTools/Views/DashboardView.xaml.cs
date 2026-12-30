@@ -546,8 +546,8 @@ public partial class DashboardView : UserControl
 
         if (active)
         {
-            pnlLiveBadge.Background = b.SuccessSoft;
-            pnlLiveBadge.BorderBrush = b.SuccessBorder;
+            pnlLiveBadge.Background = Brushes.Transparent;
+            pnlLiveBadge.BorderBrush = Brushes.Transparent;
             LiveDot.Fill = b.Success;
             LivePulseRing.Fill = b.Success;
             LivePulseRing.Visibility = Visibility.Visible;
@@ -558,8 +558,8 @@ public partial class DashboardView : UserControl
         }
         else
         {
-            pnlLiveBadge.Background = b.SubtleCard;
-            pnlLiveBadge.BorderBrush = b.Border;
+            pnlLiveBadge.Background = Brushes.Transparent;
+            pnlLiveBadge.BorderBrush = Brushes.Transparent;
             LiveDot.Fill = b.Muted;
             LivePulseRing.Visibility = Visibility.Collapsed;
             txtLiveState.Text = _selectedCidrs.Count == 0 ? "Chưa chọn dải" : "Tạm dừng";

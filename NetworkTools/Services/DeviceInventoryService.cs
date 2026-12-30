@@ -208,6 +208,11 @@ public sealed class DeviceInventoryService
             target.AdditionalIps = new List<string>(current.AdditionalIps ?? new List<string>());
         }
 
+        if (!HardwareProfile.AreEqual(baseline.Hardware, current.Hardware))
+        {
+            target.Hardware = current.Hardware?.HasAnyData == true ? current.Hardware.Clone() : null;
+        }
+
         var baseAttrs = baseline.CustomAttributes ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var curAttrs = current.CustomAttributes ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         bool attrsEqual = baseAttrs.Count == curAttrs.Count &&

@@ -47,6 +47,7 @@ public sealed class AppSettings
         ["NavScan"] = "Ctrl+1",
         ["NavInfrastructure"] = "Ctrl+2",
         ["NavDeviceProfile"] = "Ctrl+3",
+        ["NavHardware"] = "Ctrl+4",
         ["StartOrStopScan"] = "F5",
         ["FocusSearch"] = "Ctrl+F",
         ["OpenPortTester"] = "Ctrl+T",

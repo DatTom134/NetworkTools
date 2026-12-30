@@ -237,6 +237,7 @@ public sealed class DeviceAuditLogService
                 string.Join(", ", current.AttachedComponents ?? new List<string>()),
                 now, actorName, source);
             CompareCustomAttributes(entries, previous, current, now, actorName, source);
+            CompareHardwareProfile(entries, previous, current, now, actorName, source);
         }
 
         foreach (InventoryDevice removed in before)
@@ -312,5 +313,34 @@ public sealed class DeviceAuditLogService
             currMap.TryGetValue(key, out string? newVal);
             CompareField(entries, previous, current, $"Thuộc tính [{key}]", oldVal, newVal, timestamp, actor, source);
         }
+    }
+
+    private static void CompareHardwareProfile(
+        ICollection<DeviceAuditLogEntry> entries,
+        InventoryDevice previous,
+        InventoryDevice current,
+        DateTime timestamp,
+        string actor,
+        string source)
+    {
+        HardwareProfile? p = previous.Hardware;
+        HardwareProfile? c = current.Hardware;
+        if (HardwareProfile.AreEqual(p, c)) return;
+
+        CompareField(entries, previous, current, "Phần cứng · Model", p?.Model, c?.Model, timestamp, actor, source);
+        CompareField(entries, previous, current, "Phần cứng · Serial/Service Tag", p?.SerialNumber, c?.SerialNumber, timestamp, actor, source);
+        CompareField(entries, previous, current, "Phần cứng · Hệ điều hành", p?.OperatingSystem, c?.OperatingSystem, timestamp, actor, source);
+        CompareField(entries, previous, current, "Phần cứng · CPU", p?.Cpu, c?.Cpu, timestamp, actor, source);
+        CompareField(entries, previous, current, "Phần cứng · RAM", p?.RamSummary, c?.RamSummary, timestamp, actor, source);
+        CompareField(entries, previous, current, "Phần cứng · Ổ cứng", p?.StorageSummary, c?.StorageSummary, timestamp, actor, source);
+        CompareField(entries, previous, current, "Phần cứng · GPU", p?.Gpu, c?.Gpu, timestamp, actor, source);
+        CompareField(entries, previous, current, "Phần cứng · Mainboard", p?.Mainboard, c?.Mainboard, timestamp, actor, source);
+        CompareField(entries, previous, current, "Phần cứng · Màn hình", p?.DisplaySpec, c?.DisplaySpec, timestamp, actor, source);
+        CompareField(entries, previous, current, "Phần cứng · Pin (%)", p?.BatteryHealthPercent?.ToString(), c?.BatteryHealthPercent?.ToString(), timestamp, actor, source);
+        CompareField(entries, previous, current, "Phần cứng · Bảo hành",
+            p?.WarrantyUntil?.ToString("dd/MM/yyyy"),
+            c?.WarrantyUntil?.ToString("dd/MM/yyyy"),
+            timestamp, actor, source);
+        CompareField(entries, previous, current, "Phần cứng · Ghi chú nâng cấp", p?.UpgradeNotes, c?.UpgradeNotes, timestamp, actor, source);
     }
 }

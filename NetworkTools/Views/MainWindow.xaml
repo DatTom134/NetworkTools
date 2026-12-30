@@ -1003,6 +1003,20 @@
                                                        VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </Button>
+                                    <Button x:Name="btnNavigateHardware"
+                                            Style="{StaticResource SidebarNavButtonStyle}"
+                                            Tag="Inactive"
+                                            Click="BtnNavigateHardware_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE950;"
+                                                       FontFamily="Segoe MDL2 Assets"
+                                                       FontSize="15"
+                                                       Margin="0,0,10,0"
+                                                       VerticalAlignment="Center"/>
+                                            <TextBlock Text="Phần cứng (PC/Laptop)"
+                                                       VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
                                 </StackPanel>
                             </Grid>
 
@@ -1661,6 +1675,9 @@
             <local:DashboardView x:Name="DashboardPage"
                                  Margin="16,10,16,16"
                                  Visibility="Collapsed"/>
+            <local:HardwareInventoryView x:Name="HardwareInventoryPage"
+                                         Margin="16,10,16,16"
+                                         Visibility="Collapsed"/>
             <local:InfrastructureManagementView x:Name="InfrastructureManagementPage"
                                                 Margin="16,10,16,16"
                                                 Visibility="Collapsed"/>

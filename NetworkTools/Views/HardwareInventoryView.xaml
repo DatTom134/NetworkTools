@@ -1,0 +1,690 @@
+<UserControl x:Class="NetworkTools.HardwareInventoryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:NetworkTools"
+             FontFamily="Segoe UI"
+             FontSize="13"
+             Foreground="{DynamicResource ThemeTextPrimaryBrush}"
+             Background="Transparent"
+             IsVisibleChanged="HardwareInventoryView_IsVisibleChanged">
+    <UserControl.Resources>
+        <Style x:Key="ElevatedCardStyle" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource ThemeCardBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ThemeBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Padding" Value="18,16" />
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity="0.10" Color="#000000" />
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="FieldLabelStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource ThemeTextSecondaryBrush}" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+        </Style>
+
+        <Style x:Key="KpiGaugeButtonStyle" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,10,0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <ContentPresenter />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Row 0: Minimal Header -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,10">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock x:Name="txtStatusHint" Text="" FontSize="11.5"
+                           Foreground="{DynamicResource ThemeTextMutedBrush}"
+                           VerticalAlignment="Center" Margin="0,0,10,0" />
+                <Button Content="↻  Làm mới" Style="{StaticResource AppSecondaryButtonStyle}"
+                        MinHeight="34" Padding="13,4" Click="BtnRefresh_Click" />
+            </StackPanel>
+
+            <StackPanel>
+                <TextBlock Text="Phần cứng (PC / Laptop)" FontSize="22" FontWeight="SemiBold"
+                           Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                <TextBlock Text="Bấm trực tiếp vào vòng KPI để lọc nhanh danh sách thiết bị." FontSize="12"
+                           Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,2,0,0" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Row 1: Interactive Ring / Donut Gauge KPI Row -->
+        <UniformGrid Grid.Row="1" Columns="5" Margin="0,0,-10,12">
+            <Button Style="{StaticResource KpiGaugeButtonStyle}" Tag="All" Click="BtnQuickChip_Click">
+                <Border x:Name="cardKpiAll" Style="{StaticResource ElevatedCardStyle}" Padding="12,10">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <local:DonutGauge x:Name="gaugeCompleted" StrokeBrush="{DynamicResource ThemeSuccessBrush}"
+                                          TrackBrush="{DynamicResource ThemeBorderBrush}" CenterText="0%" Margin="0,0,10,0" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="ĐÃ NHẬP HỒ SƠ" FontSize="9.5" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource ThemeTextMutedBrush}" />
+                            <TextBlock x:Name="txtKpiCompletedCount" Text="0/0" FontSize="18" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                            <TextBlock Text="Tất cả máy tính" FontSize="10.5"
+                                       Foreground="{DynamicResource ThemeTextSecondaryBrush}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Button>
+
+            <Button Style="{StaticResource KpiGaugeButtonStyle}" Tag="Missing" Click="BtnQuickChip_Click">
+                <Border x:Name="cardKpiMissing" Style="{StaticResource ElevatedCardStyle}" Padding="12,10">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <local:DonutGauge x:Name="gaugeMissing" StrokeBrush="{DynamicResource ThemeWarningBrush}"
+                                          TrackBrush="{DynamicResource ThemeBorderBrush}" CenterText="0%" Margin="0,0,10,0" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="CHƯA NHẬP" FontSize="9.5" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource ThemeTextMutedBrush}" />
+                            <TextBlock x:Name="txtKpiMissingCount" Text="0" FontSize="18" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource ThemeWarningBrush}" />
+                            <TextBlock Text="Cần bổ sung" FontSize="10.5"
+                                       Foreground="{DynamicResource ThemeTextSecondaryBrush}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Button>
+
+            <Button Style="{StaticResource KpiGaugeButtonStyle}" Tag="LowRam" Click="BtnQuickChip_Click">
+                <Border x:Name="cardKpiLowRam" Style="{StaticResource ElevatedCardStyle}" Padding="12,10">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <local:DonutGauge x:Name="gaugeLowRam" StrokeBrush="{DynamicResource ThemeAccentBrush}"
+                                          TrackBrush="{DynamicResource ThemeBorderBrush}" CenterText="0%" Margin="0,0,10,0" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="RAM ≤ 8 GB" FontSize="9.5" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource ThemeTextMutedBrush}" />
+                            <TextBlock x:Name="txtKpiLowRamCount" Text="0" FontSize="18" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource ThemeAccentBrush}" />
+                            <TextBlock Text="Nên nâng cấp" FontSize="10.5"
+                                       Foreground="{DynamicResource ThemeTextSecondaryBrush}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Button>
+
+            <Button Style="{StaticResource KpiGaugeButtonStyle}" Tag="Hdd" Click="BtnQuickChip_Click">
+                <Border x:Name="cardKpiHdd" Style="{StaticResource ElevatedCardStyle}" Padding="12,10">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <local:DonutGauge x:Name="gaugeHdd" StrokeBrush="{DynamicResource ThemeWarningBrush}"
+                                          TrackBrush="{DynamicResource ThemeBorderBrush}" CenterText="0%" Margin="0,0,10,0" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="DÙNG Ổ HDD" FontSize="9.5" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource ThemeTextMutedBrush}" />
+                            <TextBlock x:Name="txtKpiHddCount" Text="0" FontSize="18" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                            <TextBlock Text="Đề xuất SSD" FontSize="10.5"
+                                       Foreground="{DynamicResource ThemeTextSecondaryBrush}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Button>
+
+            <Button Style="{StaticResource KpiGaugeButtonStyle}" Tag="Warranty" Click="BtnQuickChip_Click">
+                <Border x:Name="cardKpiWarranty" Style="{StaticResource ElevatedCardStyle}" Padding="12,10">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <local:DonutGauge x:Name="gaugeWarranty" StrokeBrush="{DynamicResource ThemeDangerBrush}"
+                                          TrackBrush="{DynamicResource ThemeBorderBrush}" CenterText="0%" Margin="0,0,10,0" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="BH ≤ 30N / HẾT" FontSize="9.5" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource ThemeTextMutedBrush}" />
+                            <TextBlock x:Name="txtKpiWarrantyCount" Text="0" FontSize="18" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource ThemeDangerBrush}" />
+                            <TextBlock Text="Cần theo dõi" FontSize="10.5"
+                                       Foreground="{DynamicResource ThemeTextSecondaryBrush}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Button>
+        </UniformGrid>
+
+        <!-- Row 2: Two-Column Clean Elevated Workspace -->
+        <Grid Grid.Row="2">
+            <local:SkeletonLoader x:Name="skeletonHardware" Variant="Cards" Panel.ZIndex="20" Visibility="Collapsed" />
+            <Grid x:Name="HardwareContentGrid">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="320" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Left: Elevated Device Card Selector (NOT a heavy DataGrid) -->
+                <Border Grid.Column="0" Style="{StaticResource ElevatedCardStyle}" Padding="12">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                            <TextBox x:Name="txtSearch" MinHeight="34" FontSize="12.5"
+                                     VerticalContentAlignment="Center" Padding="10,2"
+                                     local:TextBoxHelper.Placeholder="Tìm tên máy, IP, Serial, CPU..."
+                                     TextChanged="TxtSearch_TextChanged" />
+
+                            <Grid Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ComboBox x:Name="cboDeptFilter" Grid.Column="0" MinHeight="30" FontSize="12"
+                                          SelectionChanged="FilterCombo_SelectionChanged" />
+                                <CheckBox x:Name="chkShowAllTypes" Grid.Column="2" Content="Tất cả loại"
+                                          FontSize="11.5" VerticalAlignment="Center"
+                                          Foreground="{DynamicResource ThemeTextSecondaryBrush}"
+                                          Checked="ChkShowAllTypes_Changed" Unchecked="ChkShowAllTypes_Changed" />
+                            </Grid>
+
+                            <DockPanel Margin="0,8,0,0">
+                                <StackPanel x:Name="pnlBatchSelectTools" DockPanel.Dock="Right" Orientation="Horizontal" Visibility="Collapsed">
+                                    <Button Content="Chọn hết" Style="{StaticResource AppSecondaryButtonStyle}"
+                                            MinHeight="24" Padding="7,1" FontSize="10.5" Margin="0,0,4,0"
+                                            Click="BtnBatchSelectAll_Click" />
+                                    <Button Content="Bỏ chọn" Style="{StaticResource AppSecondaryButtonStyle}"
+                                            MinHeight="24" Padding="7,1" FontSize="10.5"
+                                            Click="BtnBatchClearSelection_Click" />
+                                </StackPanel>
+                                <Button x:Name="btnToggleMultiSelect" Content="Chọn nhiều"
+                                        Style="{StaticResource AppSecondaryButtonStyle}"
+                                        MinHeight="26" Padding="9,2" FontSize="11"
+                                        ToolTip="Bật/tắt chế độ tích chọn nhiều máy để áp dụng chung 1 cấu hình phần cứng"
+                                        Click="BtnToggleMultiSelect_Click" />
+                            </DockPanel>
+                        </StackPanel>
+
+                        <!-- Batch Apply Action Bar (Bottom, only when Multi-Select is active) -->
+                        <Border x:Name="pnlBatchActionBar" DockPanel.Dock="Bottom" Visibility="Collapsed"
+                                Background="{DynamicResource ThemeAccentSoftBrush}"
+                                BorderBrush="{DynamicResource ThemeAccentBorderBrush}"
+                                BorderThickness="1" CornerRadius="10" Padding="9,7" Margin="0,8,0,0">
+                            <StackPanel>
+                                <TextBlock x:Name="txtBatchCount" Text="Đã chọn 0 máy" FontSize="11.5" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource ThemeAccentBrush}" Margin="0,0,0,6" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="6" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Button x:Name="btnApplyBatch" Grid.Column="0" Content="Áp dụng cấu hình"
+                                            Style="{StaticResource AppPrimaryButtonStyle}"
+                                            MinHeight="28" Padding="8,2" FontSize="11.5"
+                                            IsEnabled="False" Click="BtnApplyBatch_Click" />
+                                    <Button Grid.Column="2" Content="Hủy"
+                                            Style="{StaticResource AppSecondaryButtonStyle}"
+                                            MinHeight="28" Padding="8,2" FontSize="11.5"
+                                            Click="BtnCancelBatch_Click" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <ListBox x:Name="lstDevices"
+                                 BorderThickness="0" Background="Transparent"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 SelectionChanged="LstDevices_SelectionChanged">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                    <Setter Property="Padding" Value="0" />
+                                    <Setter Property="Margin" Value="0,0,0,7" />
+                                    <Setter Property="Background" Value="Transparent" />
+                                    <Setter Property="BorderThickness" Value="0" />
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem">
+                                                <Border x:Name="CardRoot"
+                                                        Background="{DynamicResource ThemeSubtleCardBrush}"
+                                                        BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                                        BorderThickness="1" CornerRadius="11" Padding="11,9"
+                                                        Cursor="Hand">
+                                                    <ContentPresenter />
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="CardRoot" Property="BorderBrush" Value="{DynamicResource ThemeAccentBorderBrush}" />
+                                                    </Trigger>
+                                                    <Trigger Property="IsSelected" Value="True">
+                                                        <Setter TargetName="CardRoot" Property="Background" Value="{DynamicResource ThemeAccentSoftBrush}" />
+                                                        <Setter TargetName="CardRoot" Property="BorderBrush" Value="{DynamicResource ThemeAccentBrush}" />
+                                                        <Setter TargetName="CardRoot" Property="BorderThickness" Value="1.5" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                                      Visibility="{Binding CheckVisibility}"
+                                                      VerticalAlignment="Center" Margin="0,0,6,0"
+                                                      Click="BatchCardCheckBox_Click" />
+                                            <Border DockPanel.Dock="Right" Background="{Binding BadgeBg}"
+                                                    CornerRadius="5" Padding="6,1" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding ProfileBadge}" FontSize="9.5" FontWeight="SemiBold"
+                                                           Foreground="{Binding BadgeFg}" />
+                                            </Border>
+                                            <TextBlock Text="{Binding Hostname}" FontSize="13" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource ThemeTextPrimaryBrush}"
+                                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                        <TextBlock Text="{Binding Subtitle}" FontSize="11"
+                                                   Foreground="{DynamicResource ThemeTextMutedBrush}"
+                                                   TextTrimming="CharacterEllipsis" Margin="0,2,0,3" />
+                                        <TextBlock Text="{Binding SpecPreview}" FontSize="11.5"
+                                                   Foreground="{DynamicResource ThemeTextSecondaryBrush}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </Border>
+
+                <!-- Right: Primary Input Workspace (Adaptive by Device Form Factor) -->
+                <Grid Grid.Column="2">
+                    <!-- Empty State -->
+                    <Border x:Name="pnlEmptySelection" Style="{StaticResource ElevatedCardStyle}"
+                            VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="420" Padding="28,24">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="&#xE950;" FontFamily="Segoe MDL2 Assets" FontSize="34"
+                                       Foreground="{DynamicResource ThemeAccentBrush}"
+                                       HorizontalAlignment="Center" Margin="0,0,0,10" />
+                            <TextBlock Text="Chọn một thiết bị bên trái" FontSize="16" FontWeight="SemiBold"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                            <TextBlock Text="Giao diện nhập liệu sẽ tự điều chỉnh phù hợp theo từng loại máy: Desktop lắp ráp, Laptop, hay Máy dựng sẵn (Mini PC / Công nghiệp)."
+                                       FontSize="12.5" Foreground="{DynamicResource ThemeTextMutedBrush}"
+                                       TextAlignment="Center" TextWrapping="Wrap" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Active Editor -->
+                    <ScrollViewer x:Name="pnlEditorScroll" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel MaxWidth="820" HorizontalAlignment="Stretch" Margin="0,0,4,6">
+                            <!-- Device Identity Header Card -->
+                            <Border Style="{StaticResource ElevatedCardStyle}" Margin="0,0,0,12" Padding="18,14">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button x:Name="btnCopySpec" Content="Sao chép"
+                                                Style="{StaticResource AppSecondaryButtonStyle}"
+                                                MinHeight="32" Padding="10,3" Margin="0,0,6,0" FontSize="12"
+                                                ToolTip="Sao chép cấu hình dùng chung (không gồm Serial và Pin)"
+                                                Click="BtnCopySpec_Click" />
+                                        <Button x:Name="btnPasteSpec" Content="Dán"
+                                                Style="{StaticResource AppSecondaryButtonStyle}"
+                                                MinHeight="32" Padding="10,3" Margin="0,0,6,0" FontSize="12"
+                                                IsEnabled="False"
+                                                ToolTip="Dán cấu hình đã sao chép vào máy này (giữ nguyên Serial &amp; Pin)"
+                                                Click="BtnPasteSpec_Click" />
+                                        <Button x:Name="btnOpenNetworkProfile" Content="Hồ sơ mạng"
+                                                Style="{StaticResource AppSecondaryButtonStyle}"
+                                                MinHeight="32" Padding="10,3" Margin="0,0,6,0" FontSize="12"
+                                                Click="BtnOpenNetworkProfile_Click" />
+                                        <Button x:Name="btnSaveHardware" Content="Lưu"
+                                                Style="{StaticResource AppSecondaryButtonStyle}"
+                                                MinHeight="32" Padding="12,3" Margin="0,0,6,0" FontSize="12"
+                                                ToolTip="Lưu cấu hình (Ctrl+S)"
+                                                Click="BtnSaveHardware_Click" />
+                                        <Button x:Name="btnSaveAndNext" Content="Lưu &amp; Tiếp →"
+                                                Style="{StaticResource AppPrimaryButtonStyle}"
+                                                MinHeight="32" Padding="13,3" FontSize="12"
+                                                ToolTip="Lưu cấu hình và tự chuyển sang máy tiếp theo (Ctrl+Shift+S)"
+                                                Click="BtnSaveAndNext_Click" />
+                                    </StackPanel>
+
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock x:Name="txtSelectedTitle" Text="" FontSize="19" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource ThemeTextPrimaryBrush}" VerticalAlignment="Center" />
+                                            <Border x:Name="pnlFormFactorBadge"
+                                                    Background="Transparent"
+                                                    BorderThickness="0" Padding="2,2" Margin="10,0,0,0"
+                                                    VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Ellipse Width="6" Height="6" Fill="{DynamicResource ThemeAccentBrush}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                                                    <TextBlock x:Name="txtFormFactorBadge" Text="" FontSize="11.5" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource ThemeAccentBrush}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock x:Name="txtSelectedSub" Text="" FontSize="12"
+                                                   Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <!-- Card 1: Core Hardware Specs (Shared & Just Enough) -->
+                            <Border Style="{StaticResource ElevatedCardStyle}" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="CẤU HÌNH CỐT LÕI" FontSize="11" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource ThemeAccentBrush}" Margin="0,0,0,12" />
+
+                                    <Grid Margin="0,0,0,12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="1.4*" />
+                                            <ColumnDefinition Width="14" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="CPU (VI XỬ LÝ)" Style="{StaticResource FieldLabelStyle}" />
+                                            <ComboBox x:Name="txtCpu" MinHeight="36" IsEditable="True" IsTextSearchEnabled="True" StaysOpenOnEdit="True"
+                                                      ToolTip="Gõ để nhập mới hoặc chọn nhanh từ các CPU đã nhập" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="HỆ ĐIỀU HÀNH" Style="{StaticResource FieldLabelStyle}" />
+                                            <ComboBox x:Name="txtOs" MinHeight="36" IsEditable="True" IsTextSearchEnabled="True" StaysOpenOnEdit="True"
+                                                      ToolTip="Gõ để nhập mới hoặc chọn nhanh từ các HĐH đã nhập" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <Grid Margin="0,0,0,12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="14" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="14" />
+                                            <ColumnDefinition Width="1.15*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="RAM (GB)" Style="{StaticResource FieldLabelStyle}" />
+                                            <TextBox x:Name="txtRamGb" MinHeight="36" Padding="10,4" VerticalContentAlignment="Center"
+                                                     local:TextBoxHelper.Placeholder="16" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="CHI TIẾT RAM" Style="{StaticResource FieldLabelStyle}" />
+                                            <ComboBox x:Name="txtRamDetail" MinHeight="36" IsEditable="True" IsTextSearchEnabled="True" StaysOpenOnEdit="True"
+                                                      ToolTip="VD: 2×8GB DDR4-3200" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4">
+                                            <TextBlock Text="GPU / CARD ĐỒ HỌA" Style="{StaticResource FieldLabelStyle}" />
+                                            <ComboBox x:Name="txtGpu" MinHeight="36" IsEditable="True" IsTextSearchEnabled="True" StaysOpenOnEdit="True"
+                                                      ToolTip="VD: Intel UHD 730 / RTX 3050" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <!-- Multi-Drive Storage Compact Dropdown + Frosted Glass Popup -->
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="1.25*" />
+                                            <ColumnDefinition Width="14" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="Ổ CỨNG (LOẠI · DUNG LƯỢNG · SỐ LƯỢNG)" Style="{StaticResource FieldLabelStyle}" />
+                                            <Button x:Name="btnStoragePicker" MinHeight="36" Padding="10,4"
+                                                    Style="{StaticResource AppSecondaryButtonStyle}"
+                                                    HorizontalContentAlignment="Stretch"
+                                                    Click="BtnStoragePicker_Click">
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Right" Text="▾" FontSize="11"
+                                                               VerticalAlignment="Center" Margin="8,0,0,0" Opacity="0.8" />
+                                                    <TextBlock x:Name="txtStoragePickerSummary" Text="Chưa chọn ổ cứng"
+                                                               FontSize="12.5" TextTrimming="CharacterEllipsis"
+                                                               VerticalAlignment="Center" />
+                                                </DockPanel>
+                                            </Button>
+
+                                            <Popup x:Name="StoragePickerPopup"
+                                                   PlacementTarget="{Binding ElementName=btnStoragePicker}"
+                                                   Placement="Bottom" StaysOpen="False" AllowsTransparency="True"
+                                                   VerticalOffset="2" HorizontalOffset="-18">
+                                                <Border Width="430" Margin="18,6,18,22"
+                                                        Background="{DynamicResource ThemePopupGlassBrush}"
+                                                        BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                                        BorderThickness="1" CornerRadius="12" Padding="14,12">
+                                                    <Border.Effect>
+                                                        <DropShadowEffect BlurRadius="18" ShadowDepth="6" Opacity="0.24" Color="#000000" />
+                                                    </Border.Effect>
+                                                    <StackPanel>
+                                                        <!-- Column Headers -->
+                                                        <Grid Margin="0,0,0,6">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="42" />
+                                                                <ColumnDefinition Width="105" />
+                                                                <ColumnDefinition Width="135" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Grid.Column="0" Text="CHỌN" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" />
+                                                            <TextBlock Grid.Column="1" Text="LOẠI Ổ CỨNG" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" />
+                                                            <TextBlock Grid.Column="2" Text="DUNG LƯỢNG / Ổ" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" />
+                                                            <TextBlock Grid.Column="3" Text="SỐ LƯỢNG" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" HorizontalAlignment="Center" />
+                                                        </Grid>
+
+                                                        <Border Height="1" Background="{DynamicResource ThemeBorderBrush}" Margin="0,0,0,8" />
+
+                                                        <!-- Row: NVMe -->
+                                                        <Grid Margin="0,0,0,8">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="42" />
+                                                                <ColumnDefinition Width="105" />
+                                                                <ColumnDefinition Width="135" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <CheckBox x:Name="chkNvme" Grid.Column="0" VerticalAlignment="Center"
+                                                                      Checked="DriveCheckBox_Changed" Unchecked="DriveCheckBox_Changed" Tag="Nvme" />
+                                                            <TextBlock Grid.Column="1" Text="NVMe" FontSize="12.5" FontWeight="SemiBold"
+                                                                       VerticalAlignment="Center" Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                                                            <ComboBox x:Name="cboNvmeCap" Grid.Column="2" MinHeight="30" Width="120" HorizontalAlignment="Left"
+                                                                      IsEditable="True" IsTextSearchEnabled="True" StaysOpenOnEdit="True"
+                                                                      SelectionChanged="DriveCapacity_Changed" LostFocus="DriveCapacity_LostFocus" />
+                                                            <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                                <Button Content="−" Width="26" Height="26" Padding="0" Style="{StaticResource AppSecondaryButtonStyle}"
+                                                                        FontWeight="Bold" Click="BtnDriveStep_Click" Tag="Nvme:-1" />
+                                                                <TextBox x:Name="txtNvmeCount" Text="0" Width="34" Height="26" Padding="2,0" Margin="4,0"
+                                                                         FontSize="12" TextAlignment="Center" VerticalContentAlignment="Center"
+                                                                         TextChanged="DriveCount_TextChanged" Tag="Nvme" />
+                                                                <Button Content="+" Width="26" Height="26" Padding="0" Style="{StaticResource AppSecondaryButtonStyle}"
+                                                                        FontWeight="Bold" Click="BtnDriveStep_Click" Tag="Nvme:+1" />
+                                                            </StackPanel>
+                                                        </Grid>
+
+                                                        <!-- Row: SSD (SATA) -->
+                                                        <Grid Margin="0,0,0,8">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="42" />
+                                                                <ColumnDefinition Width="105" />
+                                                                <ColumnDefinition Width="135" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <CheckBox x:Name="chkSata" Grid.Column="0" VerticalAlignment="Center"
+                                                                      Checked="DriveCheckBox_Changed" Unchecked="DriveCheckBox_Changed" Tag="Sata" />
+                                                            <TextBlock Grid.Column="1" Text="SSD (SATA)" FontSize="12.5" FontWeight="SemiBold"
+                                                                       VerticalAlignment="Center" Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                                                            <ComboBox x:Name="cboSataCap" Grid.Column="2" MinHeight="30" Width="120" HorizontalAlignment="Left"
+                                                                      IsEditable="True" IsTextSearchEnabled="True" StaysOpenOnEdit="True"
+                                                                      SelectionChanged="DriveCapacity_Changed" LostFocus="DriveCapacity_LostFocus" />
+                                                            <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                                <Button Content="−" Width="26" Height="26" Padding="0" Style="{StaticResource AppSecondaryButtonStyle}"
+                                                                        FontWeight="Bold" Click="BtnDriveStep_Click" Tag="Sata:-1" />
+                                                                <TextBox x:Name="txtSataCount" Text="0" Width="34" Height="26" Padding="2,0" Margin="4,0"
+                                                                         FontSize="12" TextAlignment="Center" VerticalContentAlignment="Center"
+                                                                         TextChanged="DriveCount_TextChanged" Tag="Sata" />
+                                                                <Button Content="+" Width="26" Height="26" Padding="0" Style="{StaticResource AppSecondaryButtonStyle}"
+                                                                        FontWeight="Bold" Click="BtnDriveStep_Click" Tag="Sata:+1" />
+                                                            </StackPanel>
+                                                        </Grid>
+
+                                                        <!-- Row: HDD (SATA) -->
+                                                        <Grid Margin="0,0,0,10">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="42" />
+                                                                <ColumnDefinition Width="105" />
+                                                                <ColumnDefinition Width="135" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <CheckBox x:Name="chkHdd" Grid.Column="0" VerticalAlignment="Center"
+                                                                      Checked="DriveCheckBox_Changed" Unchecked="DriveCheckBox_Changed" Tag="Hdd" />
+                                                            <TextBlock Grid.Column="1" Text="HDD (SATA)" FontSize="12.5" FontWeight="SemiBold"
+                                                                       VerticalAlignment="Center" Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                                                            <ComboBox x:Name="cboHddCap" Grid.Column="2" MinHeight="30" Width="120" HorizontalAlignment="Left"
+                                                                      IsEditable="True" IsTextSearchEnabled="True" StaysOpenOnEdit="True"
+                                                                      SelectionChanged="DriveCapacity_Changed" LostFocus="DriveCapacity_LostFocus" />
+                                                            <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                                <Button Content="−" Width="26" Height="26" Padding="0" Style="{StaticResource AppSecondaryButtonStyle}"
+                                                                        FontWeight="Bold" Click="BtnDriveStep_Click" Tag="Hdd:-1" />
+                                                                <TextBox x:Name="txtHddCount" Text="0" Width="34" Height="26" Padding="2,0" Margin="4,0"
+                                                                         FontSize="12" TextAlignment="Center" VerticalContentAlignment="Center"
+                                                                         TextChanged="DriveCount_TextChanged" Tag="Hdd" />
+                                                                <Button Content="+" Width="26" Height="26" Padding="0" Style="{StaticResource AppSecondaryButtonStyle}"
+                                                                        FontWeight="Bold" Click="BtnDriveStep_Click" Tag="Hdd:+1" />
+                                                            </StackPanel>
+                                                        </Grid>
+
+                                                        <Border Height="1" Background="{DynamicResource ThemeBorderBrush}" Margin="0,0,0,8" />
+
+                                                        <DockPanel>
+                                                            <Button DockPanel.Dock="Right" Content="Xong"
+                                                                    Style="{StaticResource AppPrimaryButtonStyle}"
+                                                                    MinHeight="30" Padding="14,2" FontSize="12"
+                                                                    Click="BtnStoragePopupDone_Click" />
+                                                            <TextBlock x:Name="txtPopupStorageTotal" Text="Tổng tự tính: 0 GB (0 ổ)"
+                                                                       FontSize="11.5" FontWeight="SemiBold"
+                                                                       Foreground="{DynamicResource ThemeAccentBrush}"
+                                                                       VerticalAlignment="Center" />
+                                                        </DockPanel>
+                                                    </StackPanel>
+                                                </Border>
+                                            </Popup>
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="GHI CHÚ / CHI TIẾT Ổ CỨNG" Style="{StaticResource FieldLabelStyle}" />
+                                            <ComboBox x:Name="txtStorageDetail" MinHeight="36" IsEditable="True" IsTextSearchEnabled="True" StaysOpenOnEdit="True"
+                                                      ToolTip="Ghi chú thêm nếu cần (VD: Samsung 980 Pro / WD Blue)" />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Card 2: Adaptive Form-Factor Section -->
+                            <Border Style="{StaticResource ElevatedCardStyle}" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,10">
+                                        <TextBlock x:Name="txtAdaptiveHint" DockPanel.Dock="Right" Text="" FontSize="11"
+                                                   Foreground="{DynamicResource ThemeTextMutedBrush}" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="txtAdaptiveTitle" Text="THÔNG TIN THEO LOẠI MÁY" FontSize="11" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource ThemeAccentBrush}" VerticalAlignment="Center" />
+                                    </DockPanel>
+
+                                    <!-- OEM / Pre-built Identity (Laptop + Mini PC / Industrial / Server only) -->
+                                    <Grid x:Name="pnlOemIdentity" Margin="0,0,0,12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="1.2*" />
+                                            <ColumnDefinition Width="14" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="MÃ / MODEL MÁY (OEM)" Style="{StaticResource FieldLabelStyle}" />
+                                            <ComboBox x:Name="txtModel" MinHeight="36" IsEditable="True" IsTextSearchEnabled="True" StaysOpenOnEdit="True"
+                                                      ToolTip="VD: ThinkPad T14 / OptiPlex Micro / Advantech IPC" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="SERIAL / SERVICE TAG" Style="{StaticResource FieldLabelStyle}" />
+                                            <TextBox x:Name="txtSerial" MinHeight="36" Padding="10,4" VerticalContentAlignment="Center"
+                                                     local:TextBoxHelper.Placeholder="VD: 8X9K2P3" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <!-- Desktop Modular Section (Desktop PC only) -->
+                                    <Grid x:Name="pnlDesktopModular" Margin="0,0,0,12" Visibility="Collapsed">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="1.3*" />
+                                            <ColumnDefinition Width="14" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="MAINBOARD" Style="{StaticResource FieldLabelStyle}" />
+                                            <ComboBox x:Name="txtMainboard" MinHeight="36" IsEditable="True" IsTextSearchEnabled="True" StaysOpenOnEdit="True"
+                                                      ToolTip="VD: ASUS B760M-A / Gigabyte H610M" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="VỎ MÁY / NHÃN THAM CHIẾU (TÙY CHỌN)" Style="{StaticResource FieldLabelStyle}" />
+                                            <TextBox x:Name="txtDesktopLabel" MinHeight="36" Padding="10,4" VerticalContentAlignment="Center"
+                                                     local:TextBoxHelper.Placeholder="VD: Case văn phòng / Custom build" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <!-- Laptop Specific Section (Laptop only) -->
+                                    <Grid x:Name="pnlLaptopOnly" Margin="0,0,0,12" Visibility="Collapsed">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="1.4*" />
+                                            <ColumnDefinition Width="14" />
+                                            <ColumnDefinition Width="140" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="MÀN HÌNH LAPTOP" Style="{StaticResource FieldLabelStyle}" />
+                                            <ComboBox x:Name="txtDisplaySpec" MinHeight="36" IsEditable="True" IsTextSearchEnabled="True" StaysOpenOnEdit="True"
+                                                      ToolTip="VD: 14&quot; FHD IPS" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="SỨC KHỎE PIN (%)" Style="{StaticResource FieldLabelStyle}" />
+                                            <TextBox x:Name="txtBatteryPercent" MinHeight="36" Padding="10,4" VerticalContentAlignment="Center"
+                                                     local:TextBoxHelper.Placeholder="0–100" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <!-- Warranty Dates (shared, subtle) -->
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="14" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="14" />
+                                            <ColumnDefinition Width="1.3*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="NGÀY MUA / LẮP RÁP" Style="{StaticResource FieldLabelStyle}" />
+                                            <DatePicker x:Name="dpPurchaseDate" MinHeight="36" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="HẠN BẢO HÀNH" Style="{StaticResource FieldLabelStyle}" />
+                                            <DatePicker x:Name="dpWarrantyUntil" MinHeight="36" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4">
+                                            <TextBlock Text="GHI CHÚ NÂNG CẤP / THAY THẾ LINH KIỆN" Style="{StaticResource FieldLabelStyle}" />
+                                            <TextBox x:Name="txtUpgradeNotes" MinHeight="36" Padding="10,4" VerticalContentAlignment="Center"
+                                                     local:TextBoxHelper.Placeholder="VD: 12/2025 nâng thêm RAM 8GB..." />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Compact Attached Components Strip -->
+                            <Border Background="{DynamicResource ThemeSubtleCardBrush}"
+                                    BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                    BorderThickness="1" CornerRadius="11" Padding="14,10">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Left" Text="Linh kiện đi kèm:  " FontSize="12" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource ThemeTextMutedBrush}" />
+                                    <TextBlock x:Name="txtAttachedComponents" Text="Không có" FontSize="12"
+                                               Foreground="{DynamicResource ThemeTextSecondaryBrush}" TextWrapping="Wrap" />
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -138,6 +138,8 @@ public partial class MainWindow : Window
         DashboardPage.Initialize(_watchlistMonitor, () => _appSettings);
         DashboardPage.OpenDeviceRequested += async dev => await NavigateToDeviceProfileAsync(dev);
         DashboardPage.NavigateToScanRequested += () => BtnNavigateScan_Click(this, new RoutedEventArgs());
+        HardwareInventoryPage.OpenDeviceProfileRequested += async dev => await NavigateToDeviceProfileAsync(dev);
+        DeviceManagementPage.OpenHardwareRequested += async dev => await NavigateToHardwareAsync(dev);
         ApplyCurrentTheme();
         BtnNavigateDashboard_Click(this, new RoutedEventArgs());
         Loaded += (_, _) =>
@@ -885,6 +887,11 @@ public partial class MainWindow : Window
             BtnNavigateDeviceManager_Click(this, new RoutedEventArgs());
             e.Handled = true;
         }
+        else if (MatchesShortcut("NavHardware", e))
+        {
+            BtnNavigateHardware_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+        }
         else if (MatchesShortcut("StartOrStopScan", e))
         {
             if (btnStopScan.IsEnabled) BtnStopScan_Click(this, new RoutedEventArgs());
@@ -897,6 +904,8 @@ public partial class MainWindow : Window
                 InfrastructureManagementPage.FocusSearchBox();
             else if (DeviceManagementPage.Visibility == Visibility.Visible)
                 DeviceManagementPage.FocusSearchBox();
+            else if (HardwareInventoryPage.Visibility == Visibility.Visible)
+                HardwareInventoryPage.FocusSearchBox();
             else
             {
                 txtScanResultsFilter.Focus();
@@ -910,6 +919,8 @@ public partial class MainWindow : Window
                 InfrastructureManagementPage.TriggerQuickSave();
             else if (DeviceManagementPage.Visibility == Visibility.Visible)
                 DeviceManagementPage.TriggerQuickSave();
+            else if (HardwareInventoryPage.Visibility == Visibility.Visible)
+                HardwareInventoryPage.TriggerQuickSave();
             e.Handled = true;
         }
         else if (MatchesShortcut("OpenDiagram3D", e))
@@ -1358,6 +1369,7 @@ public partial class MainWindow : Window
         InfrastructureManagementPage.Visibility = Visibility.Collapsed;
         InfrastructureManagementPage.SetPageActive(false);
         DeviceManagementPage.Visibility = Visibility.Collapsed;
+        HardwareInventoryPage.Visibility = Visibility.Collapsed;
         DashboardPage.Visibility = Visibility.Visible;
         SetActiveNavigation("dashboard");
         await DashboardPage.RefreshAsync(forceReload: false);
@@ -1367,6 +1379,7 @@ public partial class MainWindow : Window
     {
         PopupTransitionAnimation.Close(SubnetCalculatorPopup);
         DashboardPage.Visibility = Visibility.Collapsed;
+        HardwareInventoryPage.Visibility = Visibility.Collapsed;
         MainContentRoot.Visibility = Visibility.Visible;
         DeviceInventoryPage.Visibility = Visibility.Collapsed;
         InfrastructureManagementPage.Visibility = Visibility.Collapsed;
@@ -1380,6 +1393,7 @@ public partial class MainWindow : Window
     {
         PopupTransitionAnimation.Close(SubnetCalculatorPopup);
         DashboardPage.Visibility = Visibility.Collapsed;
+        HardwareInventoryPage.Visibility = Visibility.Collapsed;
         MainContentRoot.Visibility = Visibility.Collapsed;
         InfrastructureManagementPage.Visibility = Visibility.Collapsed;
         InfrastructureManagementPage.SetPageActive(false);
@@ -1395,6 +1409,7 @@ public partial class MainWindow : Window
     {
         PopupTransitionAnimation.Close(SubnetCalculatorPopup);
         DashboardPage.Visibility = Visibility.Collapsed;
+        HardwareInventoryPage.Visibility = Visibility.Collapsed;
         MainContentRoot.Visibility = Visibility.Collapsed;
         DeviceInventoryPage.Visibility = Visibility.Collapsed;
         DeviceManagementPage.Visibility = Visibility.Collapsed;
@@ -1411,6 +1426,7 @@ public partial class MainWindow : Window
     {
         PopupTransitionAnimation.Close(SubnetCalculatorPopup);
         DashboardPage.Visibility = Visibility.Collapsed;
+        HardwareInventoryPage.Visibility = Visibility.Collapsed;
         MainContentRoot.Visibility = Visibility.Collapsed;
         DeviceInventoryPage.Visibility = Visibility.Collapsed;
         InfrastructureManagementPage.Visibility = Visibility.Collapsed;
@@ -1422,12 +1438,44 @@ public partial class MainWindow : Window
         await DeviceManagementPage.ReloadFromStorageAsync();
     }
 
+    private async void BtnNavigateHardware_Click(object sender, RoutedEventArgs e)
+    {
+        PopupTransitionAnimation.Close(SubnetCalculatorPopup);
+        DashboardPage.Visibility = Visibility.Collapsed;
+        MainContentRoot.Visibility = Visibility.Collapsed;
+        DeviceInventoryPage.Visibility = Visibility.Collapsed;
+        InfrastructureManagementPage.Visibility = Visibility.Collapsed;
+        InfrastructureManagementPage.SetPageActive(false);
+        DeviceManagementPage.Visibility = Visibility.Collapsed;
+        HardwareInventoryPage.Visibility = Visibility.Visible;
+        MotionHelper.SlideFadeIn(HardwareInventoryPage, offsetX: 10, offsetY: 0, fromOpacity: 0.25, duration: TimeSpan.FromMilliseconds(180));
+        SetActiveNavigation("hardware");
+
+        await HardwareInventoryPage.RefreshAsync(forceReload: false);
+    }
+
+    private async Task NavigateToHardwareAsync(InventoryDevice device)
+    {
+        PopupTransitionAnimation.Close(SubnetCalculatorPopup);
+        DashboardPage.Visibility = Visibility.Collapsed;
+        MainContentRoot.Visibility = Visibility.Collapsed;
+        DeviceInventoryPage.Visibility = Visibility.Collapsed;
+        InfrastructureManagementPage.Visibility = Visibility.Collapsed;
+        InfrastructureManagementPage.SetPageActive(false);
+        DeviceManagementPage.Visibility = Visibility.Collapsed;
+        HardwareInventoryPage.Visibility = Visibility.Visible;
+        MotionHelper.SlideFadeIn(HardwareInventoryPage, offsetX: 10, offsetY: 0, fromOpacity: 0.25, duration: TimeSpan.FromMilliseconds(180));
+        SetActiveNavigation("hardware");
+
+        await HardwareInventoryPage.SelectDeviceAsync(device.DeviceId);
+    }
+
     private async Task NavigateToDeviceProfileAsync(InventoryDevice device)
     {
         PopupTransitionAnimation.Close(SubnetCalculatorPopup);
         MainContentRoot.Visibility = Visibility.Collapsed;
         DashboardPage.Visibility = Visibility.Collapsed;
-        DeviceInventoryPage.Visibility = Visibility.Collapsed;
+        HardwareInventoryPage.Visibility = Visibility.Collapsed;
         InfrastructureManagementPage.Visibility = Visibility.Collapsed;
         InfrastructureManagementPage.SetPageActive(false);
         DeviceManagementPage.Visibility = Visibility.Visible;
@@ -1506,6 +1554,7 @@ public partial class MainWindow : Window
         btnNavigateInventory.Tag = selectedPage == "inventory" ? "Active" : "Inactive";
         btnNavigateInfrastructure.Tag = selectedPage == "infrastructure" ? "Active" : "Inactive";
         btnNavigateDeviceManager.Tag = selectedPage == "devicemanager" ? "Active" : "Inactive";
+        btnNavigateHardware.Tag = selectedPage == "hardware" ? "Active" : "Inactive";
 
         Button activeBtn = selectedPage switch
         {
@@ -1513,6 +1562,7 @@ public partial class MainWindow : Window
             "inventory" => btnNavigateInventory,
             "infrastructure" => btnNavigateInfrastructure,
             "devicemanager" => btnNavigateDeviceManager,
+            "hardware" => btnNavigateHardware,
             _ => btnNavigateScan
         };
 
@@ -1669,6 +1719,7 @@ public partial class MainWindow : Window
             ThemeService.ApplyToResources(DashboardPage.Resources, p);
             DashboardPage.RefreshThemeBrushes();
         }
+        if (HardwareInventoryPage is not null) ThemeService.ApplyToResources(HardwareInventoryPage.Resources, p);
         if (InfrastructureManagementPage is not null) ThemeService.ApplyToResources(InfrastructureManagementPage.Resources, p);
         if (DeviceManagementPage is not null) ThemeService.ApplyToResources(DeviceManagementPage.Resources, p);
         if (DeviceInventoryPage is not null) ThemeService.ApplyToResources(DeviceInventoryPage.Resources, p);
