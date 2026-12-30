@@ -42,6 +42,7 @@ public partial class DashboardView : UserControl
     private int _realtimeIntervalSeconds = 5;
     private RealtimeScope _scope = RealtimeScope.AllIpsInSubnets;
     private string _statusFilter = "All";
+    private string _sortMode = "FixedIp";
     private string _searchFilter = string.Empty;
     private DispatcherTimer? _liveFilterDebounceTimer;
     private Storyboard? _livePulseStoryboard;
@@ -339,7 +340,7 @@ public partial class DashboardView : UserControl
             if (batch.SessionVersion != _realtimeMonitor.SessionVersion) return;
 
             ThemePaletteBrushes brushes = ResolveBrushes();
-            bool needRefilter = _statusFilter != "All";
+            bool needRefilter = _statusFilter != "All" || string.Equals(_sortMode, "IssueFirst", StringComparison.Ordinal);
             bool anyStateChanged = false;
 
             foreach (RealtimeTargetSnapshot snap in batch.Snapshots)
@@ -371,35 +372,44 @@ public partial class DashboardView : UserControl
     private void ApplyTileFilters()
     {
         string q = _searchFilter.Trim();
-        var filtered = _tileByIp.Values
-            .Where(t =>
-            {
-                if (_hideAvailableIps && t.TargetKind == RealtimeTargetKind.AvailableIp)
-                {
-                    return false;
-                }
+        IOrderedEnumerable<LiveIpTileVm> ordered = string.Equals(_sortMode, "IssueFirst", StringComparison.Ordinal)
+            ? _tileByIp.Values
+                .Where(MatchesFilter)
+                .OrderBy(t => t.IsWatchlisted ? 0 : 1)
+                .ThenBy(t => t.HealthSortRank)
+                .ThenBy(t => t.TargetKind == RealtimeTargetKind.AvailableIp ? 1 : 0)
+                .ThenBy(t => t.Ipv4SortKey)
+            : _tileByIp.Values
+                .Where(MatchesFilter)
+                .OrderBy(t => t.IsWatchlisted ? 0 : 1)
+                .ThenBy(t => t.TargetKind == RealtimeTargetKind.AvailableIp ? 1 : 0)
+                .ThenBy(t => t.Ipv4SortKey);
 
-                bool isQuietState = t.TargetKind is RealtimeTargetKind.AvailableIp or RealtimeTargetKind.DirectLocal or RealtimeTargetKind.InStorage;
-                bool statusMatch = _statusFilter switch
-                {
-                    "Online" => t.IsOnline == true,
-                    "Offline" => t.IsOnline == false && !isQuietState,
-                    "Issue" => t.HealthStatus is "Mất kết nối" or "Chập chờn" or "Suy hao" or "IP rảnh đang có máy!" or "USB đang Online LAN!" or "Lưu kho đang bật!",
-                    _ => true
-                };
-                if (!statusMatch) return false;
-                if (q.Length == 0) return true;
-                return t.IpAddress.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                       t.DisplayName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                       t.KindLabel.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                       t.Department.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                       t.NetworkCidr.Contains(q, StringComparison.OrdinalIgnoreCase);
-            })
-            .OrderBy(t => t.IsWatchlisted ? 0 : 1)
-            .ThenBy(t => t.HealthSortRank)
-            .ThenBy(t => t.TargetKind == RealtimeTargetKind.AvailableIp ? 1 : 0)
-            .ThenBy(t => t.Ipv4SortKey)
-            .ToList();
+        List<LiveIpTileVm> filtered = ordered.ToList();
+
+        bool MatchesFilter(LiveIpTileVm t)
+        {
+            if (_hideAvailableIps && t.TargetKind == RealtimeTargetKind.AvailableIp)
+            {
+                return false;
+            }
+
+            bool isQuietState = t.TargetKind is RealtimeTargetKind.AvailableIp or RealtimeTargetKind.DirectLocal or RealtimeTargetKind.InStorage;
+            bool statusMatch = _statusFilter switch
+            {
+                "Online" => t.IsOnline == true,
+                "Offline" => t.IsOnline == false && !isQuietState,
+                "Issue" => t.HealthStatus is "Mất kết nối" or "Chập chờn" or "Suy hao" or "IP rảnh đang có máy!" or "USB đang Online LAN!" or "Lưu kho đang bật!",
+                _ => true
+            };
+            if (!statusMatch) return false;
+            if (q.Length == 0) return true;
+            return t.IpAddress.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                   t.DisplayName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                   t.KindLabel.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                   t.Department.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                   t.NetworkCidr.Contains(q, StringComparison.OrdinalIgnoreCase);
+        }
 
         // Chỉ cập nhật tập hiển thị khi danh sách thực sự khác (1 thông báo Reset duy nhất thay vì Clear + N Add)
         if (!_visibleTiles.SequenceEqual(filtered))
@@ -727,6 +737,22 @@ public partial class DashboardView : UserControl
         _scope = RealtimeScope.WatchlistOnly;
         ApplyScopeButtonStyles();
         ReconfigureRealtimeTargets();
+    }
+
+    private void CboSortMode_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || cboSortMode?.SelectedItem is not ComboBoxItem { Tag: string tag })
+        {
+            return;
+        }
+
+        if (string.Equals(_sortMode, tag, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _sortMode = tag;
+        ApplyTileFilters();
     }
 
     private void CboRealtimeInterval_SelectionChanged(object sender, SelectionChangedEventArgs e)

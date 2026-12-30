@@ -241,6 +241,17 @@
                             </ComboBox>
                         </StackPanel>
 
+                        <!-- Sort Mode Selector -->
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <TextBlock Text="Sắp xếp:" FontSize="11.5" Foreground="{DynamicResource ThemeTextMutedBrush}"
+                                       VerticalAlignment="Center" Margin="0,0,5,0" />
+                            <ComboBox x:Name="cboSortMode" Width="156" MinHeight="30"
+                                      SelectionChanged="CboSortMode_SelectionChanged">
+                                <ComboBoxItem Content="IP tăng dần (Cố định)" Tag="FixedIp" IsSelected="True" />
+                                <ComboBoxItem Content="Sự cố lên đầu" Tag="IssueFirst" />
+                            </ComboBox>
+                        </StackPanel>
+
                         <!-- Live Filter -->
                         <TextBox x:Name="txtLiveFilter" Width="165" MinHeight="30" FontSize="12"
                                  VerticalContentAlignment="Center" Padding="8,2"
