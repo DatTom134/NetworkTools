@@ -278,11 +278,13 @@
                                                       Visibility="{Binding CheckVisibility}"
                                                       VerticalAlignment="Center" Margin="0,0,6,0"
                                                       Click="BatchCardCheckBox_Click" />
-                                            <Border DockPanel.Dock="Right" Background="{Binding BadgeBg}"
-                                                    CornerRadius="5" Padding="6,1" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding ProfileBadge}" FontSize="9.5" FontWeight="SemiBold"
-                                                           Foreground="{Binding BadgeFg}" />
-                                            </Border>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"
+                                                        VerticalAlignment="Center" Margin="6,0,0,0">
+                                                <Ellipse Width="6" Height="6" Fill="{Binding BadgeFg}"
+                                                         Margin="0,0,5,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding ProfileBadge}" FontSize="10.5" FontWeight="SemiBold"
+                                                           Foreground="{Binding BadgeFg}" VerticalAlignment="Center" />
+                                            </StackPanel>
                                             <TextBlock Text="{Binding Hostname}" FontSize="13" FontWeight="SemiBold"
                                                        Foreground="{DynamicResource ThemeTextPrimaryBrush}"
                                                        TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />

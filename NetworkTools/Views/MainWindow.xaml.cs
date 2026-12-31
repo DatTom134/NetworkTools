@@ -1693,6 +1693,10 @@ public partial class MainWindow : Window
             ? ToastHost.PresetOvershootPop
             : _appSettings.ToastAnimationStyle;
         ApplyCurrentTheme(animateTheme);
+        if (DashboardPage is not null)
+        {
+            _ = DashboardPage.RefreshAsync(forceReload: true);
+        }
     }
 
     private void ApplyCurrentTheme(bool animateTheme = false)
@@ -1723,7 +1727,11 @@ public partial class MainWindow : Window
             ThemeService.ApplyToResources(DashboardPage.Resources, p);
             DashboardPage.RefreshThemeBrushes();
         }
-        if (HardwareInventoryPage is not null) ThemeService.ApplyToResources(HardwareInventoryPage.Resources, p);
+        if (HardwareInventoryPage is not null)
+        {
+            ThemeService.ApplyToResources(HardwareInventoryPage.Resources, p);
+            HardwareInventoryPage.RefreshThemeBrushes();
+        }
         if (InfrastructureManagementPage is not null) ThemeService.ApplyToResources(InfrastructureManagementPage.Resources, p);
         if (DeviceManagementPage is not null) ThemeService.ApplyToResources(DeviceManagementPage.Resources, p);
         if (DeviceInventoryPage is not null) ThemeService.ApplyToResources(DeviceInventoryPage.Resources, p);

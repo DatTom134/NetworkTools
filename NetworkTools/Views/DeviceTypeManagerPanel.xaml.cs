@@ -14,12 +14,26 @@ namespace NetworkTools;
 
 public partial class DeviceTypeManagerPanel : UserControl
 {
+    public sealed record RoleOption(HardwareFormFactorRole Role, string Label)
+    {
+        public override string ToString() => Label;
+    }
+
+    private static readonly IReadOnlyList<RoleOption> HardwareRoleOptions = new[]
+    {
+        new RoleOption(HardwareFormFactorRole.None, "Không dùng"),
+        new RoleOption(HardwareFormFactorRole.DesktopModular, "Desktop"),
+        new RoleOption(HardwareFormFactorRole.Laptop, "Laptop"),
+        new RoleOption(HardwareFormFactorRole.PrebuiltBox, "MiniPC / IPC / Server")
+    };
+
     private readonly DeviceTypeService _typeService = new();
     private readonly DeviceInventoryService _inventoryService = new();
     private readonly ObservableCollection<DeviceTypeRowVm> _rows = new();
-    private List<string> _types = new();
+    private List<DeviceTypeDefinition> _definitions = new();
     private List<InventoryDevice> _devices = new();
-    private string? _pendingDeleteName;
+    private DeviceTypeDefinition? _pendingDelete;
+    private bool _isLoadingRows;
 
     public event Action? Closed;
     public event Action? InventoryChanged;
@@ -69,22 +83,46 @@ public partial class DeviceTypeManagerPanel : UserControl
 
     private async Task ReloadDataAsync()
     {
-        txtSummary.Text = "Đang tải...";
-        (List<string> types, List<InventoryDevice> devices) = await Task.Run(() =>
-            (_typeService.Load(), _inventoryService.Load()));
-
-        _types = types;
-        _devices = devices;
-
-        _rows.Clear();
-        foreach (string name in _types)
+        _isLoadingRows = true;
+        try
         {
-            int count = _devices.Count(d => string.Equals(d.DeviceType?.Trim(), name, StringComparison.OrdinalIgnoreCase));
-            bool locked = DeviceTypeService.IsSystemLocked(name);
-            _rows.Add(new DeviceTypeRowVm(name, count, !locked));
-        }
+            txtSummary.Text = "Đang tải...";
+            (List<DeviceTypeDefinition> defs, List<InventoryDevice> devices) = await Task.Run(() =>
+                (_typeService.LoadDefinitions(), _inventoryService.Load()));
 
-        txtSummary.Text = $"{_types.Count:N0} loại thiết bị · \"Chưa phân loại\" và \"Khác\" được khóa bảo vệ.";
+            _definitions = defs;
+            _devices = devices;
+
+            _rows.Clear();
+            foreach (DeviceTypeDefinition def in _definitions)
+            {
+                int count = _devices.Count(d =>
+                    (!string.IsNullOrWhiteSpace(d.DeviceTypeId) && string.Equals(d.DeviceTypeId.Trim(), def.Id, StringComparison.OrdinalIgnoreCase)) ||
+                    (string.IsNullOrWhiteSpace(d.DeviceTypeId) && string.Equals(d.DeviceType?.Trim(), def.Name, StringComparison.OrdinalIgnoreCase)));
+                bool locked = DeviceTypeService.IsSystemLocked(def);
+                _rows.Add(new DeviceTypeRowVm(def, count, !locked, HardwareRoleOptions));
+            }
+
+            int hwTypeCount = _definitions.Count(d => d.HardwareRole != HardwareFormFactorRole.None);
+            txtSummary.Text = $"{_definitions.Count:N0} loại thiết bị · {hwTypeCount:N0} loại bật Phần cứng.";
+        }
+        finally
+        {
+            _isLoadingRows = false;
+        }
+    }
+
+    private void CboHardwareRole_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isLoadingRows || sender is not ComboBox { Tag: DeviceTypeRowVm row } || !row.CanModify) return;
+
+        DeviceTypeDefinition? def = _definitions.FirstOrDefault(d => string.Equals(d.Id, row.Id, StringComparison.OrdinalIgnoreCase));
+        if (def is null || def.HardwareRole == row.SelectedRole) return;
+
+        def.HardwareRole = row.SelectedRole;
+        _typeService.SaveDefinitions(_definitions);
+        int hwTypeCount = _definitions.Count(d => d.HardwareRole != HardwareFormFactorRole.None);
+        txtSummary.Text = $"{_definitions.Count:N0} loại thiết bị · {hwTypeCount:N0} loại bật Phần cứng.";
     }
 
     private void TxtNewType_KeyDown(object sender, KeyEventArgs e)
@@ -100,16 +138,18 @@ public partial class DeviceTypeManagerPanel : UserControl
         string raw = txtNewType.Text?.Trim() ?? string.Empty;
         if (raw.Length == 0) return;
 
-        if (_types.Any(t => string.Equals(t, raw, StringComparison.OrdinalIgnoreCase)))
+        if (_definitions.Any(t => string.Equals(t.Name, raw, StringComparison.OrdinalIgnoreCase)))
         {
             ToastHost.Show("Đã tồn tại", $"Loại thiết bị \"{raw}\" đã có trong danh sách.", ToastKind.Warning);
             return;
         }
 
-        _types.Add(raw);
-        _typeService.Save(_types);
+        DeviceTypeDefinition created = DeviceTypeService.CreateDefinition(raw);
+        _definitions.Add(created);
+        _typeService.SaveDefinitions(_definitions);
         txtNewType.Clear();
-        ToastHost.Show("Đã thêm loại", $"Đã thêm \"{raw}\".", ToastKind.Success);
+        string hwHint = created.HardwareRole != HardwareFormFactorRole.None ? " (đã tự bật Phần cứng)" : string.Empty;
+        ToastHost.Show("Đã thêm loại", $"Đã thêm \"{raw}\"{hwHint}.", ToastKind.Success);
         await ReloadDataAsync();
     }
 
@@ -119,19 +159,37 @@ public partial class DeviceTypeManagerPanel : UserControl
 
         MessageBoxResult confirm = MessageBox.Show(
             Window.GetWindow(this),
-            $"Áp dụng bộ mẫu \"{preset.DisplayName}\"?\n\nLưu ý: Các loại đang có thiết bị sử dụng vẫn được giữ lại.",
+            $"Áp dụng bộ mẫu \"{preset.DisplayName}\"?\n\nLưu ý: Các loại đang có thiết bị sử dụng và cấu hình Phần cứng hiện có vẫn được giữ lại.",
             "Áp dụng bộ mẫu",
             MessageBoxButton.YesNo,
             MessageBoxImage.Question);
 
         if (confirm != MessageBoxResult.Yes) return;
 
-        var inUse = _devices
-            .Select(d => d.DeviceType?.Trim() ?? string.Empty)
-            .Where(s => s.Length > 0)
-            .Distinct(StringComparer.OrdinalIgnoreCase);
+        var existingByName = _definitions
+            .GroupBy(d => d.Name.Trim(), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
-        _typeService.Save(preset.Types.Concat(inUse));
+        var merged = new List<DeviceTypeDefinition>();
+        foreach (string name in preset.Types)
+        {
+            merged.Add(existingByName.TryGetValue(name.Trim(), out DeviceTypeDefinition? existing)
+                ? existing.Clone()
+                : DeviceTypeService.CreateDefinition(name));
+        }
+
+        foreach (DeviceTypeDefinition def in _definitions)
+        {
+            bool inUse = _devices.Any(d =>
+                string.Equals(d.DeviceTypeId?.Trim(), def.Id, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(d.DeviceType?.Trim(), def.Name, StringComparison.OrdinalIgnoreCase));
+            if (inUse && merged.All(m => !string.Equals(m.Name, def.Name, StringComparison.OrdinalIgnoreCase)))
+            {
+                merged.Add(def.Clone());
+            }
+        }
+
+        _typeService.SaveDefinitions(merged);
         HideDeletePanel();
         ToastHost.Show("Đã áp dụng mẫu", $"Đã nạp bộ mẫu \"{preset.DisplayName}\".", ToastKind.Success);
         await ReloadDataAsync();
@@ -148,12 +206,19 @@ public partial class DeviceTypeManagerPanel : UserControl
 
         if (confirm != MessageBoxResult.Yes) return;
 
-        var inUse = _devices
-            .Select(d => d.DeviceType?.Trim() ?? string.Empty)
-            .Where(s => s.Length > 0)
-            .Distinct(StringComparer.OrdinalIgnoreCase);
+        var merged = DeviceTypeService.BuildDefaultDefinitions();
+        foreach (DeviceTypeDefinition def in _definitions)
+        {
+            bool inUse = _devices.Any(d =>
+                string.Equals(d.DeviceTypeId?.Trim(), def.Id, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(d.DeviceType?.Trim(), def.Name, StringComparison.OrdinalIgnoreCase));
+            if (inUse && merged.All(m => !string.Equals(m.Name, def.Name, StringComparison.OrdinalIgnoreCase)))
+            {
+                merged.Add(def.Clone());
+            }
+        }
 
-        _typeService.Save(DeviceTypeService.DefaultTypes.Concat(inUse));
+        _typeService.SaveDefinitions(merged);
         HideDeletePanel();
         ToastHost.Show("Đã khôi phục", "Đã đưa danh sách loại thiết bị về mặc định.", ToastKind.Success);
         await ReloadDataAsync();
@@ -189,8 +254,8 @@ public partial class DeviceTypeManagerPanel : UserControl
             return;
         }
 
-        if (_types.Any(t => !string.Equals(t, oldName, StringComparison.OrdinalIgnoreCase) &&
-                            string.Equals(t, newName, StringComparison.OrdinalIgnoreCase)))
+        if (_definitions.Any(t => !string.Equals(t.Id, row.Id, StringComparison.OrdinalIgnoreCase) &&
+                                  string.Equals(t.Name, newName, StringComparison.OrdinalIgnoreCase)))
         {
             ToastHost.Show("Trùng tên", $"Loại thiết bị \"{newName}\" đã tồn tại.", ToastKind.Warning);
             return;
@@ -200,18 +265,16 @@ public partial class DeviceTypeManagerPanel : UserControl
         await Task.Run(() =>
         {
             List<InventoryDevice> latest = _inventoryService.Load();
-            updatedCount = DeviceTypeService.RenameInInventory(latest, oldName, newName);
+            updatedCount = DeviceTypeService.RenameInInventory(latest, row.Id, oldName, newName);
             if (updatedCount > 0) _inventoryService.Save(latest);
         });
 
-        for (int i = 0; i < _types.Count; i++)
+        DeviceTypeDefinition? target = _definitions.FirstOrDefault(d => string.Equals(d.Id, row.Id, StringComparison.OrdinalIgnoreCase));
+        if (target is not null)
         {
-            if (string.Equals(_types[i], oldName, StringComparison.OrdinalIgnoreCase))
-            {
-                _types[i] = newName;
-            }
+            target.Name = newName;
         }
-        _typeService.Save(_types);
+        _typeService.SaveDefinitions(_definitions);
         if (updatedCount > 0) InventoryChanged?.Invoke();
         ToastHost.Show("Đã đổi tên", $"\"{oldName}\" → \"{newName}\" ({updatedCount:N0} thiết bị).", ToastKind.Success);
         await ReloadDataAsync();
@@ -223,28 +286,30 @@ public partial class DeviceTypeManagerPanel : UserControl
 
         if (row.DeviceCount == 0)
         {
-            _types.RemoveAll(t => string.Equals(t, row.Name, StringComparison.OrdinalIgnoreCase));
-            _typeService.Save(_types);
+            _definitions.RemoveAll(t => string.Equals(t.Id, row.Id, StringComparison.OrdinalIgnoreCase));
+            _typeService.SaveDefinitions(_definitions);
             HideDeletePanel();
             ToastHost.Show("Đã xóa", $"Đã xóa loại \"{row.Name}\".", ToastKind.Success);
             await ReloadDataAsync();
             return;
         }
 
-        _pendingDeleteName = row.Name;
-        cboReplaceTarget.ItemsSource = _types
-            .Where(t => !string.Equals(t, row.Name, StringComparison.OrdinalIgnoreCase))
+        _pendingDelete = _definitions.FirstOrDefault(d => string.Equals(d.Id, row.Id, StringComparison.OrdinalIgnoreCase));
+        cboReplaceTarget.ItemsSource = _definitions
+            .Where(t => !string.Equals(t.Id, row.Id, StringComparison.OrdinalIgnoreCase))
             .ToList();
-        cboReplaceTarget.SelectedItem = DeviceTypeService.UnclassifiedType;
+        cboReplaceTarget.SelectedItem = _definitions.FirstOrDefault(t => string.Equals(t.Id, DeviceTypeService.UnclassifiedId, StringComparison.OrdinalIgnoreCase));
         txtDeletePrompt.Text = $"Có {row.DeviceCount:N0} thiết bị đang dùng \"{row.Name}\". Chọn loại thay thế:";
         pnlDeleteReplace.Visibility = Visibility.Visible;
     }
 
     private async void BtnConfirmDelete_Click(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(_pendingDeleteName)) return;
-        string targetName = _pendingDeleteName;
-        string replacement = cboReplaceTarget.SelectedItem as string ?? DeviceTypeService.UnclassifiedType;
+        if (_pendingDelete is null) return;
+        DeviceTypeDefinition target = _pendingDelete;
+        DeviceTypeDefinition? replacement = cboReplaceTarget.SelectedItem as DeviceTypeDefinition;
+        string replacementName = replacement?.Name ?? DeviceTypeService.UnclassifiedType;
+        string replacementId = replacement?.Id ?? DeviceTypeService.UnclassifiedId;
 
         btnConfirmDelete.IsEnabled = false;
         try
@@ -253,15 +318,15 @@ public partial class DeviceTypeManagerPanel : UserControl
             await Task.Run(() =>
             {
                 List<InventoryDevice> latest = _inventoryService.Load();
-                updatedCount = DeviceTypeService.ReplaceInInventory(latest, targetName, replacement);
+                updatedCount = DeviceTypeService.ReplaceInInventory(latest, target.Id, target.Name, replacementId, replacementName);
                 if (updatedCount > 0) _inventoryService.Save(latest);
             });
 
-            _types.RemoveAll(t => string.Equals(t, targetName, StringComparison.OrdinalIgnoreCase));
-            _typeService.Save(_types);
+            _definitions.RemoveAll(t => string.Equals(t.Id, target.Id, StringComparison.OrdinalIgnoreCase));
+            _typeService.SaveDefinitions(_definitions);
             if (updatedCount > 0) InventoryChanged?.Invoke();
             HideDeletePanel();
-            ToastHost.Show("Đã xóa", $"Đã chuyển {updatedCount:N0} thiết bị sang \"{replacement}\" và xóa \"{targetName}\".", ToastKind.Success);
+            ToastHost.Show("Đã xóa", $"Đã chuyển {updatedCount:N0} thiết bị sang \"{replacementName}\" và xóa \"{target.Name}\".", ToastKind.Success);
             await ReloadDataAsync();
         }
         finally
@@ -274,7 +339,7 @@ public partial class DeviceTypeManagerPanel : UserControl
 
     private void HideDeletePanel()
     {
-        _pendingDeleteName = null;
+        _pendingDelete = null;
         pnlDeleteReplace.Visibility = Visibility.Collapsed;
     }
 
@@ -282,14 +347,31 @@ public partial class DeviceTypeManagerPanel : UserControl
     {
         private bool _isEditing;
         private string _editText;
+        private HardwareFormFactorRole _selectedRole;
 
+        public string Id { get; }
         public string Name { get; }
         public int DeviceCount { get; }
         public bool CanModify { get; }
+        public IReadOnlyList<RoleOption> RoleOptions { get; }
         public string CountBadge => $"{DeviceCount:N0} TB";
         public Visibility LockBadgeVisibility => CanModify ? Visibility.Collapsed : Visibility.Visible;
+        public Visibility RolePickerVisibility => CanModify ? Visibility.Visible : Visibility.Hidden;
+        public double RoleOpacity => _selectedRole == HardwareFormFactorRole.None ? 0.62 : 1.0;
         public Visibility NormalVisibility => _isEditing ? Visibility.Collapsed : Visibility.Visible;
         public Visibility EditVisibility => _isEditing ? Visibility.Visible : Visibility.Collapsed;
+
+        public HardwareFormFactorRole SelectedRole
+        {
+            get => _selectedRole;
+            set
+            {
+                if (_selectedRole == value) return;
+                _selectedRole = value;
+                OnPropertyChanged(nameof(SelectedRole));
+                OnPropertyChanged(nameof(RoleOpacity));
+            }
+        }
 
         public bool IsEditing
         {
@@ -315,12 +397,15 @@ public partial class DeviceTypeManagerPanel : UserControl
             }
         }
 
-        public DeviceTypeRowVm(string name, int deviceCount, bool canModify)
+        public DeviceTypeRowVm(DeviceTypeDefinition def, int deviceCount, bool canModify, IReadOnlyList<RoleOption> roleOptions)
         {
-            Name = name;
+            Id = def.Id;
+            Name = def.Name;
             DeviceCount = deviceCount;
             CanModify = canModify;
-            _editText = name;
+            RoleOptions = roleOptions;
+            _editText = def.Name;
+            _selectedRole = def.HardwareRole;
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;

@@ -7,7 +7,7 @@
     <!-- Dark backdrop matching Department Manager -->
     <Grid x:Name="OverlayRoot" Background="#660F172A" MouseDown="OverlayRoot_MouseDown">
         <Border x:Name="PanelCard"
-                Width="520" MaxWidth="560" MaxHeight="620"
+                Width="600" MaxWidth="660" MaxHeight="650"
                 Background="{DynamicResource ThemePopupBgBrush}"
                 BorderBrush="{DynamicResource ThemeBorderBrush}"
                 BorderThickness="1"
@@ -22,15 +22,15 @@
             </Border.Effect>
 
             <DockPanel>
-                <!-- Header (không phân tầng) -->
+                <!-- Header -->
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
                     <Button DockPanel.Dock="Right" Content="✕" Width="30" Height="30" Padding="0"
                             Style="{StaticResource AppSecondaryButtonStyle}" Click="BtnClose_Click" />
                     <StackPanel>
                         <TextBlock Text="Quản lý Loại thiết bị" FontSize="16" FontWeight="SemiBold"
                                    Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
-                        <TextBlock Text="Thêm mới, đổi tên đồng bộ hoặc nạp bộ mẫu theo ngành nghề."
-                                   FontSize="11.5" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,2,0,0" />
+                        <TextBlock Text="Đổi tên tự do không lệch nhận dạng (mã Id cố định). Chọn bố cục Phần cứng cho từng loại để hiển thị ở trang Phần cứng (PC / Laptop)."
+                                   FontSize="11.5" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                     </StackPanel>
                 </DockPanel>
 
@@ -60,7 +60,7 @@
                             <ColumnDefinition Width="6" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <ComboBox x:Name="cboReplaceTarget" Grid.Column="0" MinHeight="34" />
+                        <ComboBox x:Name="cboReplaceTarget" Grid.Column="0" MinHeight="34" DisplayMemberPath="Name" />
                         <Button x:Name="btnConfirmDelete" Grid.Column="2" Content="Xác nhận xóa"
                                 Style="{StaticResource AppPrimaryButtonStyle}"
                                 MinHeight="34" Padding="12,0" Click="BtnConfirmDelete_Click" />
@@ -70,7 +70,7 @@
                     </Grid>
                 </Grid>
 
-                <!-- Preset Row (phẳng, không bọc Border lồng nhau) -->
+                <!-- Preset Row -->
                 <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -88,7 +88,7 @@
                             MinHeight="34" Padding="10,0" FontSize="12" Click="BtnResetDefault_Click" />
                 </Grid>
 
-                <!-- Add Row (phẳng) -->
+                <!-- Add Row -->
                 <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -97,16 +97,16 @@
                     </Grid.ColumnDefinitions>
                     <TextBox x:Name="txtNewType" Grid.Column="0" MinHeight="36" Padding="10,4"
                              VerticalContentAlignment="Center"
-                             local:TextBoxHelper.Placeholder="Nhập tên loại thiết bị mới (VD: PLC, Máy POS, Biến tần)..."
+                             local:TextBoxHelper.Placeholder="Nhập tên loại thiết bị mới (VD: PC, IPC, MiniPC, Smart Phone, PLC)..."
                              KeyDown="TxtNewType_KeyDown" />
                     <Button Grid.Column="2" Content="+ Thêm" Style="{StaticResource AppPrimaryButtonStyle}"
                             MinHeight="36" Padding="14,0" Click="BtnAddType_Click" />
                 </Grid>
 
-                <!-- ListBox phẳng (bỏ Border bọc ngoài thừa), mỗi dòng bo tròn 12px -->
+                <!-- ListBox phẳng, mỗi dòng bo tròn 12px -->
                 <ListBox x:Name="lstDeviceTypes"
                          BorderThickness="0" Background="Transparent"
-                         MaxHeight="370"
+                         MaxHeight="390"
                          ScrollViewer.VerticalScrollBarVisibility="Auto"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.ItemContainerStyle>
@@ -122,7 +122,7 @@
                                                 BorderBrush="{DynamicResource ThemeBorderBrush}"
                                                 BorderThickness="1"
                                                 CornerRadius="12"
-                                                Padding="12,9">
+                                                Padding="12,8">
                                             <ContentPresenter />
                                         </Border>
                                     </ControlTemplate>
@@ -139,8 +139,10 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
                                         <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
                                                    Foreground="{DynamicResource ThemeTextPrimaryBrush}"
                                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
@@ -148,14 +150,29 @@
                                                    FontSize="11" Foreground="{DynamicResource ThemeTextMutedBrush}"
                                                    VerticalAlignment="Center" />
                                     </StackPanel>
-                                    <TextBlock Grid.Column="1" Text="{Binding CountBadge}" FontSize="11.5" FontWeight="SemiBold"
+
+                                    <!-- Single Aligned Hardware Role Dropdown -->
+                                    <ComboBox Grid.Column="1" Width="156" MinHeight="30" FontSize="11.5"
+                                              Margin="0,0,10,0" VerticalAlignment="Center"
+                                              Opacity="{Binding RoleOpacity}"
+                                              Visibility="{Binding RolePickerVisibility}"
+                                              ItemsSource="{Binding RoleOptions}"
+                                              DisplayMemberPath="Label"
+                                              SelectedValuePath="Role"
+                                              SelectedValue="{Binding SelectedRole, Mode=TwoWay}"
+                                              SelectionChanged="CboHardwareRole_SelectionChanged"
+                                              ToolTip="Chọn bố cục hiển thị trong trang Phần cứng (PC / Laptop):&#x0a;• Không dùng: Ẩn khỏi trang Phần cứng (Switch, Camera, Smart Phone...)&#x0a;• Desktop: Ẩn Model OEM/Màn hình/Pin, hiện Mainboard&#x0a;• Laptop: Hiện Model OEM, Serial, Màn hình &amp; Pin&#x0a;• MiniPC / IPC / Server: Hiện Model OEM &amp; Serial, ẩn Màn hình &amp; Pin"
+                                              Tag="{Binding}" />
+
+                                    <TextBlock Grid.Column="2" Text="{Binding CountBadge}" FontSize="11.5" FontWeight="SemiBold"
                                                Foreground="{DynamicResource ThemeAccentBrush}"
-                                               VerticalAlignment="Center" Margin="10,0,10,0" />
-                                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                               VerticalAlignment="Center" Margin="0,0,10,0" MinWidth="46" TextAlignment="Right" />
+
+                                    <StackPanel Grid.Column="3" Orientation="Horizontal">
                                         <Button Content="✎" Width="28" Height="28" Padding="0" Margin="0,0,4,0"
                                                 Style="{StaticResource AppSecondaryButtonStyle}"
                                                 IsEnabled="{Binding CanModify}"
-                                                ToolTip="Đổi tên loại thiết bị (đồng bộ tất cả thiết bị)"
+                                                ToolTip="Đổi tên loại thiết bị (giữ nguyên Id và cấu hình phần cứng)"
                                                 Tag="{Binding}" Click="BtnStartRename_Click" />
                                         <Button Content="🗑" Width="28" Height="28" Padding="0"
                                                 Foreground="{DynamicResource ThemeDangerBrush}"

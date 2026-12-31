@@ -40,6 +40,8 @@ public sealed class AppSettings
     // Nhãn mặc định hệ thống (chỉ cho phép sửa tại Cài đặt)
     public string DefaultDepartmentLabel { get; set; } = "Chưa có bộ phận";
     public string DefaultDeviceTypeLabel { get; set; } = "Chưa phân loại";
+    // Số giờ giữ cảnh báo "Lưu kho / Chờ cấp" sau khi máy có phản hồi lại (1..720 giờ, mặc định 72 giờ = 3 ngày)
+    public int InStorageAlertRetentionHours { get; set; } = 72;
 
     // Onboarding & Quy trình việc cần làm
     public bool HasCompletedOnboarding { get; set; }
@@ -98,6 +100,7 @@ public sealed class AppSettings
             HasCompletedOnboarding = HasCompletedOnboarding,
             DefaultDepartmentLabel = string.IsNullOrWhiteSpace(DefaultDepartmentLabel) ? "Chưa có bộ phận" : DefaultDepartmentLabel.Trim(),
             DefaultDeviceTypeLabel = string.IsNullOrWhiteSpace(DefaultDeviceTypeLabel) ? "Chưa phân loại" : DefaultDeviceTypeLabel.Trim(),
+            InStorageAlertRetentionHours = Math.Clamp(InStorageAlertRetentionHours <= 0 ? 72 : InStorageAlertRetentionHours, 1, 720),
             LastBackupAt = LastBackupAt,
             CustomChecklistItems = CustomChecklistItems?
                 .Where(x => x is not null && !string.IsNullOrWhiteSpace(x.Title))

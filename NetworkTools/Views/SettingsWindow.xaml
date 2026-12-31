@@ -681,6 +681,20 @@
                                             <TextBox x:Name="txtDefaultDeviceTypeLabel" MinHeight="36" local:TextBoxHelper.Placeholder="Chưa phân loại" />
                                         </StackPanel>
                                     </Grid>
+                                    <Grid Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="220" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="GIỮ CẢNH BÁO LƯU KHO (GIỜ)" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource SettingsSecondaryTextBrush}" Margin="0,0,0,4" />
+                                            <TextBox x:Name="txtInStorageRetentionHours" MinHeight="36" local:TextBoxHelper.Placeholder="72"
+                                                     ToolTip="Số giờ giữ cảnh báo khi máy Lưu kho / Chờ cấp phản hồi lại (1–720 giờ, VD: 24, 72, 168)" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" VerticalAlignment="Bottom" Margin="12,0,0,8" FontSize="11.5"
+                                                   Foreground="{DynamicResource SettingsSecondaryTextBrush}" TextWrapping="Wrap"
+                                                   Text="Mặc định 72 giờ (3 ngày). Tự ẩn sớm khi chuyển sang Đang sử dụng hoặc bấm Bỏ qua." />
+                                    </Grid>
                                 </StackPanel>
                             </Border>
                             <Border Style="{StaticResource SettingsCardStyle}">

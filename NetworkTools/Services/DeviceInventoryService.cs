@@ -189,6 +189,7 @@ public sealed class DeviceInventoryService
         if (!string.Equals(baseline.MacAddress, current.MacAddress, StringComparison.Ordinal)) target.MacAddress = current.MacAddress;
         if (!string.Equals(baseline.Manufacturer, current.Manufacturer, StringComparison.Ordinal)) target.Manufacturer = current.Manufacturer;
         if (!string.Equals(baseline.DeviceType, current.DeviceType, StringComparison.Ordinal)) target.DeviceType = current.DeviceType;
+        if (!string.Equals(baseline.DeviceTypeId, current.DeviceTypeId, StringComparison.Ordinal)) target.DeviceTypeId = current.DeviceTypeId;
         if (!string.Equals(baseline.OpenTcpPorts, current.OpenTcpPorts, StringComparison.Ordinal)) target.OpenTcpPorts = current.OpenTcpPorts;
         if (baseline.TcpRefusedPortCount != current.TcpRefusedPortCount) target.TcpRefusedPortCount = current.TcpRefusedPortCount;
         if (baseline.Status != current.Status) target.Status = current.Status;
@@ -216,6 +217,10 @@ public sealed class DeviceInventoryService
         if (!HardwareProfile.AreEqual(baseline.Hardware, current.Hardware))
         {
             target.Hardware = current.Hardware?.HasAnyData == true ? current.Hardware.Clone() : null;
+        }
+        if (baseline.StorageAlertDismissedForSeenAt != current.StorageAlertDismissedForSeenAt)
+        {
+            target.StorageAlertDismissedForSeenAt = current.StorageAlertDismissedForSeenAt;
         }
 
         var baseAttrs = baseline.CustomAttributes ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

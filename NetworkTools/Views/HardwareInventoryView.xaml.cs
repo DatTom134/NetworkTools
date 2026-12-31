@@ -18,10 +18,12 @@ public partial class HardwareInventoryView : UserControl
 {
     private readonly DeviceInventoryService _inventoryService = new();
     private readonly DeviceAuditLogService _auditLogService = new();
+    private readonly DeviceTypeService _typeService = new();
     private readonly BatchObservableCollection<HardwareCardVm> _cards = new();
     private readonly HashSet<Guid> _checkedDeviceIds = new();
     private List<InventoryDevice> _allDevices = new();
     private List<InventoryDevice> _baselineSnapshot = new();
+    private List<DeviceTypeDefinition> _typeDefinitions = new();
     private InventoryDevice? _selectedDevice;
     private HardwareProfile? _copiedHardwareClipboard;
     private string? _lastStorageStamp;
@@ -49,12 +51,38 @@ public partial class HardwareInventoryView : UserControl
         StoragePickerPopup.Closed += (_, _) => _lastStoragePopupClosedTick = Environment.TickCount64;
         ApplyChipStyles();
         PreviewKeyDown += HardwareInventoryView_PreviewKeyDown;
+        DeviceTypeService.DeviceTypesChanged += OnDeviceTypesChanged;
+    }
+
+    private void OnDeviceTypesChanged()
+    {
+        Dispatcher.InvokeAsync(() =>
+        {
+            _typeDefinitions = _typeService.LoadDefinitions();
+            if (IsVisible && IsLoaded)
+            {
+                ApplyFiltersAndSummary();
+                if (_selectedDevice is not null)
+                {
+                    ApplyFormFactorLayout(ClassifyFormFactor(_selectedDevice));
+                }
+            }
+        });
     }
 
     public void FocusSearchBox()
     {
         txtSearch.Focus();
         txtSearch.SelectAll();
+    }
+
+    public void RefreshThemeBrushes()
+    {
+        ApplyChipStyles();
+        if (IsLoaded)
+        {
+            ApplyFiltersAndSummary();
+        }
     }
 
     public void TriggerQuickSave()
@@ -115,8 +143,10 @@ public partial class HardwareInventoryView : UserControl
             }
 
             List<InventoryDevice> loaded = await Task.Run(() => _inventoryService.Load());
+            List<DeviceTypeDefinition> defs = await Task.Run(() => _typeService.LoadDefinitions());
             _allDevices = loaded;
             _baselineSnapshot = loaded.Select(d => d.Clone()).ToList();
+            _typeDefinitions = defs;
             _lastStorageStamp = stamp;
 
             RebuildDepartmentFilter(loaded);
@@ -202,7 +232,9 @@ public partial class HardwareInventoryView : UserControl
         bool showAllTypes = chkShowAllTypes.IsChecked == true;
         DateTime now = DateTime.Now;
         List<InventoryDevice> scoped = _allDevices
-            .Where(d => d.IsManagedDevice && (showAllTypes || HardwareProfile.IsComputerDeviceType(d.DeviceType)))
+            .Where(d => d.IsManagedDevice &&
+                        (showAllTypes ||
+                         DeviceTypeService.ResolveHardwareRole(_typeDefinitions, d.DeviceTypeId, d.DeviceType) != HardwareFormFactorRole.None))
             .ToList();
 
         int total = scoped.Count;
@@ -240,11 +272,8 @@ public partial class HardwareInventoryView : UserControl
         Guid? prevSelectedId = _selectedDevice?.DeviceId;
 
         Brush accent = TryFindResource("ThemeAccentBrush") as Brush ?? Brushes.DodgerBlue;
-        Brush accentSoft = TryFindResource("ThemeAccentSoftBrush") as Brush ?? Brushes.AliceBlue;
         Brush warning = TryFindResource("ThemeWarningBrush") as Brush ?? Brushes.DarkOrange;
-        Brush warningSoft = TryFindResource("ThemeWarningSoftBrush") as Brush ?? Brushes.BlanchedAlmond;
         Brush success = TryFindResource("ThemeSuccessBrush") as Brush ?? Brushes.SeaGreen;
-        Brush successSoft = TryFindResource("ThemeSuccessSoftBrush") as Brush ?? Brushes.Honeydew;
 
         List<HardwareCardVm> filtered = scoped
             .Where(d =>
@@ -287,7 +316,6 @@ public partial class HardwareInventoryView : UserControl
                     : hw!.NeedsRamUpgrade ? "RAM ≤ 8G"
                     : hw.UsesHdd ? "HDD"
                     : "Đã nhập";
-                Brush badgeBg = !hasData ? warningSoft : (hw!.NeedsRamUpgrade || hw.UsesHdd ? accentSoft : successSoft);
                 Brush badgeFg = !hasData ? warning : (hw!.NeedsRamUpgrade || hw.UsesHdd ? accent : success);
 
                 string name = string.IsNullOrWhiteSpace(d.Hostname) || d.Hostname == "—" ? d.IpAddress : d.Hostname;
@@ -299,7 +327,7 @@ public partial class HardwareInventoryView : UserControl
                     : "Bấm để nhập cấu hình phần cứng...";
 
                 return new HardwareCardVm(
-                    d.DeviceId, name, sub, preview, badge, badgeBg, badgeFg,
+                    d.DeviceId, name, sub, preview, badge, badgeFg,
                     _isMultiSelectMode ? Visibility.Visible : Visibility.Collapsed,
                     _checkedDeviceIds.Contains(d.DeviceId));
             })
@@ -357,14 +385,15 @@ public partial class HardwareInventoryView : UserControl
         LoadDeviceIntoEditor(_selectedDevice);
     }
 
-    private static DeviceFormFactor ClassifyFormFactor(string? deviceType)
+    private DeviceFormFactor ClassifyFormFactor(InventoryDevice device)
     {
-        string t = deviceType?.Trim() ?? string.Empty;
-        if (string.Equals(t, "Laptop", StringComparison.OrdinalIgnoreCase))
-            return DeviceFormFactor.Laptop;
-        if (string.Equals(t, "Máy tính", StringComparison.OrdinalIgnoreCase))
-            return DeviceFormFactor.DesktopModular;
-        return DeviceFormFactor.PrebuiltBox;
+        HardwareFormFactorRole role = DeviceTypeService.ResolveHardwareRole(_typeDefinitions, device.DeviceTypeId, device.DeviceType);
+        return role switch
+        {
+            HardwareFormFactorRole.Laptop => DeviceFormFactor.Laptop,
+            HardwareFormFactorRole.DesktopModular => DeviceFormFactor.DesktopModular,
+            _ => DeviceFormFactor.PrebuiltBox
+        };
     }
 
     private void ApplyFormFactorLayout(DeviceFormFactor formFactor)
@@ -410,7 +439,7 @@ public partial class HardwareInventoryView : UserControl
         string ownerDept = string.IsNullOrWhiteSpace(device.OwnerDepartmentLine) ? "Chưa gán bộ phận / người dùng" : device.OwnerDepartmentLine;
         txtSelectedSub.Text = $"{device.IpAddress}  ·  {device.DeviceType}  ·  {ownerDept}";
 
-        DeviceFormFactor formFactor = ClassifyFormFactor(device.DeviceType);
+        DeviceFormFactor formFactor = ClassifyFormFactor(device);
         ApplyFormFactorLayout(formFactor);
 
         HardwareProfile hw = device.Hardware ?? new HardwareProfile();
@@ -667,7 +696,7 @@ public partial class HardwareInventoryView : UserControl
         int? hddGb = HardwareProfile.ParseCapacityToGb(cboHddCap.Text);
         int? computedStorageGb = HardwareProfile.ComputeTotalStorageGb(nvmeCount, nvmeGb, sataCount, sataGb, hddCount, hddGb);
 
-        DeviceFormFactor formFactor = ClassifyFormFactor(_selectedDevice.DeviceType);
+        DeviceFormFactor formFactor = ClassifyFormFactor(_selectedDevice);
         isValid = true;
         return new HardwareProfile
         {
@@ -1029,7 +1058,6 @@ public partial class HardwareInventoryView : UserControl
         public string Subtitle { get; }
         public string SpecPreview { get; }
         public string ProfileBadge { get; }
-        public Brush BadgeBg { get; }
         public Brush BadgeFg { get; }
         public Visibility CheckVisibility { get; }
         public bool IsChecked
@@ -1049,7 +1077,6 @@ public partial class HardwareInventoryView : UserControl
             string subtitle,
             string specPreview,
             string profileBadge,
-            Brush badgeBg,
             Brush badgeFg,
             Visibility checkVisibility,
             bool isChecked)
@@ -1059,7 +1086,6 @@ public partial class HardwareInventoryView : UserControl
             Subtitle = subtitle;
             SpecPreview = specPreview;
             ProfileBadge = profileBadge;
-            BadgeBg = badgeBg;
             BadgeFg = badgeFg;
             CheckVisibility = checkVisibility;
             _isChecked = isChecked;

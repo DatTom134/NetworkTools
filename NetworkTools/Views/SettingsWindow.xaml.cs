@@ -75,6 +75,7 @@ public partial class SettingsWindow : Window
         txtDefaultDeviceTypeLabel.Text = string.IsNullOrWhiteSpace(_currentSettings.DefaultDeviceTypeLabel)
             ? DeviceTypeService.UnclassifiedType
             : _currentSettings.DefaultDeviceTypeLabel;
+        txtInStorageRetentionHours.Text = Math.Clamp(_currentSettings.InStorageAlertRetentionHours <= 0 ? 72 : _currentSettings.InStorageAlertRetentionHours, 1, 720).ToString();
         ThemeService.ApplyToResources(Resources, ThemeService.CreatePalette(_currentSettings));
         LoadShortcutRows();
         ShowPage("general");
@@ -393,6 +394,9 @@ public partial class SettingsWindow : Window
             DefaultDeviceTypeLabel = string.IsNullOrWhiteSpace(txtDefaultDeviceTypeLabel.Text)
                 ? DeviceTypeService.UnclassifiedType
                 : txtDefaultDeviceTypeLabel.Text.Trim(),
+            InStorageAlertRetentionHours = int.TryParse(txtInStorageRetentionHours.Text?.Trim(), out int retHours)
+                ? Math.Clamp(retHours, 1, 720)
+                : 72,
             LastBackupAt = _currentSettings.LastBackupAt,
             CustomChecklistItems = _currentSettings.Clone().CustomChecklistItems
         };

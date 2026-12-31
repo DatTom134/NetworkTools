@@ -47,6 +47,12 @@ public sealed class InventoryDevice
     /// <summary>Cấu hình phần cứng tùy chọn cho PC / Laptop / Mini PC / IPC / Server (null nếu chưa khai báo).</summary>
     public HardwareProfile? Hardware { get; set; }
 
+    /// <summary>Mã định danh bất biến của loại thiết bị (DeviceTypeDefinition.Id), giúp đổi tên không lệch nhận dạng.</summary>
+    public string? DeviceTypeId { get; set; }
+
+    /// <summary>Mốc LastSeen mà IT đã bấm "Bỏ qua (Đang bảo trì)" cho cảnh báo máy Lưu kho hoạt động lại.</summary>
+    public DateTime? StorageAlertDismissedForSeenAt { get; set; }
+
     /// <summary>Trạng thái cấp phát IP: Đang sử dụng, Giữ chỗ / Tạm vắng, hoặc Rảnh (Available).</summary>
     public string AllocationState { get; set; } = "Đang sử dụng";
 
@@ -295,12 +301,14 @@ public sealed class InventoryDevice
             ? new Dictionary<string, string>(CustomAttributes, StringComparer.OrdinalIgnoreCase)
             : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase),
         Hardware = Hardware?.Clone(),
+        StorageAlertDismissedForSeenAt = StorageAlertDismissedForSeenAt,
         AdditionalIps = AdditionalIps is not null ? new List<string>(AdditionalIps) : new List<string>(),
         IpAddress = IpAddress,
         Hostname = Hostname,
         MacAddress = MacAddress,
         Manufacturer = Manufacturer,
         DeviceType = DeviceType,
+        DeviceTypeId = DeviceTypeId,
         OpenTcpPorts = OpenTcpPorts,
         TcpRefusedPortCount = TcpRefusedPortCount,
         Status = Status,

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
@@ -21,7 +22,9 @@ public sealed record DashboardIncident(
     string Detail,
     string Recommendation,
     Guid? PrimaryDeviceId,
-    string? IpAddress);
+    string? IpAddress,
+    bool CanDismiss = false,
+    DateTime? DetectedAt = null);
 
 public sealed record SubnetHealthItem(
     string NetworkCidr,
@@ -121,7 +124,7 @@ public static class DashboardAnalyticsService
                 if (conflictedIps.Contains(group.Key)) continue;
                 List<string> macs = group
                     .Select(b => b.MacAddress?.Trim() ?? string.Empty)
-                    .Where(m => m.Length > 0)
+                    .Where(HasRealMac)
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToList();
                 if (macs.Count < 2) continue;
@@ -193,6 +196,67 @@ public static class DashboardAnalyticsService
                     w.DeviceId,
                     w.IpAddress));
             }
+        }
+
+        // 3b) Máy "Lưu kho / Chờ cấp" hoạt động lại trong khoảng InStorageAlertRetentionHours (trực tiếp HOẶC khớp MAC khi đổi IP DHCP)
+        int retentionHours = Math.Clamp(settings.InStorageAlertRetentionHours <= 0 ? 72 : settings.InStorageAlertRetentionHours, 1, 720);
+        var devicesByMac = allDevices
+            .Where(d => HasRealMac(d.MacAddress))
+            .GroupBy(d => NormalizeMac(d.MacAddress), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
+
+        foreach (InventoryDevice stock in allDevices.Where(d =>
+                     string.Equals(d.AllocationState?.Trim(), DeviceDeletionHelper.InStorageState, StringComparison.OrdinalIgnoreCase)))
+        {
+            DateTime latestSeen = stock.LastSeen;
+            string? matchedNewIp = null;
+
+            if (HasRealMac(stock.MacAddress) &&
+                devicesByMac.TryGetValue(NormalizeMac(stock.MacAddress), out List<InventoryDevice>? sameMacList))
+            {
+                foreach (InventoryDevice other in sameMacList)
+                {
+                    if (other.DeviceId == stock.DeviceId) continue;
+                    if (other.LastSeen > latestSeen)
+                    {
+                        latestSeen = other.LastSeen;
+                        if (IsValidIpv4(other.IpAddress) &&
+                            !string.Equals(other.IpAddress?.Trim(), stock.IpAddress?.Trim(), StringComparison.OrdinalIgnoreCase))
+                        {
+                            matchedNewIp = other.IpAddress!.Trim();
+                        }
+                    }
+                }
+            }
+
+            if (latestSeen == DateTime.MinValue) continue;
+            double ageHours = (now - latestSeen).TotalHours;
+            if (ageHours < 0 || ageHours > retentionHours) continue;
+
+            // Bỏ qua nếu IT đã xác nhận "Đang bảo trì" cho đúng phiên hoạt động này.
+            if (stock.StorageAlertDismissedForSeenAt.HasValue && latestSeen <= stock.StorageAlertDismissedForSeenAt.Value)
+            {
+                continue;
+            }
+
+            transmissionIssues++;
+            string stockName = string.IsNullOrWhiteSpace(stock.Hostname) || stock.Hostname == "—"
+                ? (stock.IpAddress ?? "Thiết bị lưu kho")
+                : stock.Hostname.Trim();
+            string seenDetail = matchedNewIp is not null
+                ? $"Khớp MAC {stock.MacAddress} tại IP mới {matchedNewIp} lúc {latestSeen:HH:mm dd/MM/yyyy} (tự ẩn sau {retentionHours}h)."
+                : $"Phản hồi lúc {latestSeen:HH:mm dd/MM/yyyy} ({stock.IpAddress}) · tự ẩn sau {retentionHours}h.";
+
+            incidents.Add(new DashboardIncident(
+                IncidentSeverity.Warning,
+                "Lưu kho hoạt động",
+                stockName,
+                seenDetail,
+                "Nếu có nhân viên mới sử dụng, hãy cập nhật Người dùng / Bộ phận và chuyển sang Đang sử dụng.",
+                stock.DeviceId,
+                matchedNewIp ?? stock.IpAddress,
+                CanDismiss: true,
+                DetectedAt: latestSeen));
         }
 
         // 4) Sức khỏe dải mạng CIDR (bỏ qua "VPN / Từ xa", "Chưa gán dải mạng" và prefix ngoài [16..30])
@@ -298,10 +362,28 @@ public static class DashboardAnalyticsService
         IPAddress.TryParse(ip.Trim(), out IPAddress? parsed) &&
         parsed.AddressFamily == AddressFamily.InterNetwork;
 
-    private static bool HasRealMac(string? mac) =>
-        !string.IsNullOrWhiteSpace(mac) &&
-        mac.Trim() != "—" &&
-        !string.Equals(mac.Trim(), "Not scanned", StringComparison.OrdinalIgnoreCase);
+    private static bool HasRealMac(string? mac)
+    {
+        string compact = NormalizeMac(mac);
+        if (compact.Length != 12 || compact.Any(ch => !Uri.IsHexDigit(ch)))
+        {
+            return false;
+        }
+
+        if (compact.All(ch => ch == '0') || compact.All(ch => ch == 'F'))
+        {
+            return false;
+        }
+
+        byte firstOctet = byte.Parse(compact[..2], NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+        return (firstOctet & 1) == 0;
+    }
+
+    private static string NormalizeMac(string? mac) =>
+        (mac ?? string.Empty).Trim().Replace(":", string.Empty, StringComparison.Ordinal)
+            .Replace("-", string.Empty, StringComparison.Ordinal)
+            .Replace(".", string.Empty, StringComparison.Ordinal)
+            .ToUpperInvariant();
 
     private static bool TryParseUsableCidr(string cidr, out string ipText, out int prefix)
     {

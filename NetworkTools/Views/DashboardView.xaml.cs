@@ -505,7 +505,9 @@ public partial class DashboardView : UserControl
                 isCrit ? b.DangerSoft : b.WarningSoft,
                 isCrit ? b.DangerBorder : b.WarningBorder,
                 isCrit ? b.DangerSoft : b.WarningSoft,
-                isCrit ? b.Danger : b.Warning);
+                isCrit ? b.Danger : b.Warning,
+                i.CanDismiss ? Visibility.Visible : Visibility.Collapsed,
+                i.DetectedAt);
         }).ToList();
 
         pnlUnknownRecent.Visibility = snap.UnknownRecentDevices.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -827,6 +829,29 @@ public partial class DashboardView : UserControl
         }
     }
 
+    private async void BtnIncidentDismiss_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: IncidentRowVm vm } || !vm.DeviceId.HasValue) return;
+        Guid targetId = vm.DeviceId.Value;
+        DateTime dismissedAt = vm.DetectedAt ?? DateTime.Now;
+
+        List<InventoryDevice> baseline = _cachedDevices.Select(d => d.Clone()).ToList();
+        InventoryDevice? match = _cachedDevices.FirstOrDefault(d => d.DeviceId == targetId);
+        if (match is null) return;
+
+        match.StorageAlertDismissedForSeenAt = dismissedAt;
+        try
+        {
+            await Task.Run(() => _inventoryService.SaveMerged(baseline, _cachedDevices));
+            ToastHost.Show("Đã bỏ qua cảnh báo", $"Đã đánh dấu \"{match.Hostname}\" là đang bảo trì. Nếu máy bật lại ở phiên mới sẽ nhắc lại.", ToastKind.Info);
+            await RefreshAsync(forceReload: true);
+        }
+        catch (Exception ex)
+        {
+            ToastHost.Show("Không thể bỏ qua", ex.Message, ToastKind.Error);
+        }
+    }
+
     private void BtnIncidentOpenProfile_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: IncidentRowVm vm }) return;
@@ -1141,7 +1166,9 @@ public partial class DashboardView : UserControl
         Brush CardBg,
         Brush CardBorder,
         Brush BadgeBg,
-        Brush AccentFg);
+        Brush AccentFg,
+        Visibility DismissVisibility,
+        DateTime? DetectedAt);
 
     private sealed record UnknownDeviceVm(InventoryDevice Device, string Summary);
 

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Text.Json;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NetworkTools.Models;
 using NetworkTools.Services;
@@ -10,108 +12,116 @@ namespace NetworkTools.Tests;
 [TestClass]
 public sealed class DeviceTypeServiceTests
 {
-    [TestMethod]
-    public void Normalize_LocksSystemTypesAndDeduplicates()
-    {
-        List<string> result = DeviceTypeService.Normalize(new[] { "PLC", "plc", "  ", "Khác", "Chưa phân loại", "Biến tần" });
-
-        Assert.AreEqual(DeviceTypeService.UnclassifiedType, result[0]);
-        Assert.AreEqual(DeviceTypeService.OtherType, result[^1]);
-        Assert.HasCount(4, result);
-        Assert.AreEqual("PLC", result[1]);
-        Assert.AreEqual("Biến tần", result[2]);
-    }
+    private static string CreateTempFilePath() =>
+        Path.Combine(Path.GetTempPath(), $"nt-devtypes-{Guid.NewGuid():N}.json");
 
     [TestMethod]
-    public void MergeWithExtra_PreservesUnknownImportedTypeBeforeOther()
+    public void LoadDefinitions_MigratesLegacyStringArray_AndInfersHardwareRoles()
     {
-        List<string> merged = DeviceTypeService.MergeWithExtra(new[] { "Máy tính", "Switch" }, "Thiết bị y tế");
-
-        Assert.AreEqual(DeviceTypeService.UnclassifiedType, merged[0]);
-        Assert.AreEqual("Thiết bị y tế", merged[^2]);
-        Assert.AreEqual(DeviceTypeService.OtherType, merged[^1]);
-    }
-
-    [TestMethod]
-    public void RenameAndReplaceInInventory_UpdatesDevicesAndProtectsLockedTypes()
-    {
-        var devices = new List<InventoryDevice>
+        string path = CreateTempFilePath();
+        try
         {
-            new() { DeviceId = Guid.NewGuid(), DeviceType = "PLC" },
-            new() { DeviceId = Guid.NewGuid(), DeviceType = "plc" },
-            new() { DeviceId = Guid.NewGuid(), DeviceType = DeviceTypeService.UnclassifiedType }
+            var legacy = new[] { "Chưa phân loại", "PC", "IPC", "MiniPC", "Smart Phone", "Laptop", "Server", "Khác" };
+            File.WriteAllText(path, JsonSerializer.Serialize(legacy));
+
+            var service = new DeviceTypeService(path);
+            List<DeviceTypeDefinition> defs = service.LoadDefinitions();
+
+            Assert.AreEqual(HardwareFormFactorRole.DesktopModular, defs.Single(d => d.Name == "PC").HardwareRole);
+            Assert.AreEqual(HardwareFormFactorRole.PrebuiltBox, defs.Single(d => d.Name == "IPC").HardwareRole);
+            Assert.AreEqual(HardwareFormFactorRole.PrebuiltBox, defs.Single(d => d.Name == "MiniPC").HardwareRole);
+            Assert.AreEqual(HardwareFormFactorRole.Laptop, defs.Single(d => d.Name == "Laptop").HardwareRole);
+            Assert.AreEqual(HardwareFormFactorRole.PrebuiltBox, defs.Single(d => d.Name == "Server").HardwareRole);
+            Assert.AreEqual(HardwareFormFactorRole.None, defs.Single(d => d.Name == "Smart Phone").HardwareRole);
+            Assert.IsTrue(defs.Single(d => d.Name == "Chưa phân loại").IsSystemLocked);
+            Assert.IsTrue(defs.Single(d => d.Name == "Khác").IsSystemLocked);
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [TestMethod]
+    public void RenameInInventory_PreservesDeviceTypeIdAndHardwareRole_EvenWithCustomName()
+    {
+        var customDef = new DeviceTypeDefinition
+        {
+            Id = "custom-kiosk-01",
+            Name = "Kiosk cảm ứng",
+            HardwareRole = HardwareFormFactorRole.PrebuiltBox
+        };
+        var defs = DeviceTypeService.NormalizeDefinitions(new[] { customDef });
+        var dev = new InventoryDevice
+        {
+            DeviceId = Guid.NewGuid(),
+            IpAddress = "192.168.1.50",
+            DeviceTypeId = customDef.Id,
+            DeviceType = customDef.Name
         };
 
-        int renamed = DeviceTypeService.RenameInInventory(devices, "PLC", "Bộ điều khiển PLC");
-        Assert.AreEqual(2, renamed);
-        Assert.AreEqual("Bộ điều khiển PLC", devices[0].DeviceType);
-        Assert.AreEqual("Bộ điều khiển PLC", devices[1].DeviceType);
+        int renamed = DeviceTypeService.RenameInInventory(new[] { dev }, customDef.Id, customDef.Name, "Thiết bị sảnh A");
+        customDef.Name = "Thiết bị sảnh A";
 
-        // Không được phép đổi tên loại hệ thống
-        Assert.AreEqual(0, DeviceTypeService.RenameInInventory(devices, DeviceTypeService.UnclassifiedType, "Mới"));
-
-        int replaced = DeviceTypeService.ReplaceInInventory(devices, "Bộ điều khiển PLC", DeviceTypeService.UnclassifiedType);
-        Assert.AreEqual(2, replaced);
-        Assert.AreEqual(DeviceTypeService.UnclassifiedType, devices[0].DeviceType);
+        Assert.AreEqual(1, renamed);
+        Assert.AreEqual("custom-kiosk-01", dev.DeviceTypeId);
+        Assert.AreEqual("Thiết bị sảnh A", dev.DeviceType);
+        Assert.AreEqual(
+            HardwareFormFactorRole.PrebuiltBox,
+            DeviceTypeService.ResolveHardwareRole(defs, dev.DeviceTypeId, dev.DeviceType));
     }
 
     [TestMethod]
-    public void SaveAndLoad_PersistsCustomDeviceTypes()
+    public void ReplaceInInventory_UpdatesBothDeviceTypeIdAndName()
     {
-        string tempPath = Path.Combine(Path.GetTempPath(), $"nt-devtypes-{Guid.NewGuid():N}.json");
-        try
+        var dev = new InventoryDevice
         {
-            var svc = new DeviceTypeService(tempPath);
-            svc.Save(new[] { "PLC", "Máy POS", "IPTV" }, notify: false);
+            DeviceId = Guid.NewGuid(),
+            IpAddress = "192.168.1.51",
+            DeviceTypeId = "custom-old",
+            DeviceType = "Loại cũ"
+        };
 
-            List<string> loaded = svc.Load();
-            Assert.Contains("PLC", loaded);
-            Assert.Contains("Máy POS", loaded);
-            Assert.Contains("IPTV", loaded);
-            Assert.AreEqual(DeviceTypeService.UnclassifiedType, loaded[0]);
-            Assert.AreEqual(DeviceTypeService.OtherType, loaded[^1]);
-        }
-        finally
-        {
-            if (File.Exists(tempPath)) File.Delete(tempPath);
-        }
+        int count = DeviceTypeService.ReplaceInInventory(
+            new[] { dev },
+            removedTypeId: "custom-old",
+            removedName: "Loại cũ",
+            replacementTypeId: DeviceTypeService.UnclassifiedId,
+            replacementName: DeviceTypeService.UnclassifiedType);
+
+        Assert.AreEqual(1, count);
+        Assert.AreEqual(DeviceTypeService.UnclassifiedId, dev.DeviceTypeId);
+        Assert.AreEqual(DeviceTypeService.UnclassifiedType, dev.DeviceType);
     }
 
     [TestMethod]
-    public void DepartmentAndDeviceTypeDefaults_ProtectAndMigrateCleanly()
+    public void SaveByStringNames_PreservesExistingIdAndCustomHardwareRole()
     {
-        string prevDept = DepartmentService.DefaultLabel;
-        string prevType = DeviceTypeService.ActiveUnclassifiedLabel;
+        string path = CreateTempFilePath();
         try
         {
-            DepartmentService.DefaultLabel = DepartmentService.BuiltInDefaultDepartment;
-            Assert.AreEqual("Chưa có bộ phận", DepartmentService.ResolveEffective(null));
-            Assert.AreEqual("Chưa có bộ phận", DepartmentService.ResolveEffective("   "));
-            Assert.AreEqual("IT", DepartmentService.ResolveEffective("IT"));
-            Assert.IsTrue(DepartmentService.IsSystemDefault("Chưa có bộ phận"));
-            Assert.IsFalse(DepartmentService.IsSystemDefault("Kế toán"));
-
-            var devices = new List<InventoryDevice>
+            var service = new DeviceTypeService(path);
+            var defs = DeviceTypeService.NormalizeDefinitions(new[]
             {
-                new() { DeviceId = Guid.NewGuid(), Department = "" },
-                new() { DeviceId = Guid.NewGuid(), Department = "Chưa có bộ phận" },
-                new() { DeviceId = Guid.NewGuid(), Department = "Kế toán" }
-            };
-            int migrated = DepartmentService.RenameDefaultInInventory(devices, "Chưa có bộ phận", "Chưa phân bổ");
-            Assert.AreEqual(2, migrated);
-            Assert.AreEqual("Chưa phân bổ", devices[0].Department);
-            Assert.AreEqual("Chưa phân bổ", devices[1].Department);
-            Assert.AreEqual("Kế toán", devices[2].Department);
+                new DeviceTypeDefinition
+                {
+                    Id = "custom-station-99",
+                    Name = "Máy trạm Line 1",
+                    HardwareRole = HardwareFormFactorRole.DesktopModular
+                }
+            });
+            service.SaveDefinitions(defs, notify: false);
 
-            DeviceTypeService.SetActiveUnclassifiedLabel("Chưa gán loại");
-            Assert.IsTrue(DeviceTypeService.IsSystemLocked("Chưa gán loại"));
-            Assert.IsTrue(DeviceTypeService.IsSystemLocked(DeviceTypeService.OtherType));
-            Assert.IsFalse(DeviceTypeService.IsSystemLocked("Laptop"));
+            service.Save(new[] { "Chưa phân loại", "Máy trạm Line 1", "Switch", "Khác" }, notify: false);
+            List<DeviceTypeDefinition> reloaded = service.LoadDefinitions();
+
+            DeviceTypeDefinition station = reloaded.Single(d => d.Name == "Máy trạm Line 1");
+            Assert.AreEqual("custom-station-99", station.Id);
+            Assert.AreEqual(HardwareFormFactorRole.DesktopModular, station.HardwareRole);
         }
         finally
         {
-            DepartmentService.DefaultLabel = prevDept;
-            DeviceTypeService.SetActiveUnclassifiedLabel(prevType);
+            if (File.Exists(path)) File.Delete(path);
         }
     }
 }
