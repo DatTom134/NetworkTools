@@ -80,6 +80,10 @@ public partial class MainWindow : Window
         _ouiVendorLookupService = new OuiVendorLookupService();
         _deviceDiscoveryService = new DeviceDiscoveryService(_ouiVendorLookupService);
         _appSettings = AppSettingsService.Load();
+        DepartmentService.DefaultLabel = string.IsNullOrWhiteSpace(_appSettings.DefaultDepartmentLabel)
+            ? DepartmentService.BuiltInDefaultDepartment
+            : _appSettings.DefaultDepartmentLabel.Trim();
+        DeviceTypeService.SetActiveUnclassifiedLabel(_appSettings.DefaultDeviceTypeLabel);
         try { new DataBackupService().EnsureDataFolders(); } catch { }
         foreach (string cidr in _appSettings.RecentScanCidrs)
         {

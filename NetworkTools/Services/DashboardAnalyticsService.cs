@@ -236,7 +236,7 @@ public static class DashboardAnalyticsService
                 (d.LastSeen != DateTime.MinValue || HasRealMac(d.MacAddress)) &&
                 string.IsNullOrWhiteSpace(d.AssetTag) &&
                 string.IsNullOrWhiteSpace(d.Owner) &&
-                string.IsNullOrWhiteSpace(d.Department))
+                DepartmentService.IsSystemDefault(d.Department))
             .OrderByDescending(d => d.FirstSeen)
             .Take(20)
             .ToList();
@@ -250,7 +250,7 @@ public static class DashboardAnalyticsService
                 return missingType;
             }
             return missingType ||
-                   string.IsNullOrWhiteSpace(d.Department) ||
+                   DepartmentService.IsSystemDefault(d.Department) ||
                    string.IsNullOrWhiteSpace(d.Owner);
         });
 

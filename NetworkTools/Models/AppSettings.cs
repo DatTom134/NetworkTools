@@ -37,6 +37,10 @@ public sealed class AppSettings
     // Danh sách khóa cột xuất CSV gần nhất theo mã bảng
     public Dictionary<string, List<string>> LastCsvExportColumns { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+    // Nhãn mặc định hệ thống (chỉ cho phép sửa tại Cài đặt)
+    public string DefaultDepartmentLabel { get; set; } = "Chưa có bộ phận";
+    public string DefaultDeviceTypeLabel { get; set; } = "Chưa phân loại";
+
     // Onboarding & Quy trình việc cần làm
     public bool HasCompletedOnboarding { get; set; }
     public DateTime? LastBackupAt { get; set; }
@@ -92,6 +96,8 @@ public sealed class AppSettings
             HiddenGridColumns = CloneStringListDict(HiddenGridColumns),
             LastCsvExportColumns = CloneStringListDict(LastCsvExportColumns),
             HasCompletedOnboarding = HasCompletedOnboarding,
+            DefaultDepartmentLabel = string.IsNullOrWhiteSpace(DefaultDepartmentLabel) ? "Chưa có bộ phận" : DefaultDepartmentLabel.Trim(),
+            DefaultDeviceTypeLabel = string.IsNullOrWhiteSpace(DefaultDeviceTypeLabel) ? "Chưa phân loại" : DefaultDeviceTypeLabel.Trim(),
             LastBackupAt = LastBackupAt,
             CustomChecklistItems = CustomChecklistItems?
                 .Where(x => x is not null && !string.IsNullOrWhiteSpace(x.Title))

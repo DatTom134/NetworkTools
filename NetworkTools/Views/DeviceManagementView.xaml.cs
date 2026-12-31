@@ -60,7 +60,12 @@ public partial class DeviceManagementView : UserControl
         cmbEditDeviceType.ItemsSource = _deviceTypeOptions;
         cmbEditDeviceType.SelectedItem = DeviceTypeService.UnclassifiedType;
         DeviceTypeService.DeviceTypesChanged += OnDeviceTypesChanged;
-        Unloaded += (_, _) => DeviceTypeService.DeviceTypesChanged -= OnDeviceTypesChanged;
+        DeviceTypeModalPanel.InventoryChanged += OnDeviceTypeInventoryChanged;
+        Unloaded += (_, _) =>
+        {
+            DeviceTypeService.DeviceTypesChanged -= OnDeviceTypesChanged;
+            DeviceTypeModalPanel.InventoryChanged -= OnDeviceTypeInventoryChanged;
+        };
         cmbEditAllocationState.ItemsSource = AllocationStateOptions;
         cmbEditAllocationState.SelectedItem = "Đang sử dụng";
         RefreshDepartmentOptions();
@@ -88,6 +93,21 @@ public partial class DeviceManagementView : UserControl
         }));
     }
 
+    private async void OnDeviceTypeInventoryChanged()
+    {
+        Guid? editingId = _editingDevice?.DeviceId;
+        await ReloadFromStorageAsync();
+        if (editingId.HasValue)
+        {
+            InventoryDevice? refreshed = _devices.FirstOrDefault(d => d.DeviceId == editingId.Value);
+            if (refreshed is not null)
+            {
+                lstMasterDevices.SelectedItem = refreshed;
+                LoadDeviceIntoEditor(refreshed);
+            }
+        }
+    }
+
     private void ApplyDeviceTypeSelectionPreservingUnknown(string? deviceType)
     {
         string target = string.IsNullOrWhiteSpace(deviceType)
@@ -99,12 +119,9 @@ public partial class DeviceManagementView : UserControl
             ?? DeviceTypeService.UnclassifiedType;
     }
 
-    private void BtnManageDeviceTypes_Click(object sender, RoutedEventArgs e)
+    private async void BtnManageDeviceTypes_Click(object sender, RoutedEventArgs e)
     {
-        var window = new DeviceTypeManagerWindow { Owner = Window.GetWindow(this) };
-        window.ShowDialog();
-        _deviceTypeOptions = _deviceTypeService.Load();
-        ApplyDeviceTypeSelectionPreservingUnknown(cmbEditDeviceType.SelectedItem as string);
+        await DeviceTypeModalPanel.OpenAsync();
     }
 
     private void UpdateDepartmentModalSize(double viewWidth, double viewHeight)
@@ -416,7 +433,7 @@ public partial class DeviceManagementView : UserControl
         cmbEditAllocationState.SelectedItem = "Đang sử dụng";
         txtEditAssetTag.Clear();
         txtEditOwner.Clear();
-        cmbEditDepartment.Text = string.Empty;
+        cmbEditDepartment.Text = DepartmentService.DefaultLabel;
         txtEditLocation.Clear();
         txtEditCidr.Clear();
         txtEditMac.Clear();
@@ -466,12 +483,12 @@ public partial class DeviceManagementView : UserControl
         {
             string[] split = device.Owner.Split('/', 2, StringSplitOptions.TrimEntries);
             txtEditOwner.Text = split[0];
-            cmbEditDepartment.Text = split.Length > 1 ? split[1] : string.Empty;
+            cmbEditDepartment.Text = DepartmentService.ResolveEffective(split.Length > 1 ? split[1] : null);
         }
         else
         {
             txtEditOwner.Text = device.Owner;
-            cmbEditDepartment.Text = device.Department;
+            cmbEditDepartment.Text = DepartmentService.ResolveEffective(device.Department);
         }
         txtEditLocation.Text = device.Location;
         txtEditCidr.Text = device.NetworkCidr;
@@ -844,7 +861,7 @@ public partial class DeviceManagementView : UserControl
         target.Manufacturer = string.IsNullOrWhiteSpace(txtEditManufacturer.Text) ? "—" : txtEditManufacturer.Text.Trim();
         target.AssetTag = txtEditAssetTag.Text?.Trim() ?? string.Empty;
         target.Owner = txtEditOwner.Text?.Trim() ?? string.Empty;
-        target.Department = cmbEditDepartment.Text?.Trim() ?? string.Empty;
+        target.Department = DepartmentService.ResolveEffective(cmbEditDepartment.Text);
         target.Location = txtEditLocation.Text?.Trim() ?? string.Empty;
         target.Notes = txtEditNotes.Text?.Trim() ?? string.Empty;
         bool autoDisableWatchlist = DeviceDeletionHelper.ShouldAutoDisableWatchlist(target.AllocationState);
@@ -1262,9 +1279,15 @@ public partial class DeviceManagementView : UserControl
     private void RefreshDepartmentModalList()
     {
         _departmentRows.Clear();
+        string defaultLabel = DepartmentService.DefaultLabel;
+        int defaultCount = _devices.Count(d =>
+            string.IsNullOrWhiteSpace(d.Department) ||
+            string.Equals(d.Department.Trim(), defaultLabel, StringComparison.OrdinalIgnoreCase));
+        _departmentRows.Add(new DepartmentRow(defaultLabel, defaultCount, canModify: false));
+
         List<string> allDepts = _savedDepartments
             .Concat(_devices.Select(d => d.Department?.Trim() ?? string.Empty))
-            .Where(s => !string.IsNullOrEmpty(s))
+            .Where(s => !string.IsNullOrEmpty(s) && !DepartmentService.IsSystemDefault(s))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(s => s, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
@@ -1272,10 +1295,10 @@ public partial class DeviceManagementView : UserControl
         foreach (string dept in allDepts)
         {
             int count = _devices.Count(d => string.Equals(d.Department?.Trim(), dept, StringComparison.OrdinalIgnoreCase));
-            _departmentRows.Add(new DepartmentRow(dept, count));
+            _departmentRows.Add(new DepartmentRow(dept, count, canModify: true));
         }
 
-        txtDepartmentSummary.Text = $"{_departmentRows.Count:N0} bộ phận";
+        txtDepartmentSummary.Text = $"{_departmentRows.Count:N0} bộ phận · \"{defaultLabel}\" sửa tại Cài đặt.";
     }
 
     private void BtnManageDepartments_Click(object sender, RoutedEventArgs e)
@@ -1337,7 +1360,7 @@ public partial class DeviceManagementView : UserControl
 
     private void BtnStartRenameDepartment_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button { Tag: DepartmentRow row }) return;
+        if (sender is not Button { Tag: DepartmentRow row } || !row.CanModify) return;
         foreach (DepartmentRow item in _departmentRows)
         {
             item.IsEditing = ReferenceEquals(item, row);
@@ -1403,7 +1426,7 @@ public partial class DeviceManagementView : UserControl
 
     private async void BtnDeleteDepartment_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button { Tag: DepartmentRow row }) return;
+        if (sender is not Button { Tag: DepartmentRow row } || !row.CanModify) return;
         if (row.DeviceCount > 0)
         {
             MessageBoxResult confirm = MessageBox.Show(
@@ -1435,7 +1458,7 @@ public partial class DeviceManagementView : UserControl
 
         if (string.Equals(cmbEditDepartment.Text?.Trim(), row.Name, StringComparison.OrdinalIgnoreCase))
         {
-            cmbEditDepartment.Text = string.Empty;
+            cmbEditDepartment.Text = DepartmentService.DefaultLabel;
         }
 
         RefreshDepartmentOptions();
@@ -1458,15 +1481,18 @@ public partial class DeviceManagementView : UserControl
         private bool _isEditing;
         private string _editText;
 
-        public DepartmentRow(string name, int deviceCount)
+        public DepartmentRow(string name, int deviceCount, bool canModify = true)
         {
             Name = name;
             DeviceCount = deviceCount;
+            CanModify = canModify;
             _editText = name;
         }
 
         public string Name { get; }
         public int DeviceCount { get; }
+        public bool CanModify { get; }
+        public Visibility LockBadgeVisibility => CanModify ? Visibility.Collapsed : Visibility.Visible;
         public string CountBadge => $"{DeviceCount} thiết bị";
 
         public bool IsEditing

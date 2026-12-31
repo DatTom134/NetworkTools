@@ -299,6 +299,7 @@ public static class ThemeService
         SetBrush(resources, "ThemeWarningBorderBrush", p.IsDark ? ColorFromHex("#66FBBF24") : ColorFromHex("#FCD34D"), animate);
         SetBrush(resources, "ThemeSuccessBorderBrush", p.IsDark ? ColorFromHex("#6634D399") : ColorFromHex("#6EE7B7"), animate);
         SetBrush(resources, "ThemeDangerBorderBrush", p.IsDark ? ColorFromHex("#66FB7185") : ColorFromHex("#FDA4AF"), animate);
+        SetBrush(resources, "ThemeAccentBorderBrush", Color.FromArgb(p.IsDark ? (byte)115 : (byte)96, p.Accent.R, p.Accent.G, p.Accent.B), animate);
         SetBrush(resources, "ThemeScrollThumbBrush", p.IsDark ? ColorFromHex("#6694A3B8") : ColorFromHex("#5964748B"), animate);
         SetBrush(resources, "ThemeScrollThumbHoverBrush", p.IsDark ? ColorFromHex("#B3CBD5E1") : ColorFromHex("#99475569"), animate);
         SetBrush(resources, "ThemeScrollThumbDragBrush", p.IsDark ? ColorFromHex("#E65CC8FF") : ColorFromHex("#CC2563EB"), animate);

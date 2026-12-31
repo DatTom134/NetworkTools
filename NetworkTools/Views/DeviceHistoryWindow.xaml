@@ -87,10 +87,30 @@
                         </Grid>
                     </StackPanel>
 
-                    <ListBox x:Name="lstCustomAttributes" BorderThickness="1" BorderBrush="{DynamicResource ThemeBorderBrush}" Background="{DynamicResource ThemeInputBrush}" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                    <ListBox x:Name="lstCustomAttributes" BorderThickness="0" Background="Transparent" Padding="0"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="Margin" Value="0,0,0,6" />
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Focusable" Value="False" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border Background="{DynamicResource ThemeSubtleCardBrush}"
+                                                    BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                                    BorderThickness="1" CornerRadius="12" Padding="12,9">
+                                                <ContentPresenter />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Grid Margin="2,3">
+                                <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="1*" />
                                         <ColumnDefinition Width="1.2*" />

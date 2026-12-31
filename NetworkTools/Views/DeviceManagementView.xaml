@@ -605,10 +605,10 @@
                                 Click="BtnAddDepartment_Click" />
                     </Grid>
 
-                    <!-- Department List -->
+                    <!-- Department List (flat, no outer box layering) -->
                     <ListBox x:Name="lstDepartments"
-                             BorderThickness="1" BorderBrush="{DynamicResource ThemeBorderBrush}" Background="{DynamicResource ThemeSubtleCardBrush}"
-                             Padding="6" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                             BorderThickness="0" Background="Transparent"
+                             Padding="0" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem">
                                 <Setter Property="Padding" Value="0" />
@@ -618,7 +618,7 @@
                                 <Setter Property="Template">
                                     <Setter.Value>
                                         <ControlTemplate TargetType="ListBoxItem">
-                                            <Border Background="{DynamicResource ThemeCardBrush}" BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10,8">
+                                            <Border Background="{DynamicResource ThemeCardBrush}" BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="12,9">
                                                 <ContentPresenter />
                                             </Border>
                                         </ControlTemplate>
@@ -636,16 +636,21 @@
                                             <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextPrimaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextPrimaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Visibility="{Binding LockBadgeVisibility}" Text=" · Hệ thống" FontSize="11" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" />
+                                        </StackPanel>
                                         <Border Grid.Column="1" Background="{DynamicResource ThemeAccentSoftBrush}" BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="8,0" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding CountBadge}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ThemeAccentBrush}" />
                                         </Border>
                                         <StackPanel Grid.Column="2" Orientation="Horizontal">
                                             <Button Content="✎" Width="28" Height="28" Padding="0" Margin="0,0,4,0"
-                                                    Style="{StaticResource AppSecondaryButtonStyle}" ToolTip="Đổi tên bộ phận (cập nhật cho tất cả thiết bị)"
+                                                    Style="{StaticResource AppSecondaryButtonStyle}" IsEnabled="{Binding CanModify}"
+                                                    ToolTip="Đổi tên bộ phận (cập nhật cho tất cả thiết bị)"
                                                     Tag="{Binding}" Click="BtnStartRenameDepartment_Click" />
                                             <Button Content="🗑" Width="28" Height="28" Padding="0" Foreground="{DynamicResource ThemeDangerBrush}"
-                                                    Style="{StaticResource AppSecondaryButtonStyle}" ToolTip="Xóa bộ phận khỏi danh mục"
+                                                    Style="{StaticResource AppSecondaryButtonStyle}" IsEnabled="{Binding CanModify}"
+                                                    ToolTip="Xóa bộ phận khỏi danh mục"
                                                     Tag="{Binding}" Click="BtnDeleteDepartment_Click" />
                                         </StackPanel>
                                     </Grid>
@@ -854,5 +859,8 @@
                 </StackPanel>
             </Border>
         </Grid>
+
+        <!-- Fixed Backdrop Popup: Device Type Manager -->
+        <local:DeviceTypeManagerPanel x:Name="DeviceTypeModalPanel" Grid.RowSpan="2" Panel.ZIndex="130" />
     </Grid>
 </UserControl>

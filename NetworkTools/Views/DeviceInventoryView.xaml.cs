@@ -322,13 +322,27 @@ public partial class DeviceInventoryView : UserControl
         btnStopSelectedInventoryPing.IsEnabled = busy;
     }
 
+    private static bool IsValidIpv4(string? ip) =>
+        !string.IsNullOrWhiteSpace(ip) &&
+        System.Net.IPAddress.TryParse(ip.Trim(), out System.Net.IPAddress? parsed) &&
+        parsed.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork;
+
     private async void BtnPingSelected_Click(object sender, RoutedEventArgs e)
     {
         if (_selectedPingCancellationTokenSource is not null) return;
         InventoryDevice[] selectedDevices = itemsDeviceCards.SelectedItems.OfType<InventoryDevice>().ToArray();
-        string[] selectedIps = selectedDevices.Select(device => device.IpAddress)
-            .Where(ip => !string.IsNullOrWhiteSpace(ip)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        if (selectedIps.Length == 0) return;
+        string[] selectedIps = selectedDevices.Select(device => device.IpAddress?.Trim() ?? string.Empty)
+            .Where(IsValidIpv4).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        int skippedCount = selectedDevices.Count(d => !IsValidIpv4(d.IpAddress));
+        if (selectedIps.Length == 0)
+        {
+            ToastHost.Show("Không có IP hợp lệ", "Các thiết bị đang chọn đều chưa có địa chỉ IPv4 để Ping.", ToastKind.Warning);
+            return;
+        }
+        if (skippedCount > 0)
+        {
+            ToastHost.Show("Đã bỏ qua thiết bị không có IP", $"Bỏ qua {skippedCount:N0} thiết bị chưa có IPv4 hợp lệ; đang Ping {selectedIps.Length:N0} IP.", ToastKind.Info);
+        }
         if (selectedIps.Length > SelectedIpPingService.MAX_SELECTED_IPS)
         {
             MessageBox.Show(Window.GetWindow(this),

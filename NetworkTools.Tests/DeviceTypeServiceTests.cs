@@ -76,4 +76,42 @@ public sealed class DeviceTypeServiceTests
             if (File.Exists(tempPath)) File.Delete(tempPath);
         }
     }
+
+    [TestMethod]
+    public void DepartmentAndDeviceTypeDefaults_ProtectAndMigrateCleanly()
+    {
+        string prevDept = DepartmentService.DefaultLabel;
+        string prevType = DeviceTypeService.ActiveUnclassifiedLabel;
+        try
+        {
+            DepartmentService.DefaultLabel = DepartmentService.BuiltInDefaultDepartment;
+            Assert.AreEqual("Chưa có bộ phận", DepartmentService.ResolveEffective(null));
+            Assert.AreEqual("Chưa có bộ phận", DepartmentService.ResolveEffective("   "));
+            Assert.AreEqual("IT", DepartmentService.ResolveEffective("IT"));
+            Assert.IsTrue(DepartmentService.IsSystemDefault("Chưa có bộ phận"));
+            Assert.IsFalse(DepartmentService.IsSystemDefault("Kế toán"));
+
+            var devices = new List<InventoryDevice>
+            {
+                new() { DeviceId = Guid.NewGuid(), Department = "" },
+                new() { DeviceId = Guid.NewGuid(), Department = "Chưa có bộ phận" },
+                new() { DeviceId = Guid.NewGuid(), Department = "Kế toán" }
+            };
+            int migrated = DepartmentService.RenameDefaultInInventory(devices, "Chưa có bộ phận", "Chưa phân bổ");
+            Assert.AreEqual(2, migrated);
+            Assert.AreEqual("Chưa phân bổ", devices[0].Department);
+            Assert.AreEqual("Chưa phân bổ", devices[1].Department);
+            Assert.AreEqual("Kế toán", devices[2].Department);
+
+            DeviceTypeService.SetActiveUnclassifiedLabel("Chưa gán loại");
+            Assert.IsTrue(DeviceTypeService.IsSystemLocked("Chưa gán loại"));
+            Assert.IsTrue(DeviceTypeService.IsSystemLocked(DeviceTypeService.OtherType));
+            Assert.IsFalse(DeviceTypeService.IsSystemLocked("Laptop"));
+        }
+        finally
+        {
+            DepartmentService.DefaultLabel = prevDept;
+            DeviceTypeService.SetActiveUnclassifiedLabel(prevType);
+        }
+    }
 }

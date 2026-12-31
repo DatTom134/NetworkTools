@@ -1119,11 +1119,40 @@
 
                     <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,2,0,8" />
                     <TextBlock x:Name="lblFreeIpSummary" Text="Chọn dải CIDR rồi bấm Kiểm tra." FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ThemeAccentBrush}" Margin="0,0,0,6" />
-                    <ListBox x:Name="lstFreeIps" MaxHeight="200" SelectionMode="Extended" BorderThickness="1" BorderBrush="{DynamicResource ThemeBorderBrush}" Background="{DynamicResource ThemeCardBrush}"
-                             ScrollViewer.VerticalScrollBarVisibility="Auto">
+                    <ListBox x:Name="lstFreeIps" MaxHeight="200" SelectionMode="Extended"
+                             BorderThickness="0" Background="Transparent" Padding="0"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="Margin" Value="0,0,0,6" />
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border x:Name="RowRoot"
+                                                    Background="{DynamicResource ThemeCardBrush}"
+                                                    BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                                    BorderThickness="1" CornerRadius="12" Padding="12,8" Cursor="Hand">
+                                                <ContentPresenter />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="RowRoot" Property="BorderBrush" Value="{DynamicResource ThemeAccentBorderBrush}" />
+                                                </Trigger>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="RowRoot" Property="Background" Value="{DynamicResource ThemeAccentSoftBrush}" />
+                                                    <Setter TargetName="RowRoot" Property="BorderBrush" Value="{DynamicResource ThemeAccentBrush}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Grid Margin="2,2">
+                                <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />

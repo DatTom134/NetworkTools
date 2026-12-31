@@ -17,8 +17,12 @@ public sealed class DeviceTypeService
 {
     public const string UnclassifiedType = "Chưa phân loại";
     public const string OtherType = "Khác";
+    public static string ActiveUnclassifiedLabel { get; private set; } = UnclassifiedType;
 
-    private static readonly string[] SystemLockedTypes = { UnclassifiedType, OtherType };
+    public static void SetActiveUnclassifiedLabel(string? label)
+    {
+        ActiveUnclassifiedLabel = string.IsNullOrWhiteSpace(label) ? UnclassifiedType : label.Trim();
+    }
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
@@ -100,7 +104,9 @@ public sealed class DeviceTypeService
     {
         if (string.IsNullOrWhiteSpace(typeName)) return false;
         string trimmed = typeName.Trim();
-        return SystemLockedTypes.Any(s => string.Equals(s, trimmed, StringComparison.OrdinalIgnoreCase));
+        return string.Equals(trimmed, UnclassifiedType, StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(trimmed, ActiveUnclassifiedLabel, StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(trimmed, OtherType, StringComparison.OrdinalIgnoreCase);
     }
 
     public List<string> Load()

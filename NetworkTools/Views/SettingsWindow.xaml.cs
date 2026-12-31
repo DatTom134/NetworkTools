@@ -69,6 +69,12 @@ public partial class SettingsWindow : Window
             : $"Phiên bản {version.Major}.{version.Minor}.{version.Build}";
 
         LoadThemeControls();
+        txtDefaultDepartmentLabel.Text = string.IsNullOrWhiteSpace(_currentSettings.DefaultDepartmentLabel)
+            ? DepartmentService.BuiltInDefaultDepartment
+            : _currentSettings.DefaultDepartmentLabel;
+        txtDefaultDeviceTypeLabel.Text = string.IsNullOrWhiteSpace(_currentSettings.DefaultDeviceTypeLabel)
+            ? DeviceTypeService.UnclassifiedType
+            : _currentSettings.DefaultDeviceTypeLabel;
         ThemeService.ApplyToResources(Resources, ThemeService.CreatePalette(_currentSettings));
         LoadShortcutRows();
         ShowPage("general");
@@ -381,13 +387,54 @@ public partial class SettingsWindow : Window
             HiddenGridColumns = _currentSettings.Clone().HiddenGridColumns,
             LastCsvExportColumns = _currentSettings.Clone().LastCsvExportColumns,
             HasCompletedOnboarding = _currentSettings.HasCompletedOnboarding,
+            DefaultDepartmentLabel = string.IsNullOrWhiteSpace(txtDefaultDepartmentLabel.Text)
+                ? DepartmentService.BuiltInDefaultDepartment
+                : txtDefaultDepartmentLabel.Text.Trim(),
+            DefaultDeviceTypeLabel = string.IsNullOrWhiteSpace(txtDefaultDeviceTypeLabel.Text)
+                ? DeviceTypeService.UnclassifiedType
+                : txtDefaultDeviceTypeLabel.Text.Trim(),
             LastBackupAt = _currentSettings.LastBackupAt,
             CustomChecklistItems = _currentSettings.Clone().CustomChecklistItems
         };
 
         try
         {
+            string oldDeptDefault = DepartmentService.DefaultLabel;
+            string newDeptDefault = updatedSettings.DefaultDepartmentLabel;
+            string oldTypeDefault = DeviceTypeService.ActiveUnclassifiedLabel;
+            string newTypeDefault = updatedSettings.DefaultDeviceTypeLabel;
+
             AppSettingsService.Save(updatedSettings);
+
+            bool deptChanged = !string.Equals(oldDeptDefault, newDeptDefault, StringComparison.Ordinal);
+            bool typeChanged = !string.Equals(oldTypeDefault, newTypeDefault, StringComparison.Ordinal);
+            if (deptChanged || typeChanged)
+            {
+                var invService = new DeviceInventoryService();
+                List<InventoryDevice> devices = invService.Load();
+                int changedCount = 0;
+                if (deptChanged)
+                {
+                    changedCount += DepartmentService.RenameDefaultInInventory(devices, oldDeptDefault, newDeptDefault);
+                }
+                if (typeChanged)
+                {
+                    foreach (InventoryDevice d in devices)
+                    {
+                        if (string.IsNullOrWhiteSpace(d.DeviceType) ||
+                            string.Equals(d.DeviceType.Trim(), oldTypeDefault, StringComparison.OrdinalIgnoreCase))
+                        {
+                            d.DeviceType = newTypeDefault;
+                            changedCount++;
+                        }
+                    }
+                }
+                if (changedCount > 0) invService.Save(devices);
+
+                DepartmentService.DefaultLabel = newDeptDefault;
+                DeviceTypeService.SetActiveUnclassifiedLabel(newTypeDefault);
+            }
+
             savedResult = updatedSettings;
             return true;
         }
@@ -462,10 +509,9 @@ public partial class SettingsWindow : Window
         }
     }
 
-    private void BtnManageDeviceTypes_Click(object sender, RoutedEventArgs e)
+    private async void BtnManageDeviceTypes_Click(object sender, RoutedEventArgs e)
     {
-        var window = new DeviceTypeManagerWindow { Owner = this };
-        window.ShowDialog();
+        await DeviceTypeModalPanel.OpenAsync();
     }
 
     private void BtnRestoreData_Click(object sender, RoutedEventArgs e)

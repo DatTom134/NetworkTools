@@ -1,0 +1,194 @@
+<UserControl x:Class="NetworkTools.DeviceTypeManagerPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:NetworkTools"
+             Visibility="Collapsed"
+             FontFamily="Segoe UI" FontSize="13">
+    <!-- Dark backdrop matching Department Manager -->
+    <Grid x:Name="OverlayRoot" Background="#660F172A" MouseDown="OverlayRoot_MouseDown">
+        <Border x:Name="PanelCard"
+                Width="520" MaxWidth="560" MaxHeight="620"
+                Background="{DynamicResource ThemePopupBgBrush}"
+                BorderBrush="{DynamicResource ThemeBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="16"
+                Padding="20"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                SnapsToDevicePixels="True"
+                MouseDown="PanelCard_MouseDown">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.22" Color="#0F172A" />
+            </Border.Effect>
+
+            <DockPanel>
+                <!-- Header (không phân tầng) -->
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+                    <Button DockPanel.Dock="Right" Content="✕" Width="30" Height="30" Padding="0"
+                            Style="{StaticResource AppSecondaryButtonStyle}" Click="BtnClose_Click" />
+                    <StackPanel>
+                        <TextBlock Text="Quản lý Loại thiết bị" FontSize="16" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                        <TextBlock Text="Thêm mới, đổi tên đồng bộ hoặc nạp bộ mẫu theo ngành nghề."
+                                   FontSize="11.5" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,2,0,0" />
+                    </StackPanel>
+                </DockPanel>
+
+                <!-- Footer -->
+                <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                    <TextBlock x:Name="txtSummary" Text="0 loại thiết bị" FontSize="11.5"
+                               Foreground="{DynamicResource ThemeTextMutedBrush}" VerticalAlignment="Center" />
+                    <Button DockPanel.Dock="Right" Content="Đóng"
+                            Style="{StaticResource AppPrimaryButtonStyle}"
+                            MinWidth="92" MinHeight="34" HorizontalAlignment="Right"
+                            Click="BtnClose_Click" />
+                </DockPanel>
+
+                <!-- Inline Delete Replacement (only when deleting in-use type) -->
+                <Grid x:Name="pnlDeleteReplace" DockPanel.Dock="Bottom" Visibility="Collapsed" Margin="0,10,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock x:Name="txtDeletePrompt" Grid.Row="0" Text="" FontSize="12" FontWeight="SemiBold"
+                               Foreground="{DynamicResource ThemeWarningBrush}" TextWrapping="Wrap" Margin="0,0,0,6" />
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="6" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="6" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox x:Name="cboReplaceTarget" Grid.Column="0" MinHeight="34" />
+                        <Button x:Name="btnConfirmDelete" Grid.Column="2" Content="Xác nhận xóa"
+                                Style="{StaticResource AppPrimaryButtonStyle}"
+                                MinHeight="34" Padding="12,0" Click="BtnConfirmDelete_Click" />
+                        <Button Grid.Column="4" Content="Hủy"
+                                Style="{StaticResource AppSecondaryButtonStyle}"
+                                MinHeight="34" Padding="10,0" Click="BtnCancelDelete_Click" />
+                    </Grid>
+                </Grid>
+
+                <!-- Preset Row (phẳng, không bọc Border lồng nhau) -->
+                <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="6" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="6" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ComboBox x:Name="cboPreset" Grid.Column="0" MinHeight="34" DisplayMemberPath="DisplayName" />
+                    <Button Grid.Column="2" Content="Áp dụng mẫu"
+                            Style="{StaticResource AppSecondaryButtonStyle}"
+                            MinHeight="34" Padding="10,0" FontSize="12" Click="BtnApplyPreset_Click" />
+                    <Button Grid.Column="4" Content="Mặc định"
+                            Style="{StaticResource AppSecondaryButtonStyle}"
+                            MinHeight="34" Padding="10,0" FontSize="12" Click="BtnResetDefault_Click" />
+                </Grid>
+
+                <!-- Add Row (phẳng) -->
+                <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="txtNewType" Grid.Column="0" MinHeight="36" Padding="10,4"
+                             VerticalContentAlignment="Center"
+                             local:TextBoxHelper.Placeholder="Nhập tên loại thiết bị mới (VD: PLC, Máy POS, Biến tần)..."
+                             KeyDown="TxtNewType_KeyDown" />
+                    <Button Grid.Column="2" Content="+ Thêm" Style="{StaticResource AppPrimaryButtonStyle}"
+                            MinHeight="36" Padding="14,0" Click="BtnAddType_Click" />
+                </Grid>
+
+                <!-- ListBox phẳng (bỏ Border bọc ngoài thừa), mỗi dòng bo tròn 12px -->
+                <ListBox x:Name="lstDeviceTypes"
+                         BorderThickness="0" Background="Transparent"
+                         MaxHeight="370"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Padding" Value="0" />
+                            <Setter Property="Margin" Value="0,0,0,6" />
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="Focusable" Value="False" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border Background="{DynamicResource ThemeCardBrush}"
+                                                BorderBrush="{DynamicResource ThemeBorderBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="12"
+                                                Padding="12,9">
+                                            <ContentPresenter />
+                                        </Border>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <!-- Normal Row -->
+                                <Grid Visibility="{Binding NormalVisibility}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource ThemeTextPrimaryBrush}"
+                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Visibility="{Binding LockBadgeVisibility}" Text=" · Hệ thống"
+                                                   FontSize="11" Foreground="{DynamicResource ThemeTextMutedBrush}"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding CountBadge}" FontSize="11.5" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource ThemeAccentBrush}"
+                                               VerticalAlignment="Center" Margin="10,0,10,0" />
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                        <Button Content="✎" Width="28" Height="28" Padding="0" Margin="0,0,4,0"
+                                                Style="{StaticResource AppSecondaryButtonStyle}"
+                                                IsEnabled="{Binding CanModify}"
+                                                ToolTip="Đổi tên loại thiết bị (đồng bộ tất cả thiết bị)"
+                                                Tag="{Binding}" Click="BtnStartRename_Click" />
+                                        <Button Content="🗑" Width="28" Height="28" Padding="0"
+                                                Foreground="{DynamicResource ThemeDangerBrush}"
+                                                Style="{StaticResource AppSecondaryButtonStyle}"
+                                                IsEnabled="{Binding CanModify}"
+                                                ToolTip="Xóa loại thiết bị"
+                                                Tag="{Binding}" Click="BtnDeleteType_Click" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Inline Rename Row -->
+                                <Grid Visibility="{Binding EditVisibility}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="6" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="4" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox Grid.Column="0" Text="{Binding EditText, UpdateSourceTrigger=PropertyChanged}"
+                                             MinHeight="30" Height="30" Padding="8,2" VerticalContentAlignment="Center" />
+                                    <Button Grid.Column="2" Content="✓ Lưu" MinHeight="30" Height="30" Padding="10,0"
+                                            Style="{StaticResource AppPrimaryButtonStyle}"
+                                            Tag="{Binding}" Click="BtnConfirmRename_Click" />
+                                    <Button Grid.Column="4" Content="Hủy" MinHeight="30" Height="30" Padding="8,0"
+                                            Style="{StaticResource AppSecondaryButtonStyle}"
+                                            Tag="{Binding}" Click="BtnCancelRename_Click" />
+                                </Grid>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

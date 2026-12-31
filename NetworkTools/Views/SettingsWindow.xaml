@@ -664,6 +664,27 @@
                             </Border>
                             <Border Style="{StaticResource SettingsCardStyle}">
                                 <StackPanel>
+                                    <TextBlock Text="Nhãn mặc định hệ thống" FontSize="15" FontWeight="SemiBold" />
+                                    <TextBlock Text="Hai nhãn này bị khóa ở các popup quản lý nhanh. Chỉ có thể thay đổi tên tại đây; khi bấm Lưu sẽ tự đồng bộ các thiết bị đang dùng nhãn cũ." Style="{StaticResource SettingDescriptionStyle}" Margin="0,6,0,12" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="BỘ PHẬN MẶC ĐỊNH" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource SettingsSecondaryTextBrush}" Margin="0,0,0,4" />
+                                            <TextBox x:Name="txtDefaultDepartmentLabel" MinHeight="36" local:TextBoxHelper.Placeholder="Chưa có bộ phận" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="LOẠI THIẾT BỊ MẶC ĐỊNH" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource SettingsSecondaryTextBrush}" Margin="0,0,0,4" />
+                                            <TextBox x:Name="txtDefaultDeviceTypeLabel" MinHeight="36" local:TextBoxHelper.Placeholder="Chưa phân loại" />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource SettingsCardStyle}">
+                                <StackPanel>
                                     <TextBlock Text="Sao lưu &amp; Khôi phục toàn bộ dữ liệu (.zip)" FontSize="15" FontWeight="SemiBold" />
                                     <TextBlock Text="Đóng gói toàn bộ danh mục thiết bị, cấu hình, lịch sử IP-MAC và nhật ký kiểm tra tại %LOCALAPPDATA%\NetworkTools để chuyển sang máy mới hoặc khôi phục khi cần." Style="{StaticResource SettingDescriptionStyle}" Margin="0,6,0,14" />
                                     <WrapPanel>
@@ -723,6 +744,11 @@
                              VerticalAlignment="Top"
                              Margin="0,16,0,0"
                              Panel.ZIndex="200" />
+
+            <!-- Fixed Backdrop Popup: Device Type Manager -->
+            <local:DeviceTypeManagerPanel x:Name="DeviceTypeModalPanel"
+                                          Grid.ColumnSpan="2"
+                                          Panel.ZIndex="150" />
         </Grid>
     </Border>
 </Window>

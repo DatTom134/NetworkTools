@@ -4,12 +4,44 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 
+using NetworkTools.Models;
+
 namespace NetworkTools.Services;
 
 public sealed class DepartmentService
 {
+    public const string BuiltInDefaultDepartment = "Chưa có bộ phận";
+    public static string DefaultLabel { get; set; } = BuiltInDefaultDepartment;
+
     private readonly string _filePath;
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+
+    public static bool IsSystemDefault(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return true;
+        string trimmed = name.Trim();
+        return string.Equals(trimmed, DefaultLabel, StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(trimmed, BuiltInDefaultDepartment, StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static string ResolveEffective(string? raw) =>
+        string.IsNullOrWhiteSpace(raw) ? DefaultLabel : raw.Trim();
+
+    public static int RenameDefaultInInventory(IList<InventoryDevice> devices, string oldLabel, string newLabel)
+    {
+        string target = string.IsNullOrWhiteSpace(newLabel) ? BuiltInDefaultDepartment : newLabel.Trim();
+        int count = 0;
+        foreach (InventoryDevice d in devices)
+        {
+            if (string.IsNullOrWhiteSpace(d.Department) ||
+                string.Equals(d.Department.Trim(), oldLabel, StringComparison.OrdinalIgnoreCase))
+            {
+                d.Department = target;
+                count++;
+            }
+        }
+        return count;
+    }
 
     public DepartmentService(string? filePath = null)
     {

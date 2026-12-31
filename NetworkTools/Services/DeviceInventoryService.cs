@@ -76,6 +76,11 @@ public sealed class DeviceInventoryService
                 {
                     item.AllocationState = "Rảnh (Available)";
                 }
+
+                if (string.IsNullOrWhiteSpace(item.Department))
+                {
+                    item.Department = DepartmentService.DefaultLabel;
+                }
             }
 
             return loaded;

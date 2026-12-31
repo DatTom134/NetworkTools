@@ -251,7 +251,7 @@
                                                 <Border x:Name="CardRoot"
                                                         Background="{DynamicResource ThemeSubtleCardBrush}"
                                                         BorderBrush="{DynamicResource ThemeBorderBrush}"
-                                                        BorderThickness="1" CornerRadius="11" Padding="11,9"
+                                                        BorderThickness="1" CornerRadius="12" Padding="12,9"
                                                         Cursor="Hand">
                                                     <ContentPresenter />
                                                 </Border>
@@ -450,7 +450,7 @@
                                                    Placement="Bottom" StaysOpen="False" AllowsTransparency="True"
                                                    VerticalOffset="2" HorizontalOffset="-18">
                                                 <Border Width="430" Margin="18,6,18,22"
-                                                        Background="{DynamicResource ThemePopupGlassBrush}"
+                                                        Background="{DynamicResource ThemePopupGlassBgBrush}"
                                                         BorderBrush="{DynamicResource ThemeBorderBrush}"
                                                         BorderThickness="1" CornerRadius="12" Padding="14,12">
                                                     <Border.Effect>

@@ -333,7 +333,7 @@ public partial class InfrastructureManagementView : UserControl
         btnCtxInfraWol.Visibility = singleVisibility;
         btnCtxInfraWol.IsEnabled = count == 1;
         btnCtxInfraTcpTester.Visibility = singleVisibility;
-        btnCtxInfraTcpTester.IsEnabled = count == 1 && !string.IsNullOrWhiteSpace(selected[0].IpAddress);
+        btnCtxInfraTcpTester.IsEnabled = count == 1 && IsValidIpv4(selected[0].IpAddress);
         btnCtxInfraDiagnostics.Visibility = singleVisibility;
         btnCtxInfraDiagnostics.IsEnabled = count == 1;
         btnCtxInfraViewDetails.Visibility = singleVisibility;
@@ -406,8 +406,9 @@ public partial class InfrastructureManagementView : UserControl
     {
         PopupTransitionAnimation.Close(InfrastructureContextPopup);
         InventoryDevice? selected = dgInfrastructureDevices.SelectedItems.OfType<InventoryDevice>().FirstOrDefault();
-        if (selected is null || string.IsNullOrWhiteSpace(selected.IpAddress))
+        if (selected is null || !IsValidIpv4(selected.IpAddress))
         {
+            ToastHost.Show("Chưa có IP hợp lệ", "Thiết bị này chưa có địa chỉ IPv4 để kiểm tra cổng TCP.", ToastKind.Warning);
             return;
         }
 
@@ -2454,15 +2455,29 @@ public partial class InfrastructureManagementView : UserControl
         }
     }
 
+    private static bool IsValidIpv4(string? ip) =>
+        !string.IsNullOrWhiteSpace(ip) &&
+        IPAddress.TryParse(ip.Trim(), out IPAddress? parsed) &&
+        parsed.AddressFamily == AddressFamily.InterNetwork;
+
     private async void BtnPingSelectedDevices_Click(object sender, RoutedEventArgs e)
     {
         if (_selectedPingCancellationTokenSource is not null) return;
         dgInfrastructureDevices.CommitEdit(DataGridEditingUnit.Cell, true);
         dgInfrastructureDevices.CommitEdit(DataGridEditingUnit.Row, true);
         InventoryDevice[] selectedDevices = dgInfrastructureDevices.SelectedItems.OfType<InventoryDevice>().ToArray();
-        string[] selectedIps = selectedDevices.Select(device => device.IpAddress)
-            .Where(ip => !string.IsNullOrWhiteSpace(ip)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        if (selectedIps.Length == 0) return;
+        string[] selectedIps = selectedDevices.Select(device => device.IpAddress?.Trim() ?? string.Empty)
+            .Where(IsValidIpv4).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        int skippedCount = selectedDevices.Count(d => !IsValidIpv4(d.IpAddress));
+        if (selectedIps.Length == 0)
+        {
+            ToastHost.Show("Không có IP hợp lệ", "Các thiết bị đang chọn đều chưa có địa chỉ IPv4 để Ping.", ToastKind.Warning);
+            return;
+        }
+        if (skippedCount > 0)
+        {
+            ToastHost.Show("Đã bỏ qua thiết bị không có IP", $"Bỏ qua {skippedCount:N0} thiết bị chưa có IPv4 hợp lệ; đang Ping {selectedIps.Length:N0} IP.", ToastKind.Info);
+        }
         if (selectedIps.Length > SelectedIpPingService.MAX_SELECTED_IPS)
         {
             MessageBox.Show(Window.GetWindow(this),
