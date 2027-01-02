@@ -33,7 +33,10 @@ public sealed class DeviceTypeDefinition
     };
 }
 
-public sealed record DeviceTypePreset(string Key, string DisplayName, string Description, IReadOnlyList<string> Types);
+public sealed record DeviceTypePreset(string Key, string DisplayName, string Description, IReadOnlyList<string> Types)
+{
+    public override string ToString() => DisplayName;
+}
 
 /// <summary>
 /// Nguồn dữ liệu tập trung cho danh sách Loại thiết bị (lưu tại device-types.json).

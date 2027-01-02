@@ -362,28 +362,9 @@ public static class DashboardAnalyticsService
         IPAddress.TryParse(ip.Trim(), out IPAddress? parsed) &&
         parsed.AddressFamily == AddressFamily.InterNetwork;
 
-    private static bool HasRealMac(string? mac)
-    {
-        string compact = NormalizeMac(mac);
-        if (compact.Length != 12 || compact.Any(ch => !Uri.IsHexDigit(ch)))
-        {
-            return false;
-        }
+    private static bool HasRealMac(string? mac) => MacAddressHelper.IsRealMac(mac);
 
-        if (compact.All(ch => ch == '0') || compact.All(ch => ch == 'F'))
-        {
-            return false;
-        }
-
-        byte firstOctet = byte.Parse(compact[..2], NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-        return (firstOctet & 1) == 0;
-    }
-
-    private static string NormalizeMac(string? mac) =>
-        (mac ?? string.Empty).Trim().Replace(":", string.Empty, StringComparison.Ordinal)
-            .Replace("-", string.Empty, StringComparison.Ordinal)
-            .Replace(".", string.Empty, StringComparison.Ordinal)
-            .ToUpperInvariant();
+    private static string NormalizeMac(string? mac) => MacAddressHelper.Normalize(mac);
 
     private static bool TryParseUsableCidr(string cidr, out string ipText, out int prefix)
     {

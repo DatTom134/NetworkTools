@@ -28,6 +28,30 @@ public partial class DeviceManagementView : UserControl
 
     public event Action? WatchlistUpdated;
     public event Action<InventoryDevice>? OpenHardwareRequested;
+
+    private void OpenHostedModal(FrameworkElement overlay, FrameworkElement card)
+    {
+        if (Application.Current?.MainWindow is MainWindow mainWindow)
+        {
+            mainWindow.ShowHostedModal(overlay, card);
+        }
+        else
+        {
+            MotionHelper.OpenModal(overlay, card);
+        }
+    }
+
+    private void CloseHostedModal(FrameworkElement overlay, FrameworkElement card)
+    {
+        if (Application.Current?.MainWindow is MainWindow mainWindow)
+        {
+            mainWindow.HideHostedModal(overlay, card);
+        }
+        else
+        {
+            MotionHelper.CloseModal(overlay, card);
+        }
+    }
     private readonly DeviceInventoryService _service = new();
     private readonly DeviceAuditLogService _auditLogService = new();
     private readonly DepartmentService _departmentService = new();
@@ -1044,7 +1068,7 @@ public partial class DeviceManagementView : UserControl
             pnlDeleteExclusiveSection.Visibility = Visibility.Collapsed;
         }
 
-        MotionHelper.OpenModal(DeleteDeviceModalOverlay, DeleteDeviceModalCard);
+        OpenHostedModal(DeleteDeviceModalOverlay, DeleteDeviceModalCard);
     }
 
     private async void BtnDeleteConfirmPrimary_Click(object sender, RoutedEventArgs e)
@@ -1052,7 +1076,7 @@ public partial class DeviceManagementView : UserControl
         if (_pendingDeletePlan is null) return;
         DeleteDevicePlan plan = _pendingDeletePlan;
         _pendingDeletePlan = null;
-        MotionHelper.CloseModal(DeleteDeviceModalOverlay, DeleteDeviceModalCard);
+        CloseHostedModal(DeleteDeviceModalOverlay, DeleteDeviceModalCard);
         await ExecuteDeleteWithPlanAsync(plan, releaseSharedIps: false);
     }
 
@@ -1061,14 +1085,14 @@ public partial class DeviceManagementView : UserControl
         if (_pendingDeletePlan is null) return;
         DeleteDevicePlan plan = _pendingDeletePlan;
         _pendingDeletePlan = null;
-        MotionHelper.CloseModal(DeleteDeviceModalOverlay, DeleteDeviceModalCard);
+        CloseHostedModal(DeleteDeviceModalOverlay, DeleteDeviceModalCard);
         await ExecuteDeleteWithPlanAsync(plan, releaseSharedIps: true);
     }
 
     private void BtnCloseDeleteModal_Click(object sender, RoutedEventArgs e)
     {
         _pendingDeletePlan = null;
-        MotionHelper.CloseModal(DeleteDeviceModalOverlay, DeleteDeviceModalCard);
+        CloseHostedModal(DeleteDeviceModalOverlay, DeleteDeviceModalCard);
     }
 
     private void BtnMoveToVpn_Click(object sender, RoutedEventArgs e)
@@ -1094,7 +1118,7 @@ public partial class DeviceManagementView : UserControl
         txtVpnNote.Clear();
         pnlVpnStaticInputs.Visibility = Visibility.Collapsed;
 
-        MotionHelper.OpenModal(VpnTransitionModalOverlay, VpnTransitionModalCard);
+        OpenHostedModal(VpnTransitionModalOverlay, VpnTransitionModalCard);
     }
 
     private void VpnIpMode_Changed(object sender, RoutedEventArgs e)
@@ -1105,7 +1129,7 @@ public partial class DeviceManagementView : UserControl
 
     private void BtnCloseVpnModal_Click(object sender, RoutedEventArgs e)
     {
-        MotionHelper.CloseModal(VpnTransitionModalOverlay, VpnTransitionModalCard);
+        CloseHostedModal(VpnTransitionModalOverlay, VpnTransitionModalCard);
     }
 
     private void VpnTransitionModalOverlay_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -1141,7 +1165,7 @@ public partial class DeviceManagementView : UserControl
         }
 
         InventoryDevice target = _editingDevice;
-        MotionHelper.CloseModal(VpnTransitionModalOverlay, VpnTransitionModalCard);
+        CloseHostedModal(VpnTransitionModalOverlay, VpnTransitionModalCard);
 
         List<string> releasedIps = DeviceDeletionHelper.ReleaseLanIpsAndMoveToVpn(
             _devices, target, vpnIp, vpnCidr, txtVpnNote.Text);
@@ -1176,7 +1200,7 @@ public partial class DeviceManagementView : UserControl
         }
 
         _pendingDeletePlan = null;
-        MotionHelper.CloseModal(DeleteDeviceModalOverlay, DeleteDeviceModalCard);
+        CloseHostedModal(DeleteDeviceModalOverlay, DeleteDeviceModalCard);
         lstMasterDevices.SelectedItem = conflictDevice;
         lstMasterDevices.ScrollIntoView(conflictDevice);
     }
@@ -1316,20 +1340,20 @@ public partial class DeviceManagementView : UserControl
         UpdateDepartmentModalSize(ActualWidth, ActualHeight);
         RefreshDepartmentModalList();
         txtNewDepartment.Clear();
-        MotionHelper.OpenModal(DepartmentModalOverlay, DepartmentModalCard);
+        OpenHostedModal(DepartmentModalOverlay, DepartmentModalCard);
         txtNewDepartment.Focus();
     }
 
     private void BtnCloseDepartmentModal_Click(object sender, RoutedEventArgs e)
     {
-        MotionHelper.CloseModal(DepartmentModalOverlay, DepartmentModalCard);
+        CloseHostedModal(DepartmentModalOverlay, DepartmentModalCard);
     }
 
     private void DepartmentModalOverlay_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         if (ReferenceEquals(e.OriginalSource, DepartmentModalOverlay))
         {
-            MotionHelper.CloseModal(DepartmentModalOverlay, DepartmentModalCard);
+            CloseHostedModal(DepartmentModalOverlay, DepartmentModalCard);
         }
     }
 

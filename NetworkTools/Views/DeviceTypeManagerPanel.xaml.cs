@@ -50,19 +50,34 @@ public partial class DeviceTypeManagerPanel : UserControl
     {
         HideDeletePanel();
         txtNewType.Clear();
-        Visibility = Visibility.Visible;
-        MotionHelper.OpenModal(OverlayRoot, PanelCard);
+        if (Window.GetWindow(this) is MainWindow mainWindow)
+        {
+            OverlayRoot.Background = System.Windows.Media.Brushes.Transparent;
+            mainWindow.ShowHostedModal(this, PanelCard);
+        }
+        else
+        {
+            Visibility = Visibility.Visible;
+            MotionHelper.OpenModal(OverlayRoot, PanelCard);
+        }
         await ReloadDataAsync();
     }
 
     public void ClosePanel()
     {
         HideDeletePanel();
-        MotionHelper.CloseModal(OverlayRoot, PanelCard, () =>
+        if (Window.GetWindow(this) is MainWindow mainWindow)
         {
-            Visibility = Visibility.Collapsed;
-            Closed?.Invoke();
-        });
+            mainWindow.HideHostedModal(this, PanelCard, () => Closed?.Invoke());
+        }
+        else
+        {
+            MotionHelper.CloseModal(OverlayRoot, PanelCard, () =>
+            {
+                Visibility = Visibility.Collapsed;
+                Closed?.Invoke();
+            });
+        }
     }
 
     private void OverlayRoot_MouseDown(object sender, MouseButtonEventArgs e)

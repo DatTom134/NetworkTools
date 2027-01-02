@@ -245,7 +245,7 @@ public sealed class InventoryDevice
             int ipCount = AllAssignedIps.Count();
             if (ipCount == 1) parts.Add(AllAssignedIps.First());
             else if (ipCount > 1) parts.Add($"{AllAssignedIps.First()} (+{ipCount - 1} IP)");
-            if (!string.IsNullOrWhiteSpace(MacAddress) && MacAddress != "—") parts.Add(MacAddress.Trim());
+            if (!string.IsNullOrWhiteSpace(MacAddress) && Services.MacAddressHelper.IsRealMac(MacAddress)) parts.Add(MacAddress.Trim());
             return parts.Count > 0 ? string.Join(" · ", parts) : "Chưa gán IP / MAC";
         }
     }

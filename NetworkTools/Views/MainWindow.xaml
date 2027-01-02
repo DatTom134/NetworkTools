@@ -1682,7 +1682,7 @@
                                                 Margin="16,10,16,16"
                                                 Visibility="Collapsed"/>
             <local:DeviceManagementView x:Name="DeviceManagementPage"
-                                        Margin="16,10,16,16"
+                                        Margin="0"
                                         Visibility="Collapsed"/>
         </Grid>
 
@@ -1846,13 +1846,16 @@
             </Border>
         </Popup>
 
-        <!-- Overlay khoảng 10% và blur nhẹ chỉ bật khi SettingsWindow được mở. -->
-        <Border x:Name="SettingsBackdrop"
-                Grid.Row="1"
-                Grid.Column="1"
-                Background="#1A17243A"
-                Visibility="Collapsed"
-                IsHitTestVisible="False"/>
+        <!-- Backdrop & Host Modal DUY NHẤT phủ kín toàn cửa sổ (Thanh tiêu đề + Sidebar + Nội dung chính, không blur). -->
+        <Grid x:Name="GlobalModalHost"
+              Grid.Row="0"
+              Grid.RowSpan="2"
+              Grid.Column="0"
+              Grid.ColumnSpan="2"
+              Background="#660F172A"
+              Panel.ZIndex="90"
+              Visibility="Collapsed"
+              IsHitTestVisible="False"/>
 
         <!-- Popup chuột phải: bề mặt kính mờ bán trong suốt, viền sáng và bóng mềm. -->
         <Popup x:Name="LiquidContextPopup"
@@ -2194,7 +2197,7 @@
         <Grid x:Name="OnboardingOverlay"
               Grid.RowSpan="2"
               Grid.ColumnSpan="2"
-              Background="#66020617"
+              Background="#660F172A"
               Visibility="Collapsed"
               Panel.ZIndex="120"
               MouseDown="OnboardingOverlay_MouseDown">
@@ -2202,10 +2205,10 @@
                     Width="540" MaxWidth="620"
                     Background="{DynamicResource ThemePopupBgBrush}"
                     BorderBrush="{DynamicResource ThemeBorderBrush}"
-                    BorderThickness="1" CornerRadius="18" Padding="24"
+                    BorderThickness="1" CornerRadius="16" Padding="24"
                     HorizontalAlignment="Center" VerticalAlignment="Center">
                 <Border.Effect>
-                    <DropShadowEffect Color="#020617" BlurRadius="32" ShadowDepth="10" Opacity="0.34"/>
+                    <DropShadowEffect Color="#0F172A" BlurRadius="28" ShadowDepth="8" Opacity="0.24"/>
                 </Border.Effect>
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,12">

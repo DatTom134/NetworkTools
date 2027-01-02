@@ -42,13 +42,20 @@ public partial class DashboardView : UserControl
     private int _realtimeIntervalSeconds = 5;
     private RealtimeScope _scope = RealtimeScope.AllIpsInSubnets;
     private string _statusFilter = "All";
+    private bool _isCompactViewMode;
+    private bool _viewModeManuallyChosen;
+    private const int AutoCompactThreshold = 150;
     private string _sortMode = "FixedIp";
     private string _searchFilter = string.Empty;
     private DispatcherTimer? _liveFilterDebounceTimer;
     private Storyboard? _livePulseStoryboard;
 
     public event Action<InventoryDevice>? OpenDeviceRequested;
+    public event Action<InventoryDevice>? OpenHardwareRequested;
     public event Action? NavigateToScanRequested;
+    public event Action<string>? NavigateToScanWithCidrRequested;
+    public event Action? NavigateToDeviceManagementRequested;
+    public event Action? OpenSettingsRequested;
 
     public DashboardView()
     {
@@ -417,7 +424,20 @@ public partial class DashboardView : UserControl
             _visibleTiles.ReplaceAll(filtered);
         }
 
-        txtLiveGridCount.Text = $"{filtered.Count:N0}/{_tileByIp.Count:N0} IP";
+        if (!_viewModeManuallyChosen)
+        {
+            bool shouldCompact = filtered.Count > AutoCompactThreshold;
+            if (shouldCompact != _isCompactViewMode)
+            {
+                _isCompactViewMode = shouldCompact;
+            }
+        }
+        ApplyViewModeVisuals();
+        ApplyKpiActiveBorders();
+
+        txtLiveGridCount.Text = _isCompactViewMode && filtered.Count > AutoCompactThreshold && !_viewModeManuallyChosen
+            ? $"{filtered.Count:N0}/{_tileByIp.Count:N0} IP (tự gọn)"
+            : $"{filtered.Count:N0}/{_tileByIp.Count:N0} IP";
 
         if (_selectedCidrs.Count == 0)
         {
@@ -573,6 +593,12 @@ public partial class DashboardView : UserControl
 
     private void StartPulseAnimation()
     {
+        if (!MotionHelper.IsAnimationEnabled)
+        {
+            LivePulseRing.Visibility = Visibility.Collapsed;
+            StopPulseAnimation();
+            return;
+        }
         try { _livePulseStoryboard?.Begin(this, isControllable: true); } catch { }
     }
 
@@ -794,6 +820,63 @@ public partial class DashboardView : UserControl
         ApplyTileFilters();
     }
 
+    private void BtnViewModeGrid_Click(object sender, RoutedEventArgs e)
+    {
+        _viewModeManuallyChosen = true;
+        _isCompactViewMode = false;
+        ApplyViewModeVisuals();
+    }
+
+    private void BtnViewModeCompact_Click(object sender, RoutedEventArgs e)
+    {
+        _viewModeManuallyChosen = true;
+        _isCompactViewMode = true;
+        ApplyViewModeVisuals();
+    }
+
+    private void ApplyViewModeVisuals()
+    {
+        if (svLiveTiles is null || lstLiveCompact is null || lstLiveTiles is null) return;
+
+        if (_isCompactViewMode)
+        {
+            svLiveTiles.Visibility = Visibility.Collapsed;
+            lstLiveTiles.ItemsSource = null;
+            lstLiveCompact.ItemsSource = _visibleTiles;
+            lstLiveCompact.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            lstLiveCompact.Visibility = Visibility.Collapsed;
+            lstLiveCompact.ItemsSource = null;
+            lstLiveTiles.ItemsSource = _visibleTiles;
+            svLiveTiles.Visibility = Visibility.Visible;
+        }
+
+        ThemePaletteBrushes b = ResolveBrushes();
+        if (btnViewGrid is not null)
+        {
+            btnViewGrid.Background = !_isCompactViewMode ? b.Accent : Brushes.Transparent;
+            btnViewGrid.Foreground = !_isCompactViewMode ? Brushes.White : b.TextSecondary;
+        }
+        if (btnViewCompact is not null)
+        {
+            btnViewCompact.Background = _isCompactViewMode ? b.Accent : Brushes.Transparent;
+            btnViewCompact.Foreground = _isCompactViewMode ? Brushes.White : b.TextSecondary;
+        }
+    }
+
+    private void ApplyKpiActiveBorders()
+    {
+        if (kpiBorderAll is null || kpiBorderOnline is null || kpiBorderIssue is null) return;
+        ThemePaletteBrushes b = ResolveBrushes();
+        kpiBorderAll.BorderBrush = _statusFilter == "All" ? b.Accent : b.Border;
+        kpiBorderOnline.BorderBrush = _statusFilter == "Online" ? b.Success : b.Border;
+        kpiBorderIssue.BorderBrush = _statusFilter == "Issue" ? b.Warning : b.Border;
+        kpiBorderConflict.BorderBrush = b.Border;
+        kpiBorderLatency.BorderBrush = _sortMode == "IssueFirst" ? b.Accent : b.Border;
+    }
+
     private void BtnStatusFilter_Click(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { Tag: string tag })
@@ -801,6 +884,34 @@ public partial class DashboardView : UserControl
             _statusFilter = tag;
             ApplyStatusFilterButtonStyles();
             ApplyTileFilters();
+        }
+    }
+
+    private void BtnKpiCard_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: string tag }) return;
+
+        switch (tag)
+        {
+            case "All":
+            case "Online":
+            case "Issue":
+                _statusFilter = tag;
+                ApplyStatusFilterButtonStyles();
+                ApplyTileFilters();
+                break;
+
+            case "Conflict":
+                _statusFilter = "Issue";
+                if (cboSortMode is not null) cboSortMode.SelectedIndex = 1;
+                ApplyStatusFilterButtonStyles();
+                ApplyTileFilters();
+                break;
+
+            case "Latency":
+                if (cboSortMode is not null) cboSortMode.SelectedIndex = 1;
+                ApplyTileFilters();
+                break;
         }
     }
 
@@ -814,8 +925,97 @@ public partial class DashboardView : UserControl
     private async void BtnRefreshDashboard_Click(object sender, RoutedEventArgs e) =>
         await RefreshAsync(forceReload: true);
 
-    private void BtnQuickScan_Click(object sender, RoutedEventArgs e) =>
-        NavigateToScanRequested?.Invoke();
+    private void BtnQuickScan_Click(object sender, RoutedEventArgs e)
+    {
+        string? cidr = _selectedCidrs.FirstOrDefault();
+        if (!string.IsNullOrWhiteSpace(cidr) && NavigateToScanWithCidrRequested is not null)
+        {
+            NavigateToScanWithCidrRequested.Invoke(cidr);
+        }
+        else
+        {
+            NavigateToScanRequested?.Invoke();
+        }
+    }
+
+    private void LiveTileContextMenu_Opened(object sender, RoutedEventArgs e)
+    {
+        if (sender is not ContextMenu menu) return;
+        LiveIpTileVm? vm = (menu.PlacementTarget as FrameworkElement)?.Tag as LiveIpTileVm;
+        menu.DataContext = vm;
+        bool hasDevice = vm is not null && ResolveDeviceForTile(vm) is not null;
+
+        foreach (object item in menu.Items)
+        {
+            if (item is MenuItem mi && mi.Tag is "OpenDevice" or "OpenHardware")
+            {
+                mi.IsEnabled = hasDevice;
+            }
+        }
+    }
+
+    private void CtxCopyIp_Click(object sender, RoutedEventArgs e)
+    {
+        LiveIpTileVm? vm = ResolveTileFromMenuItem(sender);
+        if (vm is null || string.IsNullOrWhiteSpace(vm.IpAddress)) return;
+        try
+        {
+            Clipboard.SetText(vm.IpAddress);
+            ToastHost.Show("Đã sao chép IP", vm.IpAddress, ToastKind.Success);
+        }
+        catch (Exception ex)
+        {
+            ToastHost.Show("Không thể sao chép", ex.Message, ToastKind.Error);
+        }
+    }
+
+    private LiveIpTileVm? ResolveTileFromMenuItem(object sender) =>
+        (sender as MenuItem)?.Parent is ContextMenu { PlacementTarget: FrameworkElement { Tag: LiveIpTileVm vm } }
+            ? vm
+            : null;
+
+    private InventoryDevice? ResolveDeviceForTile(LiveIpTileVm vm) =>
+        vm.DeviceId.HasValue
+            ? _cachedDevices.FirstOrDefault(d => d.DeviceId == vm.DeviceId.Value)
+            : _cachedDevices.FirstOrDefault(d => string.Equals(d.IpAddress, vm.IpAddress, StringComparison.OrdinalIgnoreCase));
+
+    private void CtxOpenDevice_Click(object sender, RoutedEventArgs e)
+    {
+        LiveIpTileVm? vm = ResolveTileFromMenuItem(sender);
+        if (vm is null) return;
+        InventoryDevice? target = ResolveDeviceForTile(vm);
+        if (target is not null) OpenDeviceRequested?.Invoke(target);
+        else ToastHost.Show("Chưa có hồ sơ", $"IP {vm.IpAddress} chưa được tạo hồ sơ thiết bị.", ToastKind.Info);
+    }
+
+    private void CtxOpenHardware_Click(object sender, RoutedEventArgs e)
+    {
+        LiveIpTileVm? vm = ResolveTileFromMenuItem(sender);
+        if (vm is null) return;
+        InventoryDevice? target = ResolveDeviceForTile(vm);
+        if (target is not null) OpenHardwareRequested?.Invoke(target);
+        else ToastHost.Show("Chưa có hồ sơ", $"IP {vm.IpAddress} chưa có hồ sơ để xem phần cứng.", ToastKind.Info);
+    }
+
+    private void CtxScanSubnet_Click(object sender, RoutedEventArgs e)
+    {
+        LiveIpTileVm? vm = ResolveTileFromMenuItem(sender);
+        if (vm is null) return;
+        if (!string.IsNullOrWhiteSpace(vm.NetworkCidr))
+        {
+            NavigateToScanWithCidrRequested?.Invoke(vm.NetworkCidr);
+        }
+        else
+        {
+            NavigateToScanRequested?.Invoke();
+        }
+    }
+
+    private void BtnOpsMissingProfile_Click(object sender, RoutedEventArgs e) =>
+        NavigateToDeviceManagementRequested?.Invoke();
+
+    private void BtnOpsBackup_Click(object sender, RoutedEventArgs e) =>
+        OpenSettingsRequested?.Invoke();
 
     private void BtnLiveTile_Click(object sender, RoutedEventArgs e)
     {

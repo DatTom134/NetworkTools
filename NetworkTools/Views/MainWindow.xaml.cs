@@ -141,7 +141,15 @@ public partial class MainWindow : Window
         };
         DashboardPage.Initialize(_watchlistMonitor, () => _appSettings);
         DashboardPage.OpenDeviceRequested += async dev => await NavigateToDeviceProfileAsync(dev);
+        DashboardPage.OpenHardwareRequested += async dev => await NavigateToHardwareAsync(dev);
         DashboardPage.NavigateToScanRequested += () => BtnNavigateScan_Click(this, new RoutedEventArgs());
+        DashboardPage.NavigateToScanWithCidrRequested += cidr =>
+        {
+            txtScanCidr.Text = cidr;
+            BtnNavigateScan_Click(this, new RoutedEventArgs());
+        };
+        DashboardPage.NavigateToDeviceManagementRequested += () => BtnNavigateDeviceManager_Click(this, new RoutedEventArgs());
+        DashboardPage.OpenSettingsRequested += () => BtnSettings_Click(this, new RoutedEventArgs());
         HardwareInventoryPage.OpenDeviceProfileRequested += async dev => await NavigateToDeviceProfileAsync(dev);
         DeviceManagementPage.OpenHardwareRequested += async dev => await NavigateToHardwareAsync(dev);
         ApplyCurrentTheme();
@@ -817,11 +825,12 @@ public partial class MainWindow : Window
             return;
         }
 
-        _contextMenuPreviousBackdropVisibility = SettingsBackdrop.Visibility;
+        _contextMenuPreviousBackdropVisibility = GlobalModalHost.Visibility;
 
-        // Chỉ phủ tint nhẹ. Không BlurEffect toàn vùng nội dung vì có thể gây trễ render khi mở menu.
-        SettingsBackdrop.Visibility = Visibility.Visible;
-        MotionHelper.Fade(SettingsBackdrop, 1.0, TimeSpan.FromMilliseconds(150));
+        // Chỉ phủ tint nhẹ trên cùng lớp backdrop duy nhất.
+        GlobalModalHost.IsHitTestVisible = _hostedModalStack.Count > 0;
+        GlobalModalHost.Visibility = Visibility.Visible;
+        MotionHelper.Fade(GlobalModalHost, 1.0, TimeSpan.FromMilliseconds(150));
         _contextMenuBackdropApplied = true;
     }
 
@@ -832,14 +841,14 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (_contextMenuPreviousBackdropVisibility == Visibility.Collapsed)
+        if (_contextMenuPreviousBackdropVisibility == Visibility.Collapsed && _hostedModalStack.Count == 0)
         {
-            MotionHelper.Fade(SettingsBackdrop, 0.0, TimeSpan.FromMilliseconds(130),
-                () => SettingsBackdrop.Visibility = Visibility.Collapsed);
+            MotionHelper.Fade(GlobalModalHost, 0.0, TimeSpan.FromMilliseconds(150),
+                () => GlobalModalHost.Visibility = Visibility.Collapsed);
         }
         else
         {
-            SettingsBackdrop.Visibility = _contextMenuPreviousBackdropVisibility;
+            GlobalModalHost.Visibility = _contextMenuPreviousBackdropVisibility;
         }
         _contextMenuBackdropApplied = false;
     }
@@ -1302,7 +1311,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Mở hộp thoại cài đặt; làm mờ và phủ tint 10% lên cửa sổ chính phía sau.
+    /// Mở hộp thoại cài đặt; phủ backdrop tối đồng bộ (không blur) lên toàn bộ cửa sổ chính kể cả Sidebar.
     /// </summary>
     private void BtnSettings_Click(object sender, RoutedEventArgs e)
     {
@@ -1311,15 +1320,10 @@ public partial class MainWindow : Window
             Owner = this
         };
 
-        var previousEffect = MainPageHost.Effect;
-        double previousOpacity = MainPageHost.Opacity;
-        Visibility previousBackdropVisibility = SettingsBackdrop.Visibility;
-
-        // BlurEffect là hiệu ứng làm mờ nội dung WPF thực tế; lớp nền alpha chỉ tạo tint nhẹ.
-        MainPageHost.Effect = new BlurEffect { Radius = 4 };
-        MainPageHost.Opacity = 0.90;
-        SettingsBackdrop.Visibility = Visibility.Visible;
-        MotionHelper.Fade(SettingsBackdrop, 1.0, TimeSpan.FromMilliseconds(160));
+        Visibility previousBackdropVisibility = GlobalModalHost.Visibility;
+        GlobalModalHost.IsHitTestVisible = false;
+        GlobalModalHost.Visibility = Visibility.Visible;
+        MotionHelper.Fade(GlobalModalHost, 1.0, TimeSpan.FromMilliseconds(150));
 
         bool saved = false;
         bool themeChanged = false;
@@ -1340,25 +1344,85 @@ public partial class MainWindow : Window
         }
         finally
         {
-            MainPageHost.Effect = previousEffect;
-            MainPageHost.Opacity = previousOpacity;
-            if (previousBackdropVisibility == Visibility.Collapsed)
+            if (previousBackdropVisibility == Visibility.Collapsed && _hostedModalStack.Count == 0)
             {
-                SettingsBackdrop.BeginAnimation(UIElement.OpacityProperty, null);
-                SettingsBackdrop.Opacity = 0;
-                SettingsBackdrop.Visibility = Visibility.Collapsed;
+                GlobalModalHost.BeginAnimation(UIElement.OpacityProperty, null);
+                GlobalModalHost.Opacity = 0;
+                GlobalModalHost.Visibility = Visibility.Collapsed;
             }
             else
             {
-                SettingsBackdrop.Visibility = previousBackdropVisibility;
+                GlobalModalHost.Visibility = previousBackdropVisibility;
             }
         }
 
         if (saved)
         {
-            // Áp dụng SAU khi gỡ BlurEffect & Backdrop để Snapshot Cross-Fade chụp khung hình sắc nét
+            // Áp dụng SAU khi gỡ Backdrop để Snapshot Cross-Fade chụp khung hình sắc nét
             // của theme cũ rồi chuyển dần mượt mà sang theme mới.
             ApplyAppSettings(animateTheme: themeChanged);
+        }
+    }
+
+    private readonly List<FrameworkElement> _hostedModalStack = new();
+
+    /// <summary>
+    /// Đưa một modal overlay vào GlobalModalHost duy nhất của MainWindow để toàn cửa sổ
+    /// (Thanh tiêu đề + Sidebar + Nội dung) dùng chung đúng 1 lớp backdrop và 1 animation.
+    /// </summary>
+    public void ShowHostedModal(FrameworkElement overlay, FrameworkElement card)
+    {
+        if (!ReferenceEquals(overlay.Parent, GlobalModalHost))
+        {
+            if (overlay.Parent is Panel oldPanel)
+            {
+                oldPanel.Children.Remove(overlay);
+            }
+            Grid.SetRow(overlay, 0);
+            Grid.SetRowSpan(overlay, 1);
+            Grid.SetColumn(overlay, 0);
+            Grid.SetColumnSpan(overlay, 1);
+            GlobalModalHost.Children.Add(overlay);
+        }
+
+        bool wasEmpty = _hostedModalStack.Count == 0;
+        _hostedModalStack.Remove(overlay);
+        _hostedModalStack.Add(overlay);
+        Panel.SetZIndex(overlay, _hostedModalStack.Count);
+
+        GlobalModalHost.IsHitTestVisible = true;
+        overlay.Visibility = Visibility.Visible;
+        overlay.Opacity = 1;
+
+        if (wasEmpty)
+        {
+            MotionHelper.OpenModal(GlobalModalHost, card);
+        }
+        else
+        {
+            MotionHelper.OpenModal(overlay, card);
+        }
+    }
+
+    public void HideHostedModal(FrameworkElement overlay, FrameworkElement card, Action? afterClosed = null)
+    {
+        _hostedModalStack.Remove(overlay);
+        if (_hostedModalStack.Count == 0)
+        {
+            MotionHelper.CloseModal(GlobalModalHost, card, () =>
+            {
+                overlay.Visibility = Visibility.Collapsed;
+                GlobalModalHost.IsHitTestVisible = false;
+                afterClosed?.Invoke();
+            });
+        }
+        else
+        {
+            MotionHelper.CloseModal(overlay, card, () =>
+            {
+                overlay.Visibility = Visibility.Collapsed;
+                afterClosed?.Invoke();
+            });
         }
     }
 

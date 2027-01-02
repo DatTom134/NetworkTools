@@ -7,10 +7,7 @@
              Foreground="{DynamicResource ThemeTextPrimaryBrush}"
              Background="Transparent"
              SizeChanged="DeviceManagementView_SizeChanged">
-    <UserControl.Resources>
-        <SolidColorBrush x:Key="Ink" Color="#0F172A" />
-        <SolidColorBrush x:Key="Muted" Color="#475569" />
-    </UserControl.Resources>
+    <UserControl.Resources />
 
     <Grid>
         <Grid.RowDefinitions>
@@ -19,15 +16,15 @@
         </Grid.RowDefinitions>
 
         <!-- Header -->
-        <Grid Grid.Row="0" Margin="0,0,0,12">
+        <Grid Grid.Row="0" Margin="16,10,16,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
-                <TextBlock Text="Hồ sơ &amp; Quản lý thiết bị" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" />
+                <TextBlock Text="Hồ sơ &amp; Quản lý thiết bị" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
                 <TextBlock Text="Quản lý tập trung theo từng Thiết bị (1 thiết bị có thể gắn 0, 1 hoặc nhiều địa chỉ IP)."
-                           FontSize="12" Foreground="{DynamicResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                           FontSize="12" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
             </StackPanel>
             <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <Button Content="Nhập CSV..." Style="{StaticResource AppSecondaryButtonStyle}" Margin="0,0,8,4" Click="BtnImportCsv_Click" />
@@ -37,7 +34,7 @@
         </Grid>
 
         <!-- Master - Detail Layout -->
-        <Grid x:Name="MasterDetailGrid" Grid.Row="1">
+        <Grid x:Name="MasterDetailGrid" Grid.Row="1" Margin="16,0,16,16">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="320" MinWidth="250" />
                 <ColumnDefinition Width="14" />
@@ -78,7 +75,7 @@
                             <ComboBox x:Name="cmbFilterDepartment" Grid.Column="0" MinHeight="30" Height="30" FontSize="11.5"
                                       ToolTip="Lọc nhanh danh sách thiết bị theo Bộ phận / Phòng ban"
                                       SelectionChanged="CmbFilterDepartment_SelectionChanged" />
-                            <TextBlock x:Name="txtDeviceListCount" Grid.Column="2" Text="0 thiết bị" FontSize="11" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="txtDeviceListCount" Grid.Column="2" Text="0 thiết bị" FontSize="11" Foreground="{DynamicResource ThemeTextMutedBrush}" VerticalAlignment="Center" />
                         </Grid>
                     </StackPanel>
 
@@ -253,9 +250,9 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
-                                <TextBlock x:Name="txtEditorModeTitle" Text="Chế độ: Thêm thiết bị mới" local:MotionHelper.FadeOnTextChange="True" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="txtEditorModeTitle" Text="Chế độ: Thêm thiết bị mới" local:MotionHelper.FadeOnTextChange="True" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
                                 <TextBlock x:Name="txtEditorModeSubtitle" Text="Tên thiết bị và mã tài sản là định danh chính; địa chỉ IP có thể gắn 0, 1 hoặc nhiều IP."
-                                           FontSize="12" Foreground="{DynamicResource Muted}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                                           FontSize="12" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
                             </StackPanel>
                             <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
                                 <Button x:Name="btnResetForm" Content="Hoàn tác" Style="{StaticResource AppSecondaryButtonStyle}"
@@ -327,11 +324,11 @@
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0">
-                                            <TextBlock Text="TÊN THIẾT BỊ / HOSTNAME *" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" Margin="0,0,0,5" />
+                                            <TextBlock Text="TÊN THIẾT BỊ / HOSTNAME *" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,0,0,5" />
                                             <TextBox x:Name="txtEditHostname" local:TextBoxHelper.Placeholder="VD: PC-KETOAN-01" ToolTip="Tên thiết bị hoặc Hostname (VD: PC-KETOAN-01, CAM-CONG-02)" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
-                                            <TextBlock Text="LOẠI THIẾT BỊ" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" Margin="0,0,0,5" />
+                                            <TextBlock Text="LOẠI THIẾT BỊ" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,0,0,5" />
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
@@ -346,7 +343,7 @@
                                             </Grid>
                                         </StackPanel>
                                         <StackPanel Grid.Column="4">
-                                            <TextBlock Text="MÃ TÀI SẢN (ASSET TAG)" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" Margin="0,0,0,5" />
+                                            <TextBlock Text="MÃ TÀI SẢN (ASSET TAG)" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,0,0,5" />
                                             <TextBox x:Name="txtEditAssetTag" local:TextBoxHelper.Placeholder="VD: TS-IT-045, CAM-01" />
                                         </StackPanel>
                                     </Grid>
@@ -366,11 +363,11 @@
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0">
-                                            <TextBlock Text="NGƯỜI PHỤ TRÁCH / SỬ DỤNG" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" Margin="0,0,0,5" />
+                                            <TextBlock Text="NGƯỜI PHỤ TRÁCH / SỬ DỤNG" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,0,0,5" />
                                             <TextBox x:Name="txtEditOwner" local:TextBoxHelper.Placeholder="VD: Nguyễn Văn A" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
-                                            <TextBlock Text="BỘ PHẬN / PHÒNG BAN" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" Margin="0,0,0,5" />
+                                            <TextBlock Text="BỘ PHẬN / PHÒNG BAN" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,0,0,5" />
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
@@ -386,7 +383,7 @@
                                             </Grid>
                                         </StackPanel>
                                         <StackPanel Grid.Column="4">
-                                            <TextBlock Text="VỊ TRÍ (PHÒNG / TỦ MẠNG / XƯỞNG)" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" Margin="0,0,0,5" />
+                                            <TextBlock Text="VỊ TRÍ (PHÒNG / TỦ MẠNG / XƯỞNG)" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,0,0,5" />
                                             <TextBox x:Name="txtEditLocation" local:TextBoxHelper.Placeholder="VD: Tầng 2 - Tủ Rack B" />
                                         </StackPanel>
                                     </Grid>
@@ -406,15 +403,15 @@
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0">
-                                            <TextBlock Text="MAC ADDRESS" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" Margin="0,0,0,5" />
+                                            <TextBlock Text="MAC ADDRESS" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,0,0,5" />
                                             <TextBox x:Name="txtEditMac" local:TextBoxHelper.Placeholder="VD: AA:BB:CC:11:22:33" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
-                                            <TextBlock Text="HÃNG SẢN XUẤT (OUI)" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" Margin="0,0,0,5" />
+                                            <TextBlock Text="HÃNG SẢN XUẤT (OUI)" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,0,0,5" />
                                             <TextBox x:Name="txtEditManufacturer" local:TextBoxHelper.Placeholder="VD: Dell, HP, Hikvision, Cisco" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="4">
-                                            <TextBlock Text="DẢI MẠNG CHÍNH (CIDR)" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" Margin="0,0,0,5" />
+                                            <TextBlock Text="DẢI MẠNG CHÍNH (CIDR)" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,0,0,5" />
                                             <TextBox x:Name="txtEditCidr" local:TextBoxHelper.Placeholder="VD: 192.168.1.0/24 (tùy chọn)" ToolTip="Không bắt buộc nếu thiết bị chưa nối mạng (VD: 192.168.1.0/24)" />
                                         </StackPanel>
                                     </Grid>
@@ -432,7 +429,7 @@
                                             <ColumnDefinition Width="1.4*" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0">
-                                            <TextBlock Text="TRẠNG THÁI CẤP PHÁT IP" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" Margin="0,0,0,5" />
+                                            <TextBlock Text="TRẠNG THÁI CẤP PHÁT IP" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,0,0,5" />
                                             <ComboBox x:Name="cmbEditAllocationState" Height="36"
                                                       ToolTip="Chọn 'Giữ chỗ / Tạm vắng' cho Laptop/thiết bị mang ra ngoài để khóa IP không cấp cho máy khác." />
                                             <CheckBox x:Name="chkEditWatchlist" Content="★ Giám sát trọng yếu (Auto-Ping)"
@@ -440,7 +437,7 @@
                                                       ToolTip="Tự động ping ngầm theo chu kỳ và cảnh báo ngay khi thiết bị rớt mạng." />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
-                                            <TextBlock Text="GHI CHÚ" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" Margin="0,0,0,5" />
+                                            <TextBlock Text="GHI CHÚ" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,0,0,5" />
                                             <TextBox x:Name="txtEditNotes" MinHeight="68" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" Padding="10,8"
                                                      local:TextBoxHelper.Placeholder="Ghi chú bảo trì, cấu hình hoặc lý do giữ chỗ..." />
                                             <TextBlock Text="⚠ Không lưu mật khẩu, khóa API hoặc thông tin đăng nhập trong ô Ghi chú."
@@ -561,7 +558,7 @@
         </Grid>
 
         <!-- Responsive Department Management Overlay Popup -->
-        <Grid x:Name="DepartmentModalOverlay" Grid.RowSpan="2" Panel.ZIndex="100" Background="#660F172A" Visibility="Collapsed" MouseDown="DepartmentModalOverlay_MouseDown">
+        <Grid x:Name="DepartmentModalOverlay" Grid.RowSpan="2" Panel.ZIndex="100" Background="Transparent" Visibility="Collapsed" MouseDown="DepartmentModalOverlay_MouseDown">
             <Border x:Name="DepartmentModalCard"
                     Background="{DynamicResource ThemePopupBgBrush}"
                     BorderBrush="{DynamicResource ThemeBorderBrush}"
@@ -571,7 +568,7 @@
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center">
                 <Border.Effect>
-                    <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.22" Color="#0F172A" />
+                    <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.24" Color="#0F172A" />
                 </Border.Effect>
                 <DockPanel>
                     <!-- Modal Header -->
@@ -579,14 +576,14 @@
                         <Button DockPanel.Dock="Right" Content="✕" Width="30" Height="30" Padding="0"
                                 Style="{StaticResource AppSecondaryButtonStyle}" Click="BtnCloseDepartmentModal_Click" />
                         <StackPanel>
-                            <TextBlock Text="Quản lý danh sách Bộ phận / Phòng ban" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" />
-                            <TextBlock Text="Thêm mới, đổi tên đồng loạt hoặc dọn dẹp danh mục bộ phận dùng chung." FontSize="11.5" Foreground="{DynamicResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                            <TextBlock Text="Quản lý danh sách Bộ phận / Phòng ban" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                            <TextBlock Text="Thêm mới, đổi tên đồng loạt hoặc dọn dẹp danh mục bộ phận dùng chung." FontSize="11.5" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                         </StackPanel>
                     </DockPanel>
 
                     <!-- Modal Footer -->
                     <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-                        <TextBlock x:Name="txtDepartmentSummary" Text="0 bộ phận" FontSize="11.5" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" />
+                        <TextBlock x:Name="txtDepartmentSummary" Text="0 bộ phận" FontSize="11.5" Foreground="{DynamicResource ThemeTextMutedBrush}" VerticalAlignment="Center" />
                         <Button DockPanel.Dock="Right" Content="Đóng" Style="{StaticResource AppPrimaryButtonStyle}" MinWidth="96" HorizontalAlignment="Right"
                                 Click="BtnCloseDepartmentModal_Click" />
                     </DockPanel>
@@ -638,7 +635,7 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextPrimaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Visibility="{Binding LockBadgeVisibility}" Text=" · Hệ thống" FontSize="11" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" />
+                                            <TextBlock Visibility="{Binding LockBadgeVisibility}" Text=" · Hệ thống" FontSize="11" Foreground="{DynamicResource ThemeTextMutedBrush}" VerticalAlignment="Center" />
                                         </StackPanel>
                                         <Border Grid.Column="1" Background="{DynamicResource ThemeAccentSoftBrush}" BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="8,0" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding CountBadge}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ThemeAccentBrush}" />
@@ -679,7 +676,7 @@
         </Grid>
 
         <!-- Smart Delete Device Confirmation & IP Conflict Modal -->
-        <Grid x:Name="DeleteDeviceModalOverlay" Grid.RowSpan="2" Panel.ZIndex="110" Background="#660F172A" Visibility="Collapsed" MouseDown="DeleteDeviceModalOverlay_MouseDown">
+        <Grid x:Name="DeleteDeviceModalOverlay" Grid.RowSpan="2" Panel.ZIndex="110" Background="Transparent" Visibility="Collapsed" MouseDown="DeleteDeviceModalOverlay_MouseDown">
             <Border x:Name="DeleteDeviceModalCard"
                     Width="540" MaxWidth="620" MaxHeight="560"
                     Background="{DynamicResource ThemePopupBgBrush}"
@@ -690,15 +687,15 @@
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center">
                 <Border.Effect>
-                    <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.28" Color="#020617" />
+                    <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.24" Color="#0F172A" />
                 </Border.Effect>
                 <DockPanel>
                     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
                         <Button DockPanel.Dock="Right" Content="✕" Width="30" Height="30" Padding="0"
                                 Style="{StaticResource AppSecondaryButtonStyle}" Click="BtnCloseDeleteModal_Click" />
                         <StackPanel>
-                            <TextBlock x:Name="txtDeleteModalTitle" Text="Xác nhận xóa thiết bị" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" />
-                            <TextBlock x:Name="txtDeleteModalSubtitle" Text="" FontSize="12" Foreground="{DynamicResource Muted}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                            <TextBlock x:Name="txtDeleteModalTitle" Text="Xác nhận xóa thiết bị" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                            <TextBlock x:Name="txtDeleteModalSubtitle" Text="" FontSize="12" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
                         </StackPanel>
                     </DockPanel>
 
@@ -745,7 +742,7 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                     <TextBlock Text="Các địa chỉ IP trên sẽ được reset thông tin định danh (giữ dải mạng CIDR) để xuất hiện lại trong Tìm IP trống."
-                                               FontSize="11.5" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                               FontSize="11.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
                                 </StackPanel>
                             </Border>
 
@@ -774,7 +771,7 @@
                                                             <TextBlock Text="{Binding IpAddress}" FontFamily="Consolas" FontSize="12.5" FontWeight="SemiBold"
                                                                        Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
                                                             <TextBlock Text="{Binding HolderSummary}" FontSize="11.5"
-                                                                       Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis" />
+                                                                       Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis" />
                                                         </StackPanel>
                                                     </DockPanel>
                                                 </Border>
@@ -790,7 +787,7 @@
         </Grid>
 
         <!-- Move Device to Remote / VPN & Release LAN IP Modal -->
-        <Grid x:Name="VpnTransitionModalOverlay" Grid.RowSpan="2" Panel.ZIndex="115" Background="#660F172A" Visibility="Collapsed" MouseDown="VpnTransitionModalOverlay_MouseDown">
+        <Grid x:Name="VpnTransitionModalOverlay" Grid.RowSpan="2" Panel.ZIndex="115" Background="Transparent" Visibility="Collapsed" MouseDown="VpnTransitionModalOverlay_MouseDown">
             <Border x:Name="VpnTransitionModalCard"
                     Width="510" MaxWidth="580"
                     Background="{DynamicResource ThemePopupBgBrush}"
@@ -798,15 +795,15 @@
                     BorderThickness="1" CornerRadius="16" Padding="20"
                     HorizontalAlignment="Center" VerticalAlignment="Center">
                 <Border.Effect>
-                    <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.28" Color="#020617" />
+                    <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.24" Color="#0F172A" />
                 </Border.Effect>
                 <StackPanel>
                     <DockPanel Margin="0,0,0,12">
                         <Button DockPanel.Dock="Right" Content="✕" Width="30" Height="30" Padding="0"
                                 Style="{StaticResource AppSecondaryButtonStyle}" Click="BtnCloseVpnModal_Click" />
                         <StackPanel>
-                            <TextBlock Text="Chuyển sang Từ xa / VPN" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" />
-                            <TextBlock x:Name="txtVpnModalSubtitle" Text="" FontSize="12" Foreground="{DynamicResource Muted}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                            <TextBlock Text="Chuyển sang Từ xa / VPN" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                            <TextBlock x:Name="txtVpnModalSubtitle" Text="" FontSize="12" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
                         </StackPanel>
                     </DockPanel>
 
@@ -818,11 +815,11 @@
                             <TextBlock x:Name="txtVpnReleaseList" Text="Không có IP LAN nào." FontFamily="Consolas" FontSize="12.5" FontWeight="SemiBold"
                                        Foreground="{DynamicResource ThemeTextPrimaryBrush}" TextWrapping="Wrap" />
                             <TextBlock Text="Giữ nguyên dải mạng CIDR để hiển thị lại trong Tìm IP trống; tự tắt Watchlist Auto-Ping và giữ nguyên Mã tài sản, Người phụ trách, Bộ phận, MAC &amp; AuditLog."
-                                       FontSize="11.5" Foreground="{DynamicResource Muted}" Margin="0,5,0,0" TextWrapping="Wrap" />
+                                       FontSize="11.5" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,5,0,0" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
 
-                    <TextBlock Text="CẤU HÌNH ĐỊA CHỈ VPN" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" Margin="0,0,0,6" />
+                    <TextBlock Text="CẤU HÌNH ĐỊA CHỈ VPN" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,0,0,6" />
                     <RadioButton x:Name="rbVpnDynamic" Content="VPN cấp IP động (đặt IP = &quot;—&quot;)" GroupName="VpnIpMode" IsChecked="True"
                                  Margin="0,0,0,6" Checked="VpnIpMode_Changed" />
                     <RadioButton x:Name="rbVpnStatic" Content="VPN cấp IP tĩnh riêng" GroupName="VpnIpMode"
@@ -835,16 +832,16 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="IP VPN tĩnh" FontSize="11" Foreground="{DynamicResource Muted}" Margin="0,0,0,4" />
+                            <TextBlock Text="IP VPN tĩnh" FontSize="11" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,0,0,4" />
                             <TextBox x:Name="txtVpnIp" MinHeight="36" Padding="10,6" local:TextBoxHelper.Placeholder="VD: 10.8.0.25" />
                         </StackPanel>
                         <StackPanel Grid.Column="2">
-                            <TextBlock Text="Dải mạng VPN (CIDR)" FontSize="11" Foreground="{DynamicResource Muted}" Margin="0,0,0,4" />
+                            <TextBlock Text="Dải mạng VPN (CIDR)" FontSize="11" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,0,0,4" />
                             <TextBox x:Name="txtVpnCidr" MinHeight="36" Padding="10,6" local:TextBoxHelper.Placeholder="VD: 10.8.0.0/24" />
                         </StackPanel>
                     </Grid>
 
-                    <TextBlock Text="Ghi chú chuyển đổi (tùy chọn)" FontSize="11" Foreground="{DynamicResource Muted}" Margin="0,0,0,4" />
+                    <TextBlock Text="Ghi chú chuyển đổi (tùy chọn)" FontSize="11" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,0,0,4" />
                     <TextBox x:Name="txtVpnNote" MinHeight="36" Padding="10,6" Margin="0,0,0,14"
                              local:TextBoxHelper.Placeholder="VD: Chuyển ra chi nhánh ngoài / làm việc từ xa qua VPN" />
 

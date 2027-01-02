@@ -18,7 +18,7 @@
                 SnapsToDevicePixels="True"
                 MouseDown="PanelCard_MouseDown">
             <Border.Effect>
-                <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.22" Color="#0F172A" />
+                <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.24" Color="#0F172A" />
             </Border.Effect>
 
             <DockPanel>
@@ -26,7 +26,7 @@
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
                     <Button DockPanel.Dock="Right" Content="✕" Width="30" Height="30" Padding="0"
                             Style="{StaticResource AppSecondaryButtonStyle}" Click="BtnClose_Click" />
-                    <StackPanel>
+                    <StackPanel Margin="0,0,12,0">
                         <TextBlock Text="Quản lý Loại thiết bị" FontSize="16" FontWeight="SemiBold"
                                    Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
                         <TextBlock Text="Đổi tên tự do không lệch nhận dạng (mã Id cố định). Chọn bố cục Phần cứng cho từng loại để hiển thị ở trang Phần cứng (PC / Laptop)."
