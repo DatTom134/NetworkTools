@@ -340,7 +340,8 @@ public static class DeviceDeletionHelper
         record.AssetTag = string.Empty;
         record.Owner = string.Empty;
         record.Department = string.Empty;
-        record.DeviceType = "Chưa phân loại";
+        record.DeviceType = DeviceTypeService.ActiveUnclassifiedLabel;
+        record.DeviceTypeId = DeviceTypeService.UnclassifiedId;
         record.AdditionalIps = new List<string>();
         record.AttachedComponents = new List<string>();
         record.IsWatchlisted = false;

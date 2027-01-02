@@ -234,7 +234,7 @@ public partial class InfrastructureManagementView : UserControl
         };
         cmbStatusFilter.SelectedIndex = 0;
         cmbNewDeviceType.ItemsSource = _deviceTypeOptions;
-        cmbNewDeviceType.SelectedItem = "Chưa phân loại";
+        cmbNewDeviceType.SelectedItem = DeviceTypeService.ActiveUnclassifiedLabel;
         DeviceTypeService.DeviceTypesChanged += OnDeviceTypesChanged;
         Unloaded += (_, _) => DeviceTypeService.DeviceTypesChanged -= OnDeviceTypesChanged;
 
@@ -1255,7 +1255,8 @@ public partial class InfrastructureManagementView : UserControl
                 {
                     IpAddress = ip,
                     Hostname = assignedHostname,
-                    DeviceType = "Chưa phân loại",
+                    DeviceType = DeviceTypeService.ActiveUnclassifiedLabel,
+                    DeviceTypeId = DeviceTypeService.UnclassifiedId,
                     NetworkCidr = cidr,
                     AllocationState = targetState,
                     Status = "Chưa xác minh",
@@ -2673,7 +2674,8 @@ public partial class InfrastructureManagementView : UserControl
         if (cidr.Length > 0) cidr = NormalizeIpv4Cidr(cidr);
 
         string newHostname = string.IsNullOrWhiteSpace(txtNewHostname.Text) ? "—" : txtNewHostname.Text.Trim();
-        string newType = cmbNewDeviceType.SelectedItem as string ?? "Chưa phân loại";
+        string newType = cmbNewDeviceType.SelectedItem as string ?? DeviceTypeService.ActiveUnclassifiedLabel;
+        string? newTypeId = DeviceTypeService.ResolveTypeId(_deviceTypeService.LoadDefinitions(), newType);
         string newLocation = txtNewLocation.Text.Trim();
 
         // Nếu IP này trước đó nằm trên bản ghi "Rảnh (Available)", cấp phát lại thay vì báo trùng.
@@ -2690,6 +2692,7 @@ public partial class InfrastructureManagementView : UserControl
         {
             reclaimedPrimary.Hostname = newHostname;
             reclaimedPrimary.DeviceType = newType;
+            reclaimedPrimary.DeviceTypeId = newTypeId;
             reclaimedPrimary.NetworkCidr = cidr;
             reclaimedPrimary.Location = newLocation;
             reclaimedPrimary.AllocationState = "Đang sử dụng";
@@ -2706,6 +2709,7 @@ public partial class InfrastructureManagementView : UserControl
                 IpAddress = normalizedIp,
                 Hostname = newHostname,
                 DeviceType = newType,
+                DeviceTypeId = newTypeId,
                 NetworkCidr = cidr,
                 Location = newLocation,
                 AllocationState = "Đang sử dụng",
@@ -2725,7 +2729,7 @@ public partial class InfrastructureManagementView : UserControl
         SafeRefreshDeviceView();
         RefreshReports();
         txtNewIp.Clear(); txtNewHostname.Clear(); txtNewNetworkCidr.Clear(); txtNewLocation.Clear();
-        cmbNewDeviceType.SelectedItem = "Chưa phân loại";
+        cmbNewDeviceType.SelectedItem = DeviceTypeService.ActiveUnclassifiedLabel;
         await SaveAsync(showMessage: false);
     }
 

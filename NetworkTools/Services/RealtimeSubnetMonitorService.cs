@@ -354,7 +354,7 @@ public sealed class RealtimeSubnetMonitorService : IDisposable
                 else if (string.IsNullOrWhiteSpace(dev.AssetTag) &&
                          string.IsNullOrWhiteSpace(dev.Owner) &&
                          string.IsNullOrWhiteSpace(dev.Department) &&
-                         (string.IsNullOrWhiteSpace(dev.DeviceType) || dev.DeviceType == "Chưa phân loại"))
+                         DeviceTypeService.IsUnclassified(dev.DeviceType))
                 {
                     kind = RealtimeTargetKind.Unassigned;
                 }
@@ -366,7 +366,7 @@ public sealed class RealtimeSubnetMonitorService : IDisposable
                 string displayName = kind == RealtimeTargetKind.AvailableIp
                     ? "Địa chỉ IP trống"
                     : string.IsNullOrWhiteSpace(dev.Hostname) || dev.Hostname == "—"
-                        ? (string.IsNullOrWhiteSpace(dev.DeviceType) || dev.DeviceType == "Chưa phân loại" ? "Chưa đặt tên" : dev.DeviceType.Trim())
+                        ? (DeviceTypeService.IsUnclassified(dev.DeviceType) ? "Chưa đặt tên" : dev.DeviceType!.Trim())
                         : dev.Hostname.Trim();
 
                 uniqueByIp[ip] = new RealtimeTarget(

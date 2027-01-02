@@ -855,7 +855,9 @@ public partial class DeviceManagementView : UserControl
         target.AdditionalIps = _editingAssignedIps.Skip(1).ToList();
         target.NetworkCidr = cidr.Length > 0 ? NormalizeCidr(cidr) : string.Empty;
         target.Hostname = string.IsNullOrWhiteSpace(hostname) ? "—" : hostname;
-        target.DeviceType = cmbEditDeviceType.SelectedItem as string ?? "Chưa phân loại";
+        string selectedDeviceType = cmbEditDeviceType.SelectedItem as string ?? DeviceTypeService.ActiveUnclassifiedLabel;
+        target.DeviceType = selectedDeviceType;
+        target.DeviceTypeId = DeviceTypeService.ResolveTypeId(_deviceTypeService.LoadDefinitions(), selectedDeviceType);
         target.AllocationState = cmbEditAllocationState.SelectedItem as string ?? "Đang sử dụng";
         target.MacAddress = string.IsNullOrWhiteSpace(txtEditMac.Text) ? "—" : txtEditMac.Text.Trim();
         target.Manufacturer = string.IsNullOrWhiteSpace(txtEditManufacturer.Text) ? "—" : txtEditManufacturer.Text.Trim();

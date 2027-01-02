@@ -308,7 +308,7 @@ public static class DashboardAnalyticsService
         // Lưu kho / Chờ cấp bản chất chưa có người dùng nên không bắt buộc Owner/Department.
         int missingProfile = managed.Count(d =>
         {
-            bool missingType = string.IsNullOrWhiteSpace(d.DeviceType) || d.DeviceType == "Chưa phân loại";
+            bool missingType = DeviceTypeService.IsUnclassified(d.DeviceType);
             if (string.Equals(d.AllocationState?.Trim(), DeviceDeletionHelper.InStorageState, StringComparison.OrdinalIgnoreCase))
             {
                 return missingType;

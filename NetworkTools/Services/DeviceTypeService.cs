@@ -54,6 +54,39 @@ public sealed class DeviceTypeService
         ActiveUnclassifiedLabel = string.IsNullOrWhiteSpace(label) ? UnclassifiedType : label.Trim();
     }
 
+    public static bool IsUnclassified(string? typeName)
+    {
+        if (string.IsNullOrWhiteSpace(typeName)) return true;
+        string trimmed = typeName.Trim();
+        return string.Equals(trimmed, UnclassifiedType, StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(trimmed, ActiveUnclassifiedLabel, StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static void NotifyChanged() => DeviceTypesChanged?.Invoke();
+
+    /// <summary>
+    /// Tra cứu Id cố định tương ứng với tên loại thiết bị.
+    /// Trả về UnclassifiedId cho nhãn mặc định, Id khớp trong definitions nếu có, hoặc null nếu chưa định nghĩa.
+    /// </summary>
+    public static string? ResolveTypeId(IReadOnlyList<DeviceTypeDefinition>? definitions, string? typeName)
+    {
+        if (IsUnclassified(typeName)) return UnclassifiedId;
+        string trimmed = typeName!.Trim();
+        if (string.Equals(trimmed, OtherType, StringComparison.OrdinalIgnoreCase)) return OtherId;
+
+        if (definitions is not null)
+        {
+            DeviceTypeDefinition? match = definitions.FirstOrDefault(d =>
+                string.Equals(d.Name?.Trim(), trimmed, StringComparison.OrdinalIgnoreCase));
+            if (match is not null)
+            {
+                return match.Id;
+            }
+        }
+
+        return BuiltInIdsByName.TryGetValue(trimmed, out string? builtInId) ? builtInId : null;
+    }
+
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
     private static readonly Dictionary<string, string> BuiltInIdsByName = new(StringComparer.OrdinalIgnoreCase)
@@ -366,18 +399,27 @@ public sealed class DeviceTypeService
 
     public static List<DeviceTypeDefinition> NormalizeDefinitions(IEnumerable<DeviceTypeDefinition>? items)
     {
+        string unclassifiedName = string.IsNullOrWhiteSpace(ActiveUnclassifiedLabel)
+            ? UnclassifiedType
+            : ActiveUnclassifiedLabel.Trim();
+
         var result = new List<DeviceTypeDefinition>
         {
             new()
             {
                 Id = UnclassifiedId,
-                Name = UnclassifiedType,
+                Name = unclassifiedName,
                 HardwareRole = HardwareFormFactorRole.None,
                 IsSystemLocked = true
             }
         };
 
-        var seenNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { UnclassifiedType, OtherType };
+        var seenNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            UnclassifiedType,
+            unclassifiedName,
+            OtherType
+        };
         var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { UnclassifiedId, OtherId };
 
         if (items is not null)

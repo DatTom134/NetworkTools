@@ -54,8 +54,8 @@ public partial class ChecklistWindow : Window
 
         List<InventoryDevice> managed = devices.Where(d => d.IsManagedDevice).ToList();
         int missingProfile = managed.Count(d =>
-            string.IsNullOrWhiteSpace(d.DeviceType) || d.DeviceType == "Chưa phân loại" ||
-            string.IsNullOrWhiteSpace(d.Department) ||
+            DeviceTypeService.IsUnclassified(d.DeviceType) ||
+            DepartmentService.IsSystemDefault(d.Department) ||
             string.IsNullOrWhiteSpace(d.Owner));
 
         int dupHostnames = managed

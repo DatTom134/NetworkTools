@@ -69,7 +69,7 @@ public sealed class InventoryDevice
         !string.IsNullOrWhiteSpace(AssetTag) ||
         !string.IsNullOrWhiteSpace(Owner) ||
         !string.IsNullOrWhiteSpace(Department) ||
-        (!string.IsNullOrWhiteSpace(DeviceType) && DeviceType != "Chưa phân loại");
+        !Services.DeviceTypeService.IsUnclassified(DeviceType);
 
     /// <summary>True nếu là thiết bị đang quản lý (đã cấp phát/giữ chỗ kể cả đang tắt, hoặc đã có hồ sơ định danh).</summary>
     [JsonIgnore]

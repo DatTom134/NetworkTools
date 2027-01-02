@@ -416,6 +416,7 @@ public partial class SettingsWindow : Window
             {
                 var invService = new DeviceInventoryService();
                 List<InventoryDevice> devices = invService.Load();
+                List<InventoryDevice> baseline = devices.Select(d => d.Clone()).ToList();
                 int changedCount = 0;
                 if (deptChanged)
                 {
@@ -426,17 +427,23 @@ public partial class SettingsWindow : Window
                     foreach (InventoryDevice d in devices)
                     {
                         if (string.IsNullOrWhiteSpace(d.DeviceType) ||
-                            string.Equals(d.DeviceType.Trim(), oldTypeDefault, StringComparison.OrdinalIgnoreCase))
+                            string.Equals(d.DeviceType.Trim(), oldTypeDefault, StringComparison.OrdinalIgnoreCase) ||
+                            string.Equals(d.DeviceTypeId?.Trim(), DeviceTypeService.UnclassifiedId, StringComparison.OrdinalIgnoreCase))
                         {
                             d.DeviceType = newTypeDefault;
+                            d.DeviceTypeId = DeviceTypeService.UnclassifiedId;
                             changedCount++;
                         }
                     }
                 }
-                if (changedCount > 0) invService.Save(devices);
+                if (changedCount > 0) invService.SaveMerged(baseline, devices);
 
                 DepartmentService.DefaultLabel = newDeptDefault;
                 DeviceTypeService.SetActiveUnclassifiedLabel(newTypeDefault);
+                if (typeChanged)
+                {
+                    DeviceTypeService.NotifyChanged();
+                }
             }
 
             savedResult = updatedSettings;

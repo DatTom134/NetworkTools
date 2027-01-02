@@ -124,4 +124,48 @@ public sealed class DeviceTypeServiceTests
             if (File.Exists(path)) File.Delete(path);
         }
     }
+
+    [TestMethod]
+    public void ResolveTypeId_ReturnsNewTypeId_PreventingStaleDesktopIdWhenChangedToSwitch()
+    {
+        List<DeviceTypeDefinition> defs = DeviceTypeService.NormalizeDefinitions(new[]
+        {
+            new DeviceTypeDefinition { Id = "builtin-desktop", Name = "PC VP", HardwareRole = HardwareFormFactorRole.DesktopModular },
+            new DeviceTypeDefinition { Id = "builtin-switch", Name = "Switch", HardwareRole = HardwareFormFactorRole.None }
+        });
+
+        string? newId = DeviceTypeService.ResolveTypeId(defs, "Switch");
+        Assert.AreEqual("builtin-switch", newId);
+        Assert.AreEqual(
+            HardwareFormFactorRole.None,
+            DeviceTypeService.ResolveHardwareRole(defs, newId, "Switch"));
+    }
+
+    [TestMethod]
+    public void ActiveUnclassifiedLabel_IsUsedByNormalizeAndIsUnclassified()
+    {
+        string previous = DeviceTypeService.ActiveUnclassifiedLabel;
+        try
+        {
+            DeviceTypeService.SetActiveUnclassifiedLabel("Unclassified");
+            Assert.IsTrue(DeviceTypeService.IsUnclassified("Unclassified"));
+            Assert.IsTrue(DeviceTypeService.IsUnclassified("Chưa phân loại"));
+            Assert.IsTrue(DeviceTypeService.IsUnclassified(string.Empty));
+            Assert.IsFalse(DeviceTypeService.IsUnclassified("Switch"));
+
+            List<DeviceTypeDefinition> normalized = DeviceTypeService.NormalizeDefinitions(new[]
+            {
+                new DeviceTypeDefinition { Id = DeviceTypeService.UnclassifiedId, Name = "Chưa phân loại" },
+                new DeviceTypeDefinition { Id = "builtin-switch", Name = "Switch" }
+            });
+
+            Assert.AreEqual("Unclassified", normalized[0].Name);
+            Assert.AreEqual(DeviceTypeService.UnclassifiedId, normalized[0].Id);
+            Assert.AreEqual(1, normalized.Count(d => d.Id == DeviceTypeService.UnclassifiedId));
+        }
+        finally
+        {
+            DeviceTypeService.SetActiveUnclassifiedLabel(previous);
+        }
+    }
 }
