@@ -40,8 +40,8 @@ public sealed class BackupAndCsvImportTests
         var service = new CsvDeviceImportService();
         CsvImportTable table = service.ParseContent(csv);
 
-        Assert.AreEqual(7, table.Headers.Count);
-        Assert.AreEqual(2, table.Rows.Count);
+        Assert.HasCount(7, table.Headers);
+        Assert.HasCount(2, table.Rows);
 
         var mappings = new Dictionary<int, string>();
         for (int i = 0; i < table.Headers.Count; i++)
@@ -58,10 +58,10 @@ public sealed class BackupAndCsvImportTests
 
         InventoryDevice pc = result.MergedDevices.First(d => d.AssetTag == "TS-01");
         Assert.AreEqual("192.168.1.50", pc.IpAddress);
-        Assert.IsTrue(pc.AdditionalIps.Contains("10.0.0.50"));
+        Assert.Contains("10.0.0.50", pc.AdditionalIps);
         Assert.AreEqual("Máy tính công nghiệp", pc.DeviceType);
         Assert.AreEqual("Giữ chỗ / Tạm vắng", pc.AllocationState);
-        Assert.AreEqual(2, pc.AttachedComponents.Count);
+        Assert.HasCount(2, pc.AttachedComponents);
         Assert.AreEqual("Line A", pc.CustomAttributes["Dây chuyền"]);
     }
 

@@ -119,7 +119,7 @@ public sealed class DeviceAuditLogServiceTests
         });
 
         List<DeviceAuditLogEntry> loaded = service.LoadForDevice(targetId);
-        Assert.AreEqual(1, loaded.Count);
+        Assert.HasCount(1, loaded);
         Assert.AreEqual("10.0.0.15", loaded[0].IpAddress);
     }
 }

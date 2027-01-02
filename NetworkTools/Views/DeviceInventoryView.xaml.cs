@@ -63,6 +63,11 @@ public partial class DeviceInventoryView : UserControl
         _deviceTypeOptions = _deviceTypeService.Load();
         cboInventoryTypeFilter.ItemsSource = new[] { "Tất cả loại thiết bị" }.Concat(_deviceTypeOptions).ToList();
         DeviceTypeService.DeviceTypesChanged += OnDeviceTypesChanged;
+        Loaded += (_, _) =>
+        {
+            DeviceTypeService.DeviceTypesChanged -= OnDeviceTypesChanged;
+            DeviceTypeService.DeviceTypesChanged += OnDeviceTypesChanged;
+        };
         Unloaded += (_, _) => DeviceTypeService.DeviceTypesChanged -= OnDeviceTypesChanged;
         cboInventoryTypeFilter.SelectedIndex = 0;
         cboInventoryStatusFilter.ItemsSource = new[]

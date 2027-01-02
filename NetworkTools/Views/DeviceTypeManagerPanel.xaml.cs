@@ -265,8 +265,9 @@ public partial class DeviceTypeManagerPanel : UserControl
         await Task.Run(() =>
         {
             List<InventoryDevice> latest = _inventoryService.Load();
+            List<InventoryDevice> baseline = latest.Select(d => d.Clone()).ToList();
             updatedCount = DeviceTypeService.RenameInInventory(latest, row.Id, oldName, newName);
-            if (updatedCount > 0) _inventoryService.Save(latest);
+            if (updatedCount > 0) _inventoryService.SaveMerged(baseline, latest);
         });
 
         DeviceTypeDefinition? target = _definitions.FirstOrDefault(d => string.Equals(d.Id, row.Id, StringComparison.OrdinalIgnoreCase));
@@ -318,8 +319,9 @@ public partial class DeviceTypeManagerPanel : UserControl
             await Task.Run(() =>
             {
                 List<InventoryDevice> latest = _inventoryService.Load();
+                List<InventoryDevice> baseline = latest.Select(d => d.Clone()).ToList();
                 updatedCount = DeviceTypeService.ReplaceInInventory(latest, target.Id, target.Name, replacementId, replacementName);
-                if (updatedCount > 0) _inventoryService.Save(latest);
+                if (updatedCount > 0) _inventoryService.SaveMerged(baseline, latest);
             });
 
             _definitions.RemoveAll(t => string.Equals(t.Id, target.Id, StringComparison.OrdinalIgnoreCase));

@@ -13,8 +13,8 @@ public sealed class LocalDataProtectionTests
         const string original = "[{\"Hostname\":\"KTD-PC001\",\"Notes\":\"Tủ mạng tầng 2\"}]";
         string protectedText = LocalDataProtectionService.ProtectText(original);
 
-        Assert.IsTrue(protectedText.StartsWith(LocalDataProtectionService.CipherPrefix));
-        Assert.IsFalse(protectedText.Contains("KTD-PC001"));
+        Assert.StartsWith(LocalDataProtectionService.CipherPrefix, protectedText);
+        Assert.DoesNotContain("KTD-PC001", protectedText);
 
         string restored = LocalDataProtectionService.UnprotectOrPlaintext(protectedText);
         Assert.AreEqual(original, restored);

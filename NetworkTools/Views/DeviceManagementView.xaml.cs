@@ -61,6 +61,13 @@ public partial class DeviceManagementView : UserControl
         cmbEditDeviceType.SelectedItem = DeviceTypeService.UnclassifiedType;
         DeviceTypeService.DeviceTypesChanged += OnDeviceTypesChanged;
         DeviceTypeModalPanel.InventoryChanged += OnDeviceTypeInventoryChanged;
+        Loaded += (_, _) =>
+        {
+            DeviceTypeService.DeviceTypesChanged -= OnDeviceTypesChanged;
+            DeviceTypeModalPanel.InventoryChanged -= OnDeviceTypeInventoryChanged;
+            DeviceTypeService.DeviceTypesChanged += OnDeviceTypesChanged;
+            DeviceTypeModalPanel.InventoryChanged += OnDeviceTypeInventoryChanged;
+        };
         Unloaded += (_, _) =>
         {
             DeviceTypeService.DeviceTypesChanged -= OnDeviceTypesChanged;

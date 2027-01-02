@@ -236,6 +236,11 @@ public partial class InfrastructureManagementView : UserControl
         cmbNewDeviceType.ItemsSource = _deviceTypeOptions;
         cmbNewDeviceType.SelectedItem = DeviceTypeService.ActiveUnclassifiedLabel;
         DeviceTypeService.DeviceTypesChanged += OnDeviceTypesChanged;
+        Loaded += (_, _) =>
+        {
+            DeviceTypeService.DeviceTypesChanged -= OnDeviceTypesChanged;
+            DeviceTypeService.DeviceTypesChanged += OnDeviceTypesChanged;
+        };
         Unloaded += (_, _) => DeviceTypeService.DeviceTypesChanged -= OnDeviceTypesChanged;
 
         SafeRefreshDeviceView();

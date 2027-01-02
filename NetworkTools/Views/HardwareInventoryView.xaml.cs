@@ -52,6 +52,12 @@ public partial class HardwareInventoryView : UserControl
         ApplyChipStyles();
         PreviewKeyDown += HardwareInventoryView_PreviewKeyDown;
         DeviceTypeService.DeviceTypesChanged += OnDeviceTypesChanged;
+        Loaded += (_, _) =>
+        {
+            DeviceTypeService.DeviceTypesChanged -= OnDeviceTypesChanged;
+            DeviceTypeService.DeviceTypesChanged += OnDeviceTypesChanged;
+        };
+        Unloaded += (_, _) => DeviceTypeService.DeviceTypesChanged -= OnDeviceTypesChanged;
     }
 
     private void OnDeviceTypesChanged()

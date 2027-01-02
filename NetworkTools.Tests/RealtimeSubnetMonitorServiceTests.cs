@@ -139,7 +139,7 @@ public sealed class RealtimeSubnetMonitorServiceTests
         monitor.TryRecordSample(ver, "192.168.110.10", true, 15, t0.AddSeconds(15));
         RealtimeTargetSnapshot later = monitor.GetAllSnapshots().Single();
         Assert.AreEqual("Chập chờn", later.HealthStatus);
-        Assert.IsTrue(later.FlapCount >= 2);
+        Assert.IsGreaterThanOrEqualTo(2, later.FlapCount);
 
         // Đẩy thêm 20 mẫu để xác nhận giới hạn trần MaxSamples = 12
         for (int i = 0; i < 20; i++)

@@ -16,6 +16,7 @@ public partial class DeviceInventoryWindow : Window
 {
     private readonly DeviceInventoryService _service = new();
     private readonly ObservableCollection<InventoryDevice> _inventory = new();
+    private List<InventoryDevice> _baselineSnapshot = new();
     private readonly List<HostScanResult> _latestScan;
     private bool _isLoading;
     private bool _isUpdatingSort;
@@ -27,7 +28,9 @@ public partial class DeviceInventoryWindow : Window
         MotionHelper.AttachWindowContentFadeIn(this);
         _isLoading = true;
         _latestScan = latestScan.ToList();
-        foreach (InventoryDevice device in _service.Load()) _inventory.Add(device);
+        List<InventoryDevice> loaded = _service.Load();
+        _baselineSnapshot = loaded.Select(d => d.Clone()).ToList();
+        foreach (InventoryDevice device in loaded) _inventory.Add(device);
         DeviceInventoryService.MergeScanResults(_inventory, _latestScan);
         cboScanIpSort.SelectedIndex = 0;
         cboInventoryIpSort.SelectedIndex = 0;
@@ -109,7 +112,8 @@ public partial class DeviceInventoryWindow : Window
     {
         try
         {
-            _service.Save(_inventory);
+            _service.SaveMerged(_baselineSnapshot, _inventory);
+            _baselineSnapshot = _inventory.Select(d => d.Clone()).ToList();
             RefreshCounters();
             if (showMessage) MessageBox.Show(this, "Danh mục thiết bị đã được lưu.", "NetworkTools", MessageBoxButton.OK, MessageBoxImage.Information);
         }
