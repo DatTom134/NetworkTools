@@ -16,6 +16,46 @@
 
         <Style x:Key="ActionButtonStyle" TargetType="Button" BasedOn="{StaticResource AppSecondaryButtonStyle}" />
 
+        <Style x:Key="InfraKpiButtonStyle" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid x:Name="KpiHost" RenderTransformOrigin="0.5,0.5">
+                            <Grid.RenderTransform>
+                                <ScaleTransform ScaleX="1" ScaleY="1" />
+                            </Grid.RenderTransform>
+                            <ContentPresenter />
+                            <Border x:Name="KpiHover" CornerRadius="14"
+                                    Margin="0,0,8,8"
+                                    BorderBrush="{DynamicResource ThemeAccentBorderBrush}"
+                                    Background="{DynamicResource ThemeAccentSoftBrush}"
+                                    BorderThickness="1" Opacity="0"
+                                    IsHitTestVisible="False" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="KpiHover" Property="Opacity" Value="0.28" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="KpiHost" Property="RenderTransform">
+                                    <Setter.Value>
+                                        <ScaleTransform ScaleX="0.985" ScaleY="0.985" />
+                                    </Setter.Value>
+                                </Setter>
+                                <Setter TargetName="KpiHover" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="MetricCardStyle" TargetType="Border">
             <Setter Property="Background" Value="{DynamicResource ThemeCardBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource ThemeBorderBrush}" />
@@ -352,30 +392,67 @@
                            FontSize="12" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
             </StackPanel>
             <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
-                <Button x:Name="btnFreeIpChecker" Content="Tìm IP trống  ▾" Style="{StaticResource AppDarkPillButtonStyle}"
+                <!-- Nhóm 1: Báo cáo & Tiện ích phụ -->
+                <Button x:Name="btnToggleReports" Style="{StaticResource ActionButtonStyle}"
+                        Margin="0,0,8,4" Padding="11,6"
+                        ToolTip="Bật/tắt bảng thống kê theo dải mạng và loại thiết bị"
+                        Click="BtnToggleReports_Click">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="▤" FontSize="12" Foreground="{DynamicResource ThemeAccentBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Thống kê" VerticalAlignment="Center" />
+                        <TextBlock x:Name="txtReportsChevron" Text="▾" FontSize="11" Margin="5,0,0,0" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                            <TextBlock.RenderTransform>
+                                <RotateTransform x:Name="ReportsChevronTransform" Angle="0" />
+                            </TextBlock.RenderTransform>
+                        </TextBlock>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="btnMoreActions" Content="Tác vụ khác  ▾" Style="{StaticResource ActionButtonStyle}"
+                        Margin="0,0,8,4" Padding="12,6"
+                        ToolTip="Nhập CSV, Xuất báo cáo và Nhật ký hệ thống"
+                        Click="BtnMoreActions_Click" />
+                <Button Content="↻" Style="{StaticResource ActionButtonStyle}" Click="BtnRefresh_Click"
+                        Width="38" MinHeight="38" Padding="0" FontSize="15" FontWeight="Bold"
+                        Margin="0,0,10,4" ToolTip="Làm mới dữ liệu từ lưu trữ" />
+
+                <Border Width="1" Height="22" Background="{DynamicResource ThemeBorderBrush}" Margin="0,0,10,4" VerticalAlignment="Center" />
+
+                <!-- Nhóm 2: Cấp phát & Thao tác dữ liệu (Lưu thay đổi chốt cuối bên phải) -->
+                <Button x:Name="btnFreeIpChecker" Content="Tìm IP trống  ▾" Style="{StaticResource ActionButtonStyle}"
                         Margin="0,0,8,4" Padding="12,6"
                         ToolTip="Kiểm tra IP chưa được cấp phát trong danh mục theo dải CIDR (tránh cấp trùng vào máy đang tắt)"
                         Click="BtnFreeIpChecker_Click" />
-                <Button Content="↻" Style="{StaticResource ActionButtonStyle}" Click="BtnRefresh_Click"
-                        Width="38" MinHeight="38" Padding="0" FontSize="15" FontWeight="Bold"
-                        Margin="0,0,8,4" ToolTip="Làm mới dữ liệu từ lưu trữ" />
                 <Button Content="+ Thêm thiết bị" Style="{StaticResource ActionButtonStyle}" Click="BtnToggleAdd_Click" Margin="0,0,8,4" />
-                <Button Content="Lưu thay đổi" Style="{StaticResource AppPrimaryButtonStyle}" Click="BtnSave_Click" Margin="0,0,8,4" />
-                <Button x:Name="btnMoreActions" Content="Tác vụ khác  ▾" Style="{StaticResource ActionButtonStyle}"
-                        Margin="0,0,0,4" Padding="12,6"
-                        ToolTip="Nhập CSV, Xuất báo cáo và Nhật ký hệ thống"
-                        Click="BtnMoreActions_Click" />
+                <Button Content="Lưu thay đổi" Style="{StaticResource AppPrimaryButtonStyle}" Click="BtnSave_Click" Margin="0,0,0,4" />
             </WrapPanel>
         </Grid>
 
-        <!-- KPI cards -->
-        <UniformGrid x:Name="kpiInfrastructureGrid" Grid.Row="1" Columns="6" Margin="0,0,0,6">
-            <Border Style="{StaticResource MetricCardStyle}"><StackPanel><TextBlock Text="TỔNG THIẾT BỊ" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="txtTotalDevices" Text="0" FontSize="24" FontWeight="SemiBold" Margin="0,4,0,0"/><TextBlock Text="Bản ghi quản lý" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
-            <Border Style="{StaticResource MetricCardStyle}"><StackPanel><TextBlock Text="CÓ XÁC NHẬN" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="txtRespondingDevices" Text="0" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource ThemeSuccessBrush}" Margin="0,4,0,0"/><TextBlock Text="ICMP hoặc TCP mở" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
-            <Border Style="{StaticResource MetricCardStyle}"><StackPanel><TextBlock Text="THIẾT BỊ CÓ RST" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="txtTcpRefusedDevices" Text="0" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource ThemeWarningBrush}" Margin="0,4,0,0"/><TextBlock Text="Có thể là firewall/proxy" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis" ToolTip="Đếm số thiết bị có ít nhất một port TCP trả Connection refused/RST; firewall hoặc proxy trung gian cũng có thể tạo phản hồi này."/></StackPanel></Border>
-            <Border Style="{StaticResource MetricCardStyle}"><StackPanel><TextBlock Text="KHÔNG PHẢN HỒI" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="txtNoResponseDevices" Text="0" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource ThemeDangerBrush}" Margin="0,4,0,0"/><TextBlock Text="Trong lần kiểm tra gần nhất" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
-            <Border Style="{StaticResource MetricCardStyle}"><StackPanel><TextBlock Text="CHƯA XÁC MINH / CŨ" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="txtUnverifiedDevices" Text="0" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource ThemeWarningBrush}" Margin="0,4,0,0"/><TextBlock Text="Cần kiểm tra lại" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
-            <Border Style="{StaticResource MetricCardStyle}" Margin="0,0,0,8"><StackPanel><TextBlock Text="DẢI MẠNG GHI NHẬN" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="txtNetworkCount" Text="0" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource ThemeAccentBrush}" Margin="0,4,0,0"/><TextBlock Text="CIDR khác nhau" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
+        <!-- KPI cards (bấm trực tiếp để lọc nhanh bảng thiết bị) -->
+        <UniformGrid x:Name="kpiInfrastructureGrid" Grid.Row="1" Columns="6" Margin="0,0,-8,4">
+            <Button Style="{StaticResource InfraKpiButtonStyle}" Tag="Tất cả trạng thái" Click="BtnInfraKpi_Click"
+                    ToolTip="Hiển thị tất cả thiết bị">
+                <Border Style="{StaticResource MetricCardStyle}"><StackPanel><TextBlock Text="TỔNG THIẾT BỊ" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="txtTotalDevices" Text="0" FontSize="22" FontWeight="SemiBold" Margin="0,2,0,0"/><TextBlock Text="Tất cả bản ghi" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
+            </Button>
+            <Button Style="{StaticResource InfraKpiButtonStyle}" Tag="ICMP phản hồi" Click="BtnInfraKpi_Click"
+                    ToolTip="Lọc nhanh các thiết bị phản hồi ICMP">
+                <Border Style="{StaticResource MetricCardStyle}"><StackPanel><TextBlock Text="CÓ XÁC NHẬN" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="txtRespondingDevices" Text="0" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource ThemeSuccessBrush}" Margin="0,2,0,0"/><TextBlock Text="ICMP / TCP mở" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
+            </Button>
+            <Button Style="{StaticResource InfraKpiButtonStyle}" Tag="TCP chủ động từ chối" Click="BtnInfraKpi_Click"
+                    ToolTip="Lọc các thiết bị có port trả RST (có thể là firewall/proxy)">
+                <Border Style="{StaticResource MetricCardStyle}"><StackPanel><TextBlock Text="TCP RST" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="txtTcpRefusedDevices" Text="0" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource ThemeWarningBrush}" Margin="0,2,0,0"/><TextBlock Text="Firewall / Proxy" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
+            </Button>
+            <Button Style="{StaticResource InfraKpiButtonStyle}" Tag="Không phản hồi" Click="BtnInfraKpi_Click"
+                    ToolTip="Lọc các thiết bị không phản hồi trong lần kiểm tra gần nhất">
+                <Border Style="{StaticResource MetricCardStyle}"><StackPanel><TextBlock Text="KHÔNG PHẢN HỒI" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="txtNoResponseDevices" Text="0" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource ThemeDangerBrush}" Margin="0,2,0,0"/><TextBlock Text="Lần quét gần nhất" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
+            </Button>
+            <Button Style="{StaticResource InfraKpiButtonStyle}" Tag="Chưa xác minh" Click="BtnInfraKpi_Click"
+                    ToolTip="Lọc các thiết bị chưa xác minh cần kiểm tra lại">
+                <Border Style="{StaticResource MetricCardStyle}"><StackPanel><TextBlock Text="CHƯA XÁC MINH" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="txtUnverifiedDevices" Text="0" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource ThemeWarningBrush}" Margin="0,2,0,0"/><TextBlock Text="Cần kiểm tra" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
+            </Button>
+            <Button Style="{StaticResource InfraKpiButtonStyle}" Tag="NETWORK_PICKER" Click="BtnInfraKpi_Click"
+                    ToolTip="Bấm để mở bộ chọn dải mạng CIDR">
+                <Border Style="{StaticResource MetricCardStyle}"><StackPanel><TextBlock Text="DẢI MẠNG" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="txtNetworkCount" Text="0" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource ThemeAccentBrush}" Margin="0,2,0,0"/><TextBlock Text="CIDR khác nhau" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
+            </Button>
         </UniformGrid>
 
         <!-- Reports: mặc định thu gọn để ưu tiên bảng chính; bấm nút để xổ mượt xuống -->
@@ -449,7 +526,7 @@
                                  local:TextBoxHelper.Placeholder="Tìm IP, tên, MAC, vị trí..."
                                  ToolTip="Tìm theo IP, hostname, MAC, loại, vị trí, trạng thái hoặc dải mạng (Enter để lọc ngay, Esc để xóa)"
                                  TextChanged="TxtSearch_TextChanged" KeyDown="TxtSearch_KeyDown" />
-                        <Button x:Name="btnNetworkPopup" Style="{StaticResource AppDarkPillButtonStyle}"
+                        <Button x:Name="btnNetworkPopup" Style="{StaticResource ActionButtonStyle}"
                                 MinHeight="36" Margin="0,0,8,4" Padding="12,6"
                                 ToolTip="Chọn dải mạng để chỉ hiển thị tối đa 0–254 IP thuộc dải đó, giúp tăng tốc độ tải"
                                 Click="BtnNetworkPopup_Click">
@@ -477,13 +554,14 @@
                             </StackPanel>
                         </Button>
                         <Popup x:Name="ColumnVisibilityPopup" PlacementTarget="{Binding ElementName=btnToggleColumns}"
-                               Placement="Bottom" StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                               Placement="Bottom" StaysOpen="False" AllowsTransparency="True" PopupAnimation="None"
+                               HorizontalOffset="-18">
                             <Border Background="{DynamicResource ThemePopupBgBrush}"
                                     BorderBrush="{DynamicResource ThemeBorderBrush}"
                                     BorderThickness="1" CornerRadius="12" Padding="12" MinWidth="230" MaxHeight="380"
-                                    Margin="0,6,0,10">
+                                    Margin="18,6,18,22">
                                 <Border.Effect>
-                                    <DropShadowEffect Color="#0F172A" BlurRadius="18" ShadowDepth="6" Opacity="0.22" />
+                                    <DropShadowEffect Color="#0F172A" BlurRadius="14" ShadowDepth="4" Direction="270" Opacity="0.20" />
                                 </Border.Effect>
                                 <Grid>
                                     <Grid.RowDefinitions>
@@ -509,36 +587,24 @@
                             </Border>
                         </Popup>
 
-                        <Button x:Name="btnToggleReports" Style="{StaticResource AppSecondaryButtonStyle}"
-                                MinHeight="36" Margin="0,0,8,4" Padding="11,5"
-                                ToolTip="Bật/tắt bảng thống kê theo dải mạng và loại thiết bị"
-                                Click="BtnToggleReports_Click">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="▤" FontSize="12" Foreground="{DynamicResource ThemeAccentBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
-                                <TextBlock Text="Thống kê" VerticalAlignment="Center" />
-                                <TextBlock x:Name="txtReportsChevron" Text="▾" FontSize="11" Margin="5,0,0,0" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
-                                    <TextBlock.RenderTransform>
-                                        <RotateTransform x:Name="ReportsChevronTransform" Angle="0" />
-                                    </TextBlock.RenderTransform>
-                                </TextBlock>
-                            </StackPanel>
-                        </Button>
-
                         <Border Background="{DynamicResource ThemeSubtleCardBrush}"
                                 BorderBrush="{DynamicResource ThemeBorderBrush}"
                                 BorderThickness="1" CornerRadius="10" Padding="3" Margin="0,0,8,4">
                             <StackPanel Orientation="Horizontal">
                                 <Button x:Name="btnViewTable" Content="Bảng" Style="{StaticResource ActionButtonStyle}"
-                                        MinHeight="28" Padding="10,4" FontSize="12" BorderThickness="0" Click="BtnViewTable_Click" Margin="0,0,2,0" />
-                                <Button x:Name="btnView2D" Content="2D" Style="{StaticResource ActionButtonStyle}"
-                                        MinHeight="28" Padding="10,4" FontSize="12" BorderThickness="0" Click="BtnView2D_Click" Margin="0,0,2,0"
-                                        ToolTip="Sơ đồ 2D" />
+                                        MinHeight="28" Padding="11,4" FontSize="12" BorderThickness="0" Click="BtnViewTable_Click" Margin="0,0,2,0"
+                                        ToolTip="Danh sách chi tiết dạng bảng" />
+                                <Button x:Name="btnView2D" Content="Thẻ" Style="{StaticResource ActionButtonStyle}"
+                                        Visibility="Collapsed"
+                                        MinHeight="28" Padding="11,4" FontSize="12" BorderThickness="0" Click="BtnView2D_Click" Margin="0,0,2,0"
+                                        ToolTip="Lưới thẻ trực quan theo trạng thái (2D)" />
                                 <Button x:Name="btnViewIso" Content="2.5D" Style="{StaticResource ActionButtonStyle}"
+                                        Visibility="Collapsed"
                                         MinHeight="28" Padding="10,4" FontSize="12" BorderThickness="0" Click="BtnViewIso_Click" Margin="0,0,2,0"
                                         ToolTip="Phối cảnh 2.5D" />
-                                <Button x:Name="btnViewDiagram" Content="Kết nối" Style="{StaticResource ActionButtonStyle}"
-                                        MinHeight="28" Padding="10,4" FontSize="12" BorderThickness="0" Click="BtnViewDiagram_Click"
-                                        ToolTip="Sơ đồ kết nối" />
+                                <Button x:Name="btnViewDiagram" Content="Sơ đồ" Style="{StaticResource ActionButtonStyle}"
+                                        MinHeight="28" Padding="11,4" FontSize="12" BorderThickness="0" Click="BtnViewDiagram_Click"
+                                        ToolTip="Sơ đồ kết nối dây mạng (Ethernet / Fiber / Wi-Fi)" />
                             </StackPanel>
                         </Border>
 
@@ -858,32 +924,47 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <Border Grid.Row="0" Background="{DynamicResource ThemeSubtleCardBrush}" BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10,8" Margin="0,0,0,8">
-                    <WrapPanel VerticalAlignment="Center">
-                        <ComboBox x:Name="cmbLinkFrom" Width="155" Height="32" Margin="0,0,6,4" ToolTip="Thiết bị nguồn" />
-                        <TextBox x:Name="txtLinkFromPort" Width="85" MinHeight="32" Height="32" Margin="0,0,6,4" Padding="6,2"
-                                 local:TextBoxHelper.Placeholder="Cổng A" ToolTip="Cổng trên thiết bị nguồn (VD: Port 5)" />
-                        <TextBlock Text="↔" VerticalAlignment="Center" FontWeight="Bold" Foreground="{DynamicResource ThemeAccentBrush}" Margin="0,0,6,4" />
-                        <ComboBox x:Name="cmbLinkTo" Width="155" Height="32" Margin="0,0,6,4" ToolTip="Thiết bị đích" />
-                        <TextBox x:Name="txtLinkToPort" Width="85" MinHeight="32" Height="32" Margin="0,0,6,4" Padding="6,2"
-                                 local:TextBoxHelper.Placeholder="Cổng B" ToolTip="Cổng trên thiết bị đích (VD: LAN)" />
-                        <ComboBox x:Name="cmbLinkType" Width="100" Height="32" Margin="0,0,8,4">
-                            <ComboBoxItem Content="Ethernet" IsSelected="True" />
-                            <ComboBoxItem Content="Fiber" />
-                            <ComboBoxItem Content="Wi-Fi" />
-                        </ComboBox>
-                        <Button Content="+ Nối dây" Style="{StaticResource AppSecondaryButtonStyle}" MinHeight="32" Padding="10,4" Margin="0,0,6,4" Click="BtnAddDiagramLink_Click" />
-                        <Button Content="Xóa dây" Style="{StaticResource AppSecondaryButtonStyle}" MinHeight="32" Padding="10,4" Margin="0,0,8,4" Click="BtnRemoveDiagramLink_Click" />
-                        <CheckBox x:Name="chkDirectLinkMode" Content="Nối trực tiếp trên sơ đồ" VerticalAlignment="Center" Margin="0,0,10,4"
-                                  ToolTip="Bật để bấm chọn Node nguồn rồi bấm Node đích để nối dây nhanh (hoặc giữ Shift + Click)" />
-                        <Button Content="−" Style="{StaticResource AppSecondaryButtonStyle}" MinHeight="30" MinWidth="30" Padding="6,2" Margin="0,0,4,4" Click="BtnDiagramZoomOut_Click" ToolTip="Thu nhỏ sơ đồ" />
-                        <Button x:Name="btnDiagramZoomReset" Content="100%" Style="{StaticResource AppSecondaryButtonStyle}" MinHeight="30" Padding="8,2" Margin="0,0,4,4" Click="BtnDiagramZoomReset_Click" ToolTip="Đặt lại tỉ lệ 100%" />
-                        <Button Content="+" Style="{StaticResource AppSecondaryButtonStyle}" MinHeight="30" MinWidth="30" Padding="6,2" Margin="0,0,8,4" Click="BtnDiagramZoomIn_Click" ToolTip="Phóng to sơ đồ" />
-                        <Button Content="Lưu sơ đồ" Style="{StaticResource AppPrimaryButtonStyle}" MinHeight="32" Padding="12,4" Margin="0,0,6,4" Click="BtnSaveDiagram_Click" />
-                        <Button Content="Xếp tự động" Style="{StaticResource AppSecondaryButtonStyle}" MinHeight="32" Padding="10,4" Margin="0,0,6,4" Click="BtnAutoArrangeDiagram_Click" />
-                        <Button Content="Xuất PNG" Style="{StaticResource AppSecondaryButtonStyle}" MinHeight="32" Padding="10,4" Margin="0,0,0,4" Click="BtnExportDiagramPng_Click" ToolTip="Xuất sơ đồ kết nối ra file ảnh PNG" />
-                    </WrapPanel>
+                    <StackPanel>
+                        <!-- Hàng 1: Nối dây & Cổng -->
+                        <WrapPanel VerticalAlignment="Center">
+                            <ComboBox x:Name="cmbLinkFrom" Width="155" Height="32" Margin="0,0,6,4" ToolTip="Thiết bị nguồn" />
+                            <TextBox x:Name="txtLinkFromPort" Width="82" MinHeight="32" Height="32" Margin="0,0,6,4" Padding="6,2"
+                                     local:TextBoxHelper.Placeholder="Cổng A" ToolTip="Cổng trên thiết bị nguồn (VD: Port 5)" />
+                            <TextBlock Text="↔" VerticalAlignment="Center" FontWeight="Bold" Foreground="{DynamicResource ThemeAccentBrush}" Margin="0,0,6,4" />
+                            <ComboBox x:Name="cmbLinkTo" Width="155" Height="32" Margin="0,0,6,4" ToolTip="Thiết bị đích" />
+                            <TextBox x:Name="txtLinkToPort" Width="82" MinHeight="32" Height="32" Margin="0,0,6,4" Padding="6,2"
+                                     local:TextBoxHelper.Placeholder="Cổng B" ToolTip="Cổng trên thiết bị đích (VD: LAN)" />
+                            <ComboBox x:Name="cmbLinkType" Width="98" Height="32" Margin="0,0,8,4">
+                                <ComboBoxItem Content="Ethernet" IsSelected="True" />
+                                <ComboBoxItem Content="Fiber" />
+                                <ComboBoxItem Content="Wi-Fi" />
+                            </ComboBox>
+                            <Button Content="+ Nối dây" Style="{StaticResource AppSecondaryButtonStyle}" MinHeight="32" Padding="10,4" Margin="0,0,6,4" Click="BtnAddDiagramLink_Click" />
+                            <Button Content="Xóa dây" Style="{StaticResource AppSecondaryButtonStyle}" MinHeight="32" Padding="10,4" Margin="0,0,10,4" Click="BtnRemoveDiagramLink_Click" />
+                            <CheckBox x:Name="chkDirectLinkMode" Content="Nối trực tiếp trên sơ đồ" VerticalAlignment="Center" Margin="0,0,0,4"
+                                      ToolTip="Bật để bấm chọn Node nguồn rồi bấm Node đích để nối dây nhanh (hoặc giữ Shift + Click)" />
+                        </WrapPanel>
+
+                        <Border Height="1" Background="{DynamicResource ThemeBorderBrush}" Opacity="0.6" Margin="0,4,0,6" />
+
+                        <!-- Hàng 2: Khung nhìn (Zoom / Vừa khung) & Xuất/Lưu -->
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="Xếp tự động" Style="{StaticResource AppSecondaryButtonStyle}" MinHeight="30" Padding="10,3" Margin="0,0,6,0" Click="BtnAutoArrangeDiagram_Click" />
+                                <Button Content="Xuất PNG" Style="{StaticResource AppSecondaryButtonStyle}" MinHeight="30" Padding="10,3" Margin="0,0,6,0" Click="BtnExportDiagramPng_Click" ToolTip="Xuất sơ đồ kết nối ra file ảnh PNG" />
+                                <Button Content="Lưu sơ đồ" Style="{StaticResource AppPrimaryButtonStyle}" MinHeight="30" Padding="13,3" Click="BtnSaveDiagram_Click" />
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="−" Style="{StaticResource AppSecondaryButtonStyle}" MinHeight="30" MinWidth="30" Padding="6,2" Margin="0,0,4,0" Click="BtnDiagramZoomOut_Click" ToolTip="Thu nhỏ sơ đồ" />
+                                <Button x:Name="btnDiagramZoomReset" Content="100%" Style="{StaticResource AppSecondaryButtonStyle}" MinHeight="30" Padding="9,2" Margin="0,0,4,0" Click="BtnDiagramZoomReset_Click" ToolTip="Đặt lại tỉ lệ 100%" />
+                                <Button Content="+" Style="{StaticResource AppSecondaryButtonStyle}" MinHeight="30" MinWidth="30" Padding="6,2" Margin="0,0,6,0" Click="BtnDiagramZoomIn_Click" ToolTip="Phóng to sơ đồ" />
+                                <Button Content="Vừa khung" Style="{StaticResource AppSecondaryButtonStyle}" MinHeight="30" Padding="10,2" Click="BtnDiagramZoomFit_Click" ToolTip="Tự động thu phóng để thấy toàn bộ các node trên sơ đồ" />
+                            </StackPanel>
+                        </DockPanel>
+                    </StackPanel>
                 </Border>
-                <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                <ScrollViewer x:Name="diagramScrollViewer" Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
                     <Canvas x:Name="diagramCanvas" Width="1800" Height="1100" Background="{DynamicResource ThemeGridBgBrush}">
                         <Canvas.LayoutTransform>
                             <ScaleTransform x:Name="diagramZoomTransform" ScaleX="1" ScaleY="1" />
@@ -953,21 +1034,21 @@
         <Popup x:Name="MoreActionsPopup"
                PlacementTarget="{Binding ElementName=btnMoreActions}"
                Placement="Bottom"
-               HorizontalOffset="-70"
-               VerticalOffset="6"
+               HorizontalOffset="-80"
+               VerticalOffset="2"
                StaysOpen="False"
                AllowsTransparency="True"
                PopupAnimation="None"
                Focusable="False">
             <Border Width="220"
-                    Margin="8"
+                    Margin="18,6,18,22"
                     Padding="8"
                     CornerRadius="14"
                     BorderThickness="1"
                     BorderBrush="{DynamicResource ThemeBorderBrush}"
                     Background="{DynamicResource ThemePopupBgBrush}">
                 <Border.Effect>
-                    <DropShadowEffect Color="#0F172A" BlurRadius="22" ShadowDepth="6" Opacity="0.26" />
+                    <DropShadowEffect Color="#0F172A" BlurRadius="14" ShadowDepth="4" Direction="270" Opacity="0.20" />
                 </Border.Effect>
                 <StackPanel>
                     <Button Style="{StaticResource InfraContextMenuItemStyle}" Click="MoreActionImportCsv_Click">
@@ -997,21 +1078,22 @@
         <Popup x:Name="NetworkSelectorPopup"
                PlacementTarget="{Binding ElementName=btnNetworkPopup}"
                Placement="Bottom"
-               VerticalOffset="6"
+               HorizontalOffset="-18"
+               VerticalOffset="2"
                StaysOpen="False"
                AllowsTransparency="True"
                PopupAnimation="None"
                Focusable="False"
                Closed="NetworkSelectorPopup_Closed">
             <Border Width="290"
-                    Margin="8"
+                    Margin="18,6,18,22"
                     Padding="10"
                     CornerRadius="16"
                     BorderThickness="1"
                     BorderBrush="{DynamicResource ThemeBorderBrush}"
                     Background="{DynamicResource ThemePopupBgBrush}">
                 <Border.Effect>
-                    <DropShadowEffect Color="#0F172A" BlurRadius="22" ShadowDepth="6" Opacity="0.28" />
+                    <DropShadowEffect Color="#0F172A" BlurRadius="14" ShadowDepth="4" Direction="270" Opacity="0.20" />
                 </Border.Effect>
                 <StackPanel>
                     <TextBlock Text="CHỌN DẢI MẠNG HIỂN THỊ" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="8,4,8,2" />
@@ -1070,22 +1152,22 @@
         <Popup x:Name="FreeIpPopup"
                PlacementTarget="{Binding ElementName=btnFreeIpChecker}"
                Placement="Bottom"
-               HorizontalOffset="-220"
-               VerticalOffset="6"
+               HorizontalOffset="-230"
+               VerticalOffset="2"
                StaysOpen="False"
                AllowsTransparency="True"
                PopupAnimation="None"
                Focusable="False"
                Closed="FreeIpPopup_Closed">
             <Border Width="400"
-                    Margin="8"
+                    Margin="18,6,18,22"
                     Padding="14"
                     CornerRadius="16"
                     BorderThickness="1"
                     BorderBrush="{DynamicResource ThemeBorderBrush}"
                     Background="{DynamicResource ThemePopupBgBrush}">
                 <Border.Effect>
-                    <DropShadowEffect Color="#0F172A" BlurRadius="24" ShadowDepth="6" Opacity="0.28" />
+                    <DropShadowEffect Color="#0F172A" BlurRadius="14" ShadowDepth="4" Direction="270" Opacity="0.20" />
                 </Border.Effect>
                 <StackPanel>
                     <TextBlock Text="KIỂM TRA CẤP PHÁT &amp; TÌM IP TRỐNG" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ThemeTextMutedBrush}" />
@@ -1191,14 +1273,14 @@
                PopupAnimation="None"
                Focusable="False">
             <Border Width="318"
-                    Margin="10"
+                    Margin="22,10,22,26"
                     Padding="10"
                     CornerRadius="18"
                     BorderThickness="1"
                     BorderBrush="{DynamicResource ThemeBorderBrush}"
                     Background="{DynamicResource ThemePopupBgBrush}">
                 <Border.Effect>
-                    <DropShadowEffect Color="#0F172A" BlurRadius="26" ShadowDepth="7" Opacity="0.28" />
+                    <DropShadowEffect Color="#0F172A" BlurRadius="18" ShadowDepth="5" Direction="270" Opacity="0.22" />
                 </Border.Effect>
                 <StackPanel>
                     <Grid Margin="8,4,8,8">

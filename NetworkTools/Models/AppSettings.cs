@@ -42,6 +42,10 @@ public sealed class AppSettings
     public string DefaultDeviceTypeLabel { get; set; } = "Chưa phân loại";
     // Số giờ giữ cảnh báo "Lưu kho / Chờ cấp" sau khi máy có phản hồi lại (1..720 giờ, mặc định 72 giờ = 3 ngày)
     public int InStorageAlertRetentionHours { get; set; } = 72;
+    // Danh sách dải mạng DHCP động (VD: 192.168.111.0/24) để giảm báo động giả & ẩn/dọn thẻ DHCP rỗng
+    public List<string> DhcpCidrs { get; set; } = new();
+    // Danh sách dải IP tĩnh ngoại lệ trong dải DHCP (VD: 192.168.111.200-250 dành cho máy in/scan)
+    public List<string> StaticExceptionRanges { get; set; } = new();
 
     // Onboarding & Quy trình việc cần làm
     public bool HasCompletedOnboarding { get; set; }
@@ -101,6 +105,8 @@ public sealed class AppSettings
             DefaultDepartmentLabel = string.IsNullOrWhiteSpace(DefaultDepartmentLabel) ? "Chưa có bộ phận" : DefaultDepartmentLabel.Trim(),
             DefaultDeviceTypeLabel = string.IsNullOrWhiteSpace(DefaultDeviceTypeLabel) ? "Chưa phân loại" : DefaultDeviceTypeLabel.Trim(),
             InStorageAlertRetentionHours = Math.Clamp(InStorageAlertRetentionHours <= 0 ? 72 : InStorageAlertRetentionHours, 1, 720),
+            DhcpCidrs = DhcpCidrs?.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList() ?? new List<string>(),
+            StaticExceptionRanges = StaticExceptionRanges?.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList() ?? new List<string>(),
             LastBackupAt = LastBackupAt,
             CustomChecklistItems = CustomChecklistItems?
                 .Where(x => x is not null && !string.IsNullOrWhiteSpace(x.Title))

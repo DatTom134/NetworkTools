@@ -76,6 +76,8 @@ public partial class SettingsWindow : Window
             ? DeviceTypeService.UnclassifiedType
             : _currentSettings.DefaultDeviceTypeLabel;
         txtInStorageRetentionHours.Text = Math.Clamp(_currentSettings.InStorageAlertRetentionHours <= 0 ? 72 : _currentSettings.InStorageAlertRetentionHours, 1, 720).ToString();
+        txtDhcpCidrs.Text = _currentSettings.DhcpCidrs is { Count: > 0 } ? string.Join(", ", _currentSettings.DhcpCidrs) : string.Empty;
+        txtStaticExceptionRanges.Text = _currentSettings.StaticExceptionRanges is { Count: > 0 } ? string.Join(", ", _currentSettings.StaticExceptionRanges) : string.Empty;
         ThemeService.ApplyToResources(Resources, ThemeService.CreatePalette(_currentSettings));
         LoadShortcutRows();
         ShowPage("general");
@@ -350,6 +352,36 @@ public partial class SettingsWindow : Window
             shortcutsDict[row.ActionId] = g;
         }
 
+        List<string> parsedDhcpCidrs = DhcpSubnetHelper.ParseCidrs(txtDhcpCidrs.Text, out List<string> invalidDhcpCidrs);
+        if (invalidDhcpCidrs.Count > 0)
+        {
+            AppDialog.ShowBlocking(
+                this,
+                "Dải mạng DHCP không hợp lệ",
+                $"Các giá trị sau không đúng định dạng CIDR IPv4 (ví dụ: 192.168.111.0/24):\n{string.Join(", ", invalidDhcpCidrs)}",
+                AppDialogTone.Warning,
+                "Đã hiểu");
+            ShowPage("data");
+            txtDhcpCidrs.Focus();
+            txtDhcpCidrs.SelectAll();
+            return false;
+        }
+
+        List<string> parsedStaticExceptions = DhcpSubnetHelper.ParseStaticExceptionRanges(txtStaticExceptionRanges.Text, out List<string> invalidStaticExceptions);
+        if (invalidStaticExceptions.Count > 0)
+        {
+            AppDialog.ShowBlocking(
+                this,
+                "Dải IP tĩnh ngoại lệ không hợp lệ",
+                $"Các giá trị sau không hợp lệ (hỗ trợ IP đơn, dải .200-250 hoặc CIDR):\n{string.Join(", ", invalidStaticExceptions)}",
+                AppDialogTone.Warning,
+                "Đã hiểu");
+            ShowPage("data");
+            txtStaticExceptionRanges.Focus();
+            txtStaticExceptionRanges.SelectAll();
+            return false;
+        }
+
         string themeMode = ThemeService.NormalizeThemeMode(_draftThemeMode);
 
         var updatedSettings = new AppSettings
@@ -381,6 +413,8 @@ public partial class SettingsWindow : Window
             InStorageAlertRetentionHours = int.TryParse(txtInStorageRetentionHours.Text?.Trim(), out int retHours)
                 ? Math.Clamp(retHours, 1, 720)
                 : 72,
+            DhcpCidrs = parsedDhcpCidrs,
+            StaticExceptionRanges = parsedStaticExceptions,
             LastBackupAt = _currentSettings.LastBackupAt,
             CustomChecklistItems = _currentSettings.Clone().CustomChecklistItems
         };

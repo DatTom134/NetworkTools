@@ -295,6 +295,7 @@ public static class DashboardAnalyticsService
                 !string.Equals(d.AllocationState?.Trim(), DeviceDeletionHelper.RemoteVpnState, StringComparison.OrdinalIgnoreCase) &&
                 !string.Equals(d.AllocationState?.Trim(), DeviceDeletionHelper.InStorageState, StringComparison.OrdinalIgnoreCase) &&
                 !string.Equals(d.AllocationState?.Trim(), DeviceDeletionHelper.DirectLocalState, StringComparison.OrdinalIgnoreCase) &&
+                !DhcpSubnetHelper.IsStaleEmptyDhcpDevice(d, settings.DhcpCidrs, now, staticExceptionRanges: settings.StaticExceptionRanges) &&
                 d.FirstSeen != DateTime.MinValue &&
                 (now - d.FirstSeen).TotalHours is >= 0 and <= 24 &&
                 (d.LastSeen != DateTime.MinValue || HasRealMac(d.MacAddress)) &&
@@ -306,8 +307,13 @@ public static class DashboardAnalyticsService
             .ToList();
 
         // Lưu kho / Chờ cấp bản chất chưa có người dùng nên không bắt buộc Owner/Department.
+        // Các IP DHCP rỗng không hoạt động cũng được loại khỏi cảnh báo thiếu hồ sơ để giảm báo động giả.
         int missingProfile = managed.Count(d =>
         {
+            if (DhcpSubnetHelper.IsStaleEmptyDhcpDevice(d, settings.DhcpCidrs, now, staticExceptionRanges: settings.StaticExceptionRanges))
+            {
+                return false;
+            }
             bool missingType = DeviceTypeService.IsUnclassified(d.DeviceType);
             if (string.Equals(d.AllocationState?.Trim(), DeviceDeletionHelper.InStorageState, StringComparison.OrdinalIgnoreCase))
             {

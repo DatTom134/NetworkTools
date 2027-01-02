@@ -227,7 +227,7 @@ public partial class ToastHost : UserControl
 
         var card = new Border
         {
-            Margin = new Thickness(14, 8, 14, 14),
+            Margin = new Thickness(20, 12, 20, 22),
             Padding = new Thickness(14, 12, 12, 12),
             CornerRadius = new CornerRadius(14),
             BorderThickness = new Thickness(1),
@@ -238,9 +238,10 @@ public partial class ToastHost : UserControl
             Effect = new DropShadowEffect
             {
                 Color = Color.FromRgb(15, 23, 42),
-                BlurRadius = 18,
+                BlurRadius = 16,
                 ShadowDepth = 4,
-                Opacity = 0.22
+                Direction = 270,
+                Opacity = 0.20
             }
         };
         card.SetResourceReference(Border.BackgroundProperty, "ThemePopupBgBrush");

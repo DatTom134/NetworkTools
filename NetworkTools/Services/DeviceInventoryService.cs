@@ -744,13 +744,14 @@ public sealed class DeviceInventoryService
             string reason = BuildStatusReason(result, tcpResponded);
 
             string cleanHostname = Clean(result.Hostname);
-            string cleanMac = Clean(result.MacAddress);
+            string cleanMac = CleanMac(result.MacAddress);
             bool hasLiveEvidence = result.IsAlive ||
                 result.OpenPortCount > 0 ||
                 tcpResponded ||
-                (cleanMac != "—" && !string.IsNullOrWhiteSpace(cleanMac)) ||
+                cleanMac != "—" ||
                 (cleanHostname != "—" && !string.IsNullOrWhiteSpace(cleanHostname));
 
+            if (string.IsNullOrWhiteSpace(result.IpAddress)) continue;
             if (!byIp.TryGetValue(result.IpAddress, out InventoryDevice? existing))
             {
                 if (!hasLiveEvidence)
@@ -790,9 +791,24 @@ public sealed class DeviceInventoryService
                 ? "Rảnh (Available)"
                 : existing.AllocationState ?? "Đang sử dụng";
 
+            bool isPrimaryIp = string.Equals(existing.IpAddress?.Trim(), result.IpAddress?.Trim(), StringComparison.OrdinalIgnoreCase);
+            bool existingHasRealMac = MacAddressHelper.IsRealMac(existing.MacAddress);
+            bool isAvailableIp = string.Equals(preservedAllocationState.Trim(), DeviceDeletionHelper.AvailableState, StringComparison.OrdinalIgnoreCase);
+
             existing.Hostname = Prefer(result.Hostname, existing.Hostname);
-            existing.MacAddress = Prefer(result.MacAddress, existing.MacAddress);
-            existing.Manufacturer = Prefer(result.Manufacturer, existing.Manufacturer);
+            if (isAvailableIp && !MacAddressHelper.IsRealMac(result.MacAddress) && !result.IsAlive && !tcpResponded)
+            {
+                existing.MacAddress = "—";
+                existing.Manufacturer = "—";
+            }
+            else if (isPrimaryIp || !existingHasRealMac)
+            {
+                existing.MacAddress = PreferMac(result.MacAddress, existing.MacAddress);
+            }
+            if (!(isAvailableIp && !MacAddressHelper.IsRealMac(result.MacAddress) && !result.IsAlive && !tcpResponded))
+            {
+                existing.Manufacturer = Prefer(result.Manufacturer, existing.Manufacturer);
+            }
             existing.AllocationState = string.IsNullOrWhiteSpace(preservedAllocationState) ? "Đang sử dụng" : preservedAllocationState;
             existing.OpenTcpPorts = result.PortsScanned ? Clean(result.OpenTcpPorts) : "Not scanned";
             existing.TcpRefusedPortCount = result.PortsScanned
@@ -869,5 +885,14 @@ public sealed class DeviceInventoryService
     }
 
     private static string Clean(string? value) => string.IsNullOrWhiteSpace(value) || value is "Not scanned" ? "—" : value;
+    private static string CleanMac(string? value) => MacAddressHelper.IsRealMac(value) ? value!.Trim() : "—";
     private static string Prefer(string? incoming, string existing) => string.IsNullOrWhiteSpace(incoming) || incoming is "—" or "Not scanned" ? existing : incoming;
+    private static string PreferMac(string? incoming, string existing)
+    {
+        if (MacAddressHelper.IsRealMac(incoming))
+        {
+            return incoming!.Trim();
+        }
+        return MacAddressHelper.IsRealMac(existing) ? existing : "—";
+    }
 }

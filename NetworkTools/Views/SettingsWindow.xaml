@@ -695,6 +695,20 @@
                                                    Foreground="{DynamicResource SettingsSecondaryTextBrush}" TextWrapping="Wrap"
                                                    Text="Mặc định 72 giờ (3 ngày). Tự ẩn sớm khi chuyển sang Đang sử dụng hoặc bấm Bỏ qua." />
                                     </Grid>
+                                    <StackPanel Margin="0,12,0,0">
+                                        <TextBlock Text="DẢI MẠNG CẤP PHÁT ĐỘNG (DHCP CIDR)" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource SettingsSecondaryTextBrush}" Margin="0,0,0,4" />
+                                        <TextBox x:Name="txtDhcpCidrs" MinHeight="36" local:TextBoxHelper.Placeholder="VD: 192.168.111.0/24 (nhiều dải cách nhau bằng dấu phẩy)"
+                                                 ToolTip="Các IP chưa có hồ sơ nằm trong dải DHCP này sẽ được gắn nhãn DHCP, loại khỏi cảnh báo thiếu hồ sơ và có thể ẩn/dọn nhanh." />
+                                        <TextBlock Text="Giúp giảm báo động giả khi điện thoại/laptop khách hoặc máy tạm rời khỏi dải DHCP." FontSize="11"
+                                                   Foreground="{DynamicResource SettingsSecondaryTextBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,10,0,0">
+                                        <TextBlock Text="DẢI IP TĨNH NGOẠI LỆ TRONG DHCP (VD: MÁY IN / SCAN)" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource SettingsSecondaryTextBrush}" Margin="0,0,0,4" />
+                                        <TextBox x:Name="txtStaticExceptionRanges" MinHeight="36" local:TextBoxHelper.Placeholder="VD: 192.168.111.200-250, 192.168.111.240/28, 192.168.111.10"
+                                                 ToolTip="Các IP thuộc danh sách này luôn được bảo vệ như IP tĩnh (không gắn nhãn DHCP rỗng, không bị ẩn hay xóa khi dọn DHCP)." />
+                                        <TextBlock Text="Hỗ trợ IP đơn (192.168.111.10), dải (192.168.111.200-250) hoặc CIDR (192.168.111.240/28). Cách nhau bằng dấu phẩy." FontSize="11"
+                                                   Foreground="{DynamicResource SettingsSecondaryTextBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                    </StackPanel>
                                 </StackPanel>
                             </Border>
                             <Border Style="{StaticResource SettingsCardStyle}">

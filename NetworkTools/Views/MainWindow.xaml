@@ -1120,99 +1120,55 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
-                <!-- Header thống nhất: Tiêu đề + mô tả nổi trực tiếp trên nền -->
-                <Grid Grid.Row="0" Margin="0,0,0,12">
+                <!-- Header thống nhất: Tiêu đề + mô tả + trạng thái PING THẬT tối giản -->
+                <DockPanel Grid.Row="0" Margin="0,0,0,10">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                        <Ellipse Width="7" Height="7" Fill="{DynamicResource SuccessBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="PING THẬT"
+                                   FontSize="10.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource SuccessBrush}"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="Danh sách scan"
                                    FontSize="24"
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextPrimaryBrush}"/>
-                        <TextBlock Text="Quét IPv4, nhận diện thiết bị và kiểm tra dịch vụ mạng trong LAN."
+                        <TextBlock Text="Quét IPv4 (ICMP), nhận diện hostname, MAC/OUI và dịch vụ TCP trong LAN."
                                    FontSize="12"
                                    Foreground="{DynamicResource TextSecondaryBrush}"
-                                   Margin="0,4,0,0"
+                                   Margin="0,3,0,0"
                                    TextWrapping="Wrap"/>
                     </StackPanel>
-                </Grid>
+                </DockPanel>
 
-                <!-- Form quét chính: Glassmorphism card bo tròn sạch. -->
-                <Border Grid.Row="1"
-                        CornerRadius="16"
-                        Background="{DynamicResource GlassCardFillBrush}"
-                        BorderBrush="{DynamicResource GlassCardBorderBrush}"
-                        BorderThickness="1"
-                        Margin="0,0,0,12"
-                        Effect="{StaticResource GlassCardShadow}">
-                    <Grid>
-                        <Border CornerRadius="15"
-                                BorderBrush="{DynamicResource GlassBorderBrush}"
-                                BorderThickness="1"
-                                IsHitTestVisible="False"/>
-                        <Grid Margin="16">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
+                <!-- Form quét chính: gọn 3 tầng, giải phóng thêm ~75px cho bảng kết quả -->
+                <Grid Grid.Row="1" Margin="0,0,0,10">
+                    <Border CornerRadius="16"
+                            Background="{DynamicResource GlassCardFillBrush}"
+                            BorderBrush="{DynamicResource GlassCardBorderBrush}"
+                            BorderThickness="1"
+                            IsHitTestVisible="False"
+                            Effect="{StaticResource GlassCardShadow}"/>
+                    <Grid Margin="14,12">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
 
-                            <Grid Grid.Row="0">
+                        <!-- Nhóm A: CIDR chính + nút Nâng cao ▾ (mặc định thu gọn Timeout / Concurrency / TCP Ports) -->
+                        <StackPanel Grid.Row="0">
+                            <Grid>
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto" MinWidth="280"/>
                                     <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0"
-                                            Orientation="Horizontal"
-                                            VerticalAlignment="Center">
-                                    <Border Width="36"
-                                            Height="36"
-                                            CornerRadius="10"
-                                            Background="{DynamicResource SuccessSoftBrush}"
-                                            Margin="0,0,10,0">
-                                        <TextBlock Text="ICMP"
-                                                   FontSize="10"
-                                                   FontWeight="SemiBold"
-                                                   Foreground="{DynamicResource SuccessBrush}"
-                                                   HorizontalAlignment="Center"
-                                                   VerticalAlignment="Center"/>
-                                    </Border>
-                                    <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="LAN Device Discovery Pro"
-                                                   Style="{StaticResource SectionTitleStyle}"/>
-                                        <TextBlock Text="ICMP + nhận diện thiết bị và dịch vụ trong LAN"
-                                                   Style="{StaticResource SectionDescriptionStyle}"
-                                                   Margin="0,2,0,0"/>
-                                    </StackPanel>
-                                </StackPanel>
-                                <Border Grid.Column="1"
-                                        Background="{DynamicResource SuccessSoftBrush}"
-                                        CornerRadius="10"
-                                        Padding="9,5"
-                                        VerticalAlignment="Center">
-                                    <TextBlock Text="PING THẬT"
-                                               FontSize="10"
-                                               FontWeight="SemiBold"
-                                               Foreground="{DynamicResource SuccessBrush}"/>
-                                </Border>
-                            </Grid>
-
-                            <!-- Nhóm A: các ô nhập ngắn, cùng chiều cao và căn theo lưới. -->
-                            <Grid x:Name="ScanInputGrid"
-                                  Grid.Row="1"
-                                  Margin="0,12,0,0"
-                                  SizeChanged="ScanInputGrid_SizeChanged">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="1.5*"/>
-                                    <ColumnDefinition Width="0.72*"/>
-                                    <ColumnDefinition Width="0.92*"/>
-                                    <ColumnDefinition Width="2.2*"/>
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
                                 <StackPanel x:Name="pnlScanCidr"
                                             Grid.Column="0"
-                                            Margin="0,0,12,0">
+                                            Margin="0,0,10,0">
                                     <TextBlock Text="DẢI MẠNG IPV4 / CIDR"
                                                Style="{StaticResource FieldLabelStyle}"/>
                                     <Grid>
@@ -1241,66 +1197,91 @@
                                                 ToolTip="Chọn dải mạng đã dùng gần đây"/>
                                     </Grid>
                                 </StackPanel>
+
+                                <Button x:Name="btnToggleScanAdvanced"
+                                        Grid.Column="1"
+                                        Content="Nâng cao ▾"
+                                        Style="{StaticResource AppSecondaryButtonStyle}"
+                                        MinHeight="38"
+                                        Padding="12,6"
+                                        VerticalAlignment="Bottom"
+                                        Margin="0,0,14,0"
+                                        ToolTip="Mở/thu gọn cấu hình Timeout, số tác vụ đồng thời và danh sách TCP Ports"
+                                        Click="BtnToggleScanAdvanced_Click"/>
+
+                                <WrapPanel Grid.Column="2"
+                                           VerticalAlignment="Bottom"
+                                           Margin="0,0,0,6">
+                                    <CheckBox x:Name="chkEnableDiscovery"
+                                              Content="Nhận diện thiết bị (DNS / MAC / OUI / TCP)"
+                                              IsChecked="True"
+                                              VerticalAlignment="Center"
+                                              Margin="0,0,16,2"
+                                              Click="DiscoveryOptions_Changed"
+                                              ToolTip="Bổ sung hostname, MAC, hãng thiết bị và TCP port mở vào kết quả quét."/>
+                                    <CheckBox x:Name="chkProbeNonPingHosts"
+                                              Content="Dò TCP cả IP không phản hồi Ping"
+                                              IsChecked="False"
+                                              VerticalAlignment="Center"
+                                              Margin="0,0,0,2"
+                                              ToolTip="Có thể tìm máy in/server chặn ICMP nhưng mở TCP port. Nên dùng với dải nhỏ."/>
+                                </WrapPanel>
+                            </Grid>
+
+                            <!-- Vùng nâng cao (mặc định thu gọn để bảng kết quả thoáng tối đa) -->
+                            <Grid x:Name="pnlScanAdvancedSettings"
+                                  Visibility="Collapsed"
+                                  Margin="0,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="0.72*"/>
+                                    <ColumnDefinition Width="0.92*"/>
+                                    <ColumnDefinition Width="2.2*"/>
+                                </Grid.ColumnDefinitions>
                                 <StackPanel x:Name="pnlScanTimeout"
-                                            Grid.Column="1"
+                                            Grid.Column="0"
                                             Margin="0,0,12,0">
                                     <TextBlock Text="TIMEOUT (MS)"
                                                Style="{StaticResource FieldLabelStyle}"/>
                                     <TextBox x:Name="txtTimeoutMs"
                                              Text="1000"
-                                             MinHeight="38"
+                                             MinHeight="36"
                                              HorizontalAlignment="Stretch"
                                              local:TextBoxHelper.Placeholder="VD: 1000"
                                              ToolTip="Thời gian chờ phản hồi của mỗi Ping, tính bằng mili giây."/>
                                 </StackPanel>
                                 <StackPanel x:Name="pnlScanConcurrency"
-                                            Grid.Column="2"
+                                            Grid.Column="1"
                                             Margin="0,0,12,0">
                                     <TextBlock Text="TÁC VỤ ĐỒNG THỜI"
                                                Style="{StaticResource FieldLabelStyle}"/>
                                     <TextBox x:Name="txtConcurrency"
                                              Text="64"
-                                             MinHeight="38"
+                                             MinHeight="36"
                                              HorizontalAlignment="Stretch"
                                              local:TextBoxHelper.Placeholder="VD: 64"
                                              ToolTip="Số lượng Ping tối đa thực hiện đồng thời (tối đa 256 theo service hiện tại)."/>
                                 </StackPanel>
                                 <StackPanel x:Name="pnlScanPorts"
-                                            Grid.Column="3">
+                                            Grid.Column="2">
                                     <TextBlock Text="TCP PORTS CẦN NHẬN DIỆN"
                                                Style="{StaticResource FieldLabelStyle}"/>
                                     <TextBox x:Name="txtDiscoveryPorts"
                                              Text="22,53,80,135,139,443,445,515,631,9100,3389,8080"
-                                             MinHeight="38"
+                                             MinHeight="36"
                                              HorizontalAlignment="Stretch"
                                              local:TextBoxHelper.Placeholder="VD: 22,80,443,3389,9100"
                                              ToolTip="Nhập danh sách TCP port cách nhau bằng dấu phẩy; tối đa 64 port."/>
                                 </StackPanel>
                             </Grid>
+                        </StackPanel>
 
-                            <!-- Nhóm B: tùy chọn nhận diện, tách khỏi các nút thực thi. -->
-                            <WrapPanel Grid.Row="2"
-                                       Margin="0,10,0,0"
-                                       VerticalAlignment="Center">
-                                <CheckBox x:Name="chkEnableDiscovery"
-                                          Content="Nhận diện thiết bị (DNS / MAC / OUI / TCP)"
-                                          IsChecked="True"
-                                          VerticalAlignment="Center"
-                                          Margin="0,0,18,4"
-                                          Click="DiscoveryOptions_Changed"
-                                          ToolTip="Bổ sung hostname, MAC, hãng thiết bị và TCP port mở vào kết quả quét."/>
-                                <CheckBox x:Name="chkProbeNonPingHosts"
-                                          Content="Dò TCP cả IP không phản hồi Ping"
-                                          IsChecked="False"
-                                          VerticalAlignment="Center"
-                                          Margin="0,0,0,4"
-                                          ToolTip="Có thể tìm máy in/server chặn ICMP nhưng mở TCP port. Nên dùng với dải nhỏ."/>
-                            </WrapPanel>
+                        <!-- Giữ Row 1 rỗng gọn để không lệch index các Row phía dưới -->
+                        <Grid x:Name="ScanInputGrid" Grid.Row="1" Visibility="Collapsed" SizeChanged="ScanInputGrid_SizeChanged"/>
 
                             <!-- Nhóm C: các nút thao tác quan trọng nổi bật với màu riêng biệt. -->
-                            <Border Grid.Row="3"
-                                    Margin="0,10,0,0"
-                                    Padding="10,8"
+                            <Border Grid.Row="2"
+                                    Margin="0,8,0,0"
+                                    Padding="10,7"
                                     Background="{DynamicResource SurfaceSubtleBrush}"
                                     BorderBrush="{DynamicResource DividerBrush}"
                                     BorderThickness="1"
@@ -1357,21 +1338,16 @@
                             </Border>
                         </Grid>
                     </Grid>
-                </Border>
 
-                <!-- Kết quả nhận toàn bộ không gian còn lại; Glassmorphism card bo tròn sạch. -->
-                <Border Grid.Row="2"
-                        CornerRadius="18"
-                        Background="{DynamicResource GlassCardFillBrush}"
-                        BorderBrush="{DynamicResource GlassCardBorderBrush}"
-                        BorderThickness="1"
-                        Effect="{StaticResource GlassCardShadow}">
-                    <Grid>
-                        <Border CornerRadius="17"
-                                BorderBrush="{DynamicResource GlassBorderBrush}"
-                                BorderThickness="1"
-                                IsHitTestVisible="False"/>
-                        <Grid Margin="16">
+                <!-- Kết quả nhận toàn bộ không gian còn lại; tách lớp bóng đổ làm nền anh em để không render offscreen DataGrid. -->
+                <Grid Grid.Row="2">
+                    <Border CornerRadius="16"
+                            Background="{DynamicResource GlassCardFillBrush}"
+                            BorderBrush="{DynamicResource GlassCardBorderBrush}"
+                            BorderThickness="1"
+                            IsHitTestVisible="False"
+                            Effect="{StaticResource GlassCardShadow}"/>
+                    <Grid Margin="14,12">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
@@ -1406,11 +1382,12 @@
                                     </Button>
                                     <Popup x:Name="ScanColumnVisibilityPopup"
                                            PlacementTarget="{Binding ElementName=btnToggleScanColumns}"
-                                           Placement="Bottom" StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                                           Placement="Bottom" StaysOpen="False" AllowsTransparency="True" PopupAnimation="None"
+                                           HorizontalOffset="-18">
                                         <Border Background="{DynamicResource ThemePopupBgBrush}"
                                                 BorderBrush="{DynamicResource ThemeBorderBrush}"
                                                 BorderThickness="1" CornerRadius="12" Padding="12" MinWidth="220" MaxHeight="360"
-                                                Margin="0,6,0,10">
+                                                Margin="18,6,18,22">
                                             <Border.Effect>
                                                 <DropShadowEffect Color="#0F172A" BlurRadius="18" ShadowDepth="6" Opacity="0.22"/>
                                             </Border.Effect>
@@ -1449,57 +1426,82 @@
                                 </StackPanel>
                             </Grid>
 
-                            <!-- Hàng 1: Bộ lọc gọn gàng 1 hàng, nhãn đếm căn phải -->
-                            <Grid Grid.Row="1" Margin="0,0,0,8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <WrapPanel Grid.Column="0" VerticalAlignment="Center">
-                                    <TextBox x:Name="txtScanResultsFilter"
-                                             Width="230"
-                                             MinHeight="36"
-                                             VerticalContentAlignment="Center"
-                                             Padding="10,5"
-                                             Margin="0,0,8,4"
-                                             local:TextBoxHelper.Placeholder="Lọc IP, hostname, MAC, port..."
-                                             ToolTip="Lọc theo IP, trạng thái, hostname, MAC, hãng, TCP port hoặc chi tiết"
-                                             TextChanged="TxtScanResultsFilter_TextChanged"/>
-                                    <ComboBox x:Name="cboScanStatusFilter"
-                                              Width="156"
-                                              MinHeight="36"
-                                              Margin="0,0,8,4"
-                                              ToolTip="Lọc theo trạng thái Ping gần nhất"
-                                              SelectionChanged="ScanStatusFilter_SelectionChanged"/>
-                                    <ComboBox x:Name="cboScanIpSort"
-                                              Width="136"
-                                              MinHeight="36"
-                                              Margin="0,0,8,4"
-                                              AutomationProperties.Name="Thứ tự sắp xếp địa chỉ IP"
-                                              ToolTip="Thứ tự sắp xếp theo giá trị số của địa chỉ IP"
-                                              SelectionChanged="ScanIpSort_SelectionChanged">
-                                        <ComboBoxItem Content="IP: Tăng dần"/>
-                                        <ComboBoxItem Content="IP: Giảm dần"/>
-                                    </ComboBox>
-                                    <TextBox x:Name="txtOuiVendorFilter"
-                                             Width="185"
-                                             MinHeight="36"
-                                             VerticalContentAlignment="Center"
-                                             Padding="10,5"
-                                             Margin="0,0,8,4"
-                                             local:TextBoxHelper.Placeholder="Hãng OUI (VD: Dell, HP...)"
-                                             AutomationProperties.Name="Lọc theo hãng OUI"
-                                             ToolTip="Lọc riêng theo tên hãng trong cột Hãng (OUI)"
-                                             TextChanged="TxtScanResultsFilter_TextChanged"/>
+                            <!-- Hàng 1: Bộ lọc + Dải nút lọc nhanh trạng thái kèm số lượng thực tế -->
+                            <StackPanel Grid.Row="1" Margin="0,0,0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <WrapPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBox x:Name="txtScanResultsFilter"
+                                                 Width="220"
+                                                 MinHeight="34"
+                                                 VerticalContentAlignment="Center"
+                                                 Padding="10,4"
+                                                 Margin="0,0,8,4"
+                                                 local:TextBoxHelper.Placeholder="Lọc IP, hostname, MAC, port..."
+                                                 ToolTip="Lọc theo IP, trạng thái, hostname, MAC, hãng, TCP port hoặc chi tiết"
+                                                 TextChanged="TxtScanResultsFilter_TextChanged"/>
+                                        <ComboBox x:Name="cboScanStatusFilter"
+                                                  Width="150"
+                                                  MinHeight="34"
+                                                  Margin="0,0,8,4"
+                                                  ToolTip="Lọc theo trạng thái Ping gần nhất"
+                                                  SelectionChanged="ScanStatusFilter_SelectionChanged"/>
+                                        <ComboBox x:Name="cboScanIpSort"
+                                                  Width="132"
+                                                  MinHeight="34"
+                                                  Margin="0,0,8,4"
+                                                  AutomationProperties.Name="Thứ tự sắp xếp địa chỉ IP"
+                                                  ToolTip="Thứ tự sắp xếp theo giá trị số của địa chỉ IP"
+                                                  SelectionChanged="ScanIpSort_SelectionChanged">
+                                            <ComboBoxItem Content="IP: Tăng dần"/>
+                                            <ComboBoxItem Content="IP: Giảm dần"/>
+                                        </ComboBox>
+                                        <TextBox x:Name="txtOuiVendorFilter"
+                                                 Width="165"
+                                                 MinHeight="34"
+                                                 VerticalContentAlignment="Center"
+                                                 Padding="10,4"
+                                                 Margin="0,0,8,4"
+                                                 local:TextBoxHelper.Placeholder="Hãng OUI..."
+                                                 AutomationProperties.Name="Lọc theo hãng OUI"
+                                                 ToolTip="Lọc riêng theo tên hãng trong cột Hãng (OUI)"
+                                                 TextChanged="TxtScanResultsFilter_TextChanged"/>
+                                    </WrapPanel>
+                                    <TextBlock x:Name="lblScanVisibleCount"
+                                               Grid.Column="1"
+                                               Text="0 kết quả"
+                                               FontSize="12"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               Margin="8,0,2,4"/>
+                                </Grid>
+
+                                <WrapPanel Margin="0,4,0,0" VerticalAlignment="Center">
+                                    <Button x:Name="btnScanChipAll" Content="Tất cả: 0" Tag="Tất cả trạng thái"
+                                            Style="{StaticResource AppSecondaryButtonStyle}"
+                                            MinHeight="26" Padding="10,2" FontSize="11.5" Margin="0,0,6,2"
+                                            Click="BtnScanQuickStatusChip_Click"/>
+                                    <Button x:Name="btnScanChipOnline" Content="Online: 0" Tag="Online"
+                                            Style="{StaticResource AppSecondaryButtonStyle}"
+                                            MinHeight="26" Padding="10,2" FontSize="11.5" Margin="0,0,6,2"
+                                            Click="BtnScanQuickStatusChip_Click"/>
+                                    <Button x:Name="btnScanChipTimedOut" Content="Timed out: 0" Tag="Timed out"
+                                            Style="{StaticResource AppSecondaryButtonStyle}"
+                                            MinHeight="26" Padding="10,2" FontSize="11.5" Margin="0,0,6,2"
+                                            Click="BtnScanQuickStatusChip_Click"/>
+                                    <Button x:Name="btnScanChipNoReply" Content="No reply: 0" Tag="No reply"
+                                            Style="{StaticResource AppSecondaryButtonStyle}"
+                                            MinHeight="26" Padding="10,2" FontSize="11.5" Margin="0,0,6,2"
+                                            Click="BtnScanQuickStatusChip_Click"/>
+                                    <Button x:Name="btnScanChipHasHost" Content="Có Hostname: 0" Tag="Có Hostname"
+                                            Style="{StaticResource AppSecondaryButtonStyle}"
+                                            MinHeight="26" Padding="10,2" FontSize="11.5" Margin="0,0,0,2"
+                                            Click="BtnScanQuickStatusChip_Click"/>
                                 </WrapPanel>
-                                <TextBlock x:Name="lblScanVisibleCount"
-                                           Grid.Column="1"
-                                           Text="0 kết quả"
-                                           FontSize="12"
-                                           VerticalAlignment="Center"
-                                           Foreground="{DynamicResource TextSecondaryBrush}"
-                                           Margin="8,0,2,4"/>
-                            </Grid>
+                            </StackPanel>
 
                             <!-- Hàng 2: Thanh thao tác theo dòng — tự trượt hiện khi chọn ≥ 1 IP (hoặc đang Ping nhóm) -->
                             <Border x:Name="pnlScanBatchSelectionBar"
@@ -1698,7 +1700,6 @@
                             </Border>
                         </Grid>
                     </Grid>
-                </Border>
             </Grid>
             <local:DeviceInventoryView x:Name="DeviceInventoryPage"
                                        Margin="16,10,16,16"
@@ -1898,7 +1899,7 @@
                Opened="LiquidContextPopup_Opened"
                Closed="LiquidContextPopup_Closed">
             <Border Width="304"
-                    Margin="10"
+                    Margin="22,10,22,26"
                     Padding="8"
                     CornerRadius="18"
                     BorderThickness="1"
@@ -1907,9 +1908,10 @@
                     PreviewKeyDown="MainWindow_PreviewKeyDown">
                 <Border.Effect>
                     <DropShadowEffect Color="#0F172A"
-                                      BlurRadius="26"
-                                      ShadowDepth="7"
-                                      Opacity="0.28"/>
+                                      BlurRadius="18"
+                                      ShadowDepth="5"
+                                      Direction="270"
+                                      Opacity="0.22"/>
                 </Border.Effect>
                 <Grid>
                     <StackPanel>

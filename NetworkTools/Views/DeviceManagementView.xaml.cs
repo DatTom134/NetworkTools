@@ -26,6 +26,22 @@ public partial class DeviceManagementView : UserControl
 
     private static readonly IReadOnlyList<string> AllocationStateOptions = DeviceDeletionHelper.StandardAllocationStates;
 
+    public static readonly DependencyProperty IsMultiSelectModeProperty =
+        DependencyProperty.Register(
+            nameof(IsMultiSelectMode),
+            typeof(bool),
+            typeof(DeviceManagementView),
+            new PropertyMetadata(false));
+
+    public bool IsMultiSelectMode
+    {
+        get => (bool)GetValue(IsMultiSelectModeProperty);
+        set => SetValue(IsMultiSelectModeProperty, value);
+    }
+
+    private readonly HashSet<Guid> _checkedDeviceIds = new();
+    private const string BatchKeepOption = "— Giữ nguyên —";
+
     public event Action? WatchlistUpdated;
     public event Action<InventoryDevice>? OpenHardwareRequested;
 
@@ -74,6 +90,7 @@ public partial class DeviceManagementView : UserControl
         txtEditHostname?.Text?.Trim() ?? string.Empty,
         cmbEditDeviceType?.SelectedItem as string ?? string.Empty,
         cmbEditAllocationState?.SelectedItem as string ?? string.Empty,
+        cmbEditIpAssignmentMode?.SelectedValue as string ?? DhcpSubnetHelper.ModeAuto,
         txtEditAssetTag?.Text?.Trim() ?? string.Empty,
         txtEditOwner?.Text?.Trim() ?? string.Empty,
         cmbEditDepartment?.Text?.Trim() ?? string.Empty,
@@ -153,8 +170,275 @@ public partial class DeviceManagementView : UserControl
         };
         cmbEditAllocationState.ItemsSource = AllocationStateOptions;
         cmbEditAllocationState.SelectedItem = "Đang sử dụng";
+        cmbEditIpAssignmentMode.ItemsSource = DhcpSubnetHelper.AssignmentOptions;
+        cmbEditIpAssignmentMode.SelectedValuePath = nameof(IpAssignmentOption.Key);
+        cmbEditIpAssignmentMode.SelectedValue = DhcpSubnetHelper.ModeAuto;
         RefreshDepartmentOptions();
         EnterCreateMode();
+        PreviewKeyDown += DeviceManagementView_PreviewKeyDown;
+    }
+
+    private void DeviceManagementView_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        var mods = System.Windows.Input.Keyboard.Modifiers;
+        bool ctrl = (mods & System.Windows.Input.ModifierKeys.Control) == System.Windows.Input.ModifierKeys.Control;
+        bool shift = (mods & System.Windows.Input.ModifierKeys.Shift) == System.Windows.Input.ModifierKeys.Shift;
+        bool alt = (mods & System.Windows.Input.ModifierKeys.Alt) == System.Windows.Input.ModifierKeys.Alt;
+
+        if (ctrl && shift && e.Key == System.Windows.Input.Key.S)
+        {
+            e.Handled = true;
+            _ = SaveCurrentDeviceAsync(moveToNext: true);
+        }
+        else if (ctrl && !shift && !alt && e.Key == System.Windows.Input.Key.N)
+        {
+            e.Handled = true;
+            BtnNewDevice_Click(this, new RoutedEventArgs());
+        }
+        else if (ctrl && !shift && !alt && e.Key == System.Windows.Input.Key.D)
+        {
+            if (_editingDevice is not null)
+            {
+                e.Handled = true;
+                BtnDuplicateDevice_Click(this, new RoutedEventArgs());
+            }
+        }
+        else if (ctrl && !shift && !alt && e.Key == System.Windows.Input.Key.M)
+        {
+            e.Handled = true;
+            ToggleMultiSelectMode();
+        }
+        else if (e.Key == System.Windows.Input.Key.Escape && IsMultiSelectMode)
+        {
+            e.Handled = true;
+            SetMultiSelectMode(false);
+        }
+        else if (alt && !ctrl && (e.Key == System.Windows.Input.Key.Down || e.Key == System.Windows.Input.Key.Up))
+        {
+            e.Handled = true;
+            MoveSelectionBy(e.Key == System.Windows.Input.Key.Down ? 1 : -1);
+        }
+        else if (!ctrl && !alt && !shift && e.Key == System.Windows.Input.Key.Delete)
+        {
+            if (_pendingDeletePlan is not null)
+            {
+                e.Handled = true;
+                return;
+            }
+
+            if (IsTextInputFocused())
+            {
+                return;
+            }
+
+            if (_editingDevice is not null)
+            {
+                e.Handled = true;
+                _ = RequestDeleteCurrentDeviceAsync(alwaysConfirm: true);
+            }
+        }
+    }
+
+    private static bool IsTextInputFocused()
+    {
+        DependencyObject? focused = System.Windows.Input.Keyboard.FocusedElement as DependencyObject;
+        if (focused is TextBox || focused is PasswordBox || focused is System.Windows.Controls.Primitives.TextBoxBase)
+        {
+            return true;
+        }
+        return false;
+    }
+
+    private void MoveSelectionBy(int delta)
+    {
+        List<InventoryDevice> visible = _devicesView.Cast<InventoryDevice>().ToList();
+        if (visible.Count == 0) return;
+
+        int currentIdx = _editingDevice is not null ? visible.FindIndex(d => d.DeviceId == _editingDevice.DeviceId) : -1;
+        int targetIdx = currentIdx < 0 ? 0 : Math.Clamp(currentIdx + delta, 0, visible.Count - 1);
+        InventoryDevice next = visible[targetIdx];
+        lstMasterDevices.SelectedItem = next;
+        lstMasterDevices.ScrollIntoView(next);
+    }
+
+    private void BtnToggleMultiSelect_Click(object sender, RoutedEventArgs e) => ToggleMultiSelectMode();
+
+    private void ToggleMultiSelectMode() => SetMultiSelectMode(!IsMultiSelectMode);
+
+    private void SetMultiSelectMode(bool enabled)
+    {
+        IsMultiSelectMode = enabled;
+        btnToggleMultiSelect.Content = enabled ? "Đang chọn nhiều" : "Chọn nhiều";
+        pnlBatchSelectTools.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
+        pnlBatchActionBar.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
+        if (!enabled)
+        {
+            _checkedDeviceIds.Clear();
+        }
+        UpdateBatchActionBar();
+        _devicesView.Refresh();
+    }
+
+    private void BatchCardCheckBox_Loaded(object sender, RoutedEventArgs e) => SyncCheckBoxState(sender as CheckBox);
+    private void BatchCardCheckBox_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e) => SyncCheckBoxState(sender as CheckBox);
+
+    private void SyncCheckBoxState(CheckBox? cb)
+    {
+        if (cb?.Tag is Guid id)
+        {
+            cb.IsChecked = _checkedDeviceIds.Contains(id);
+        }
+    }
+
+    private void BatchCardCheckBox_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is CheckBox { Tag: Guid id } cb)
+        {
+            if (cb.IsChecked == true) _checkedDeviceIds.Add(id);
+            else _checkedDeviceIds.Remove(id);
+            UpdateBatchActionBar();
+        }
+    }
+
+    private void BtnBatchSelectAll_Click(object sender, RoutedEventArgs e)
+    {
+        foreach (InventoryDevice d in _devicesView.Cast<InventoryDevice>())
+        {
+            _checkedDeviceIds.Add(d.DeviceId);
+        }
+        _devicesView.Refresh();
+        UpdateBatchActionBar();
+    }
+
+    private void BtnBatchClearSelection_Click(object sender, RoutedEventArgs e)
+    {
+        _checkedDeviceIds.Clear();
+        _devicesView.Refresh();
+        UpdateBatchActionBar();
+    }
+
+    private void BtnCancelBatch_Click(object sender, RoutedEventArgs e) => SetMultiSelectMode(false);
+
+    private void UpdateBatchActionBar()
+    {
+        int count = _checkedDeviceIds.Count;
+        txtBatchCount.Text = $"Đã chọn {count:N0} thiết bị";
+        btnOpenBatchEdit.IsEnabled = count > 0;
+    }
+
+    private void BtnOpenBatchEdit_Click(object sender, RoutedEventArgs e)
+    {
+        if (_checkedDeviceIds.Count == 0) return;
+
+        txtBatchModalSubtitle.Text = $"Áp dụng cho {_checkedDeviceIds.Count:N0} thiết bị đã chọn. Để trống hoặc chọn \"{BatchKeepOption}\" để giữ nguyên dữ liệu cũ.";
+
+        var types = new List<string> { BatchKeepOption };
+        types.AddRange(_deviceTypeOptions);
+        cmbBatchDeviceType.ItemsSource = types;
+        cmbBatchDeviceType.SelectedIndex = 0;
+
+        var depts = new List<string> { BatchKeepOption };
+        depts.AddRange(_savedDepartments.Where(d => !DepartmentService.IsSystemDefault(d)));
+        depts.Add(DepartmentService.DefaultLabel);
+        cmbBatchDepartment.ItemsSource = depts.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        cmbBatchDepartment.SelectedIndex = 0;
+
+        var states = new List<string> { BatchKeepOption };
+        states.AddRange(AllocationStateOptions);
+        cmbBatchAllocationState.ItemsSource = states;
+        cmbBatchAllocationState.SelectedIndex = 0;
+
+        cmbBatchWatchlist.SelectedIndex = 0;
+        cmbBatchIpAssignmentMode.SelectedIndex = 0;
+        txtBatchLocation.Clear();
+
+        OpenHostedModal(BatchEditModalOverlay, BatchEditModalCard);
+    }
+
+    private void BtnCloseBatchEditModal_Click(object sender, RoutedEventArgs e) =>
+        CloseHostedModal(BatchEditModalOverlay, BatchEditModalCard);
+
+    private void BatchEditModalOverlay_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (ReferenceEquals(e.OriginalSource, BatchEditModalOverlay))
+        {
+            CloseHostedModal(BatchEditModalOverlay, BatchEditModalCard);
+        }
+    }
+
+    private async void BtnConfirmBatchApply_Click(object sender, RoutedEventArgs e)
+    {
+        if (_checkedDeviceIds.Count == 0) return;
+
+        string? newType = cmbBatchDeviceType.SelectedItem as string;
+        if (newType == BatchKeepOption) newType = null;
+        string? newDept = cmbBatchDepartment.SelectedItem as string;
+        if (newDept == BatchKeepOption) newDept = null;
+        string? newState = cmbBatchAllocationState.SelectedItem as string;
+        if (newState == BatchKeepOption) newState = null;
+        string watchlistTag = (cmbBatchWatchlist.SelectedItem as ComboBoxItem)?.Tag as string ?? "Keep";
+        string ipModeTag = (cmbBatchIpAssignmentMode.SelectedItem as ComboBoxItem)?.Tag as string ?? "Keep";
+        string? newLocation = string.IsNullOrWhiteSpace(txtBatchLocation.Text) ? null : txtBatchLocation.Text.Trim();
+
+        if (newType is null && newDept is null && newState is null && watchlistTag == "Keep" && ipModeTag == "Keep" && newLocation is null)
+        {
+            await AppDialog.InfoAsync(this, "Chưa chọn trường nào", "Hãy chọn ít nhất 1 thuộc tính cần cập nhật trước khi bấm Áp dụng.");
+            return;
+        }
+
+        string? newTypeId = newType is not null
+            ? DeviceTypeService.ResolveTypeId(_cachedTypeDefinitions, newType)
+            : null;
+        int count = _checkedDeviceIds.Count;
+        CloseHostedModal(BatchEditModalOverlay, BatchEditModalCard);
+
+        var targetIds = new HashSet<Guid>(_checkedDeviceIds);
+        foreach (InventoryDevice dev in _devices)
+        {
+            if (!targetIds.Contains(dev.DeviceId)) continue;
+            if (newType is not null)
+            {
+                dev.DeviceType = newType;
+                dev.DeviceTypeId = newTypeId;
+            }
+            if (newDept is not null)
+            {
+                dev.Department = newDept;
+            }
+            if (newState is not null)
+            {
+                dev.AllocationState = newState;
+                if (DeviceDeletionHelper.ShouldAutoDisableWatchlist(newState))
+                {
+                    dev.IsWatchlisted = false;
+                }
+            }
+            if (watchlistTag == "On" && !DeviceDeletionHelper.ShouldAutoDisableWatchlist(dev.AllocationState))
+            {
+                dev.IsWatchlisted = true;
+            }
+            else if (watchlistTag == "Off")
+            {
+                dev.IsWatchlisted = false;
+            }
+            if (newLocation is not null)
+            {
+                dev.Location = newLocation;
+            }
+            if (ipModeTag != "Keep")
+            {
+                dev.IpAssignmentMode = DhcpSubnetHelper.NormalizeAssignmentMode(ipModeTag);
+            }
+        }
+
+        await PersistChangesAsync("BatchEditDevices");
+        WatchlistUpdated?.Invoke();
+        if (_editingDevice is not null && targetIds.Contains(_editingDevice.DeviceId))
+        {
+            LoadDeviceIntoEditor(_editingDevice);
+        }
+        SetMultiSelectMode(false);
+        ToastHost.Show("Cập nhật hàng loạt thành công", $"Đã áp dụng thay đổi cho {count:N0} thiết bị.", ToastKind.Success);
     }
 
     private void DeviceManagementView_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -354,6 +638,10 @@ public partial class DeviceManagementView : UserControl
     private string _activeDepartmentFilter = string.Empty;
     private bool _filterManagedOnly = true;
     private bool _filterPendingOnly;
+    private bool _hideStaleDhcp = true;
+    private string _triageFilterMode = "All";
+    private List<string> _dhcpCidrs = new();
+    private List<string> _staticExceptionRanges = new();
     private bool _isRefreshingDepartments;
 
     private void RefreshDepartmentOptions()
@@ -400,8 +688,83 @@ public partial class DeviceManagementView : UserControl
         _activeDepartmentFilter = string.IsNullOrWhiteSpace(deptSel) || deptSel == "Tất cả bộ phận" ? string.Empty : deptSel;
         _filterManagedOnly = rbFilterManaged?.IsChecked == true;
         _filterPendingOnly = rbFilterPending?.IsChecked == true;
+        _hideStaleDhcp = chkHideStaleDhcp?.IsChecked == true;
+        _triageFilterMode = rbTriageVerify?.IsChecked == true ? "Verify"
+            : rbTriageDead?.IsChecked == true ? "Dead"
+            : rbTriageUnknownMac?.IsChecked == true ? "UnknownMac"
+            : "All";
         _devicesView.Refresh();
         UpdateListCount();
+    }
+
+    private void TriageFilter_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_isLoading || !IsLoaded) return;
+        RefreshDeviceListWithSnapshot();
+    }
+
+    private void ChkHideStaleDhcp_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_isLoading || !IsLoaded) return;
+        RefreshDeviceListWithSnapshot();
+    }
+
+    private async void BtnCleanStaleDhcp_Click(object sender, RoutedEventArgs e)
+    {
+        AppSettings settings = AppSettingsService.Load();
+        _dhcpCidrs = settings.DhcpCidrs ?? new List<string>();
+        _staticExceptionRanges = settings.StaticExceptionRanges ?? new List<string>();
+        if (_dhcpCidrs.Count == 0)
+        {
+            await AppDialog.InfoAsync(
+                Window.GetWindow(this),
+                "Chưa cấu hình dải DHCP",
+                "Vào Cài đặt → Dữ liệu & Lưu trữ → Dải mạng cấp phát động (DHCP CIDR) để khai báo dải IP (ví dụ: 192.168.111.0/24).");
+            return;
+        }
+
+        DateTime now = DateTime.Now;
+        List<InventoryDevice> stale = _devices
+            .Where(d => DhcpSubnetHelper.IsStaleEmptyDhcpDevice(d, _dhcpCidrs, now, staticExceptionRanges: _staticExceptionRanges))
+            .ToList();
+
+        if (stale.Count == 0)
+        {
+            await AppDialog.InfoAsync(
+                Window.GetWindow(this),
+                "Danh sách đã sạch",
+                $"Không tìm thấy thẻ DHCP rỗng không hoạt động nào trong dải: {string.Join(", ", _dhcpCidrs)}.");
+            return;
+        }
+
+        bool confirmed = await AppDialog.ConfirmAsync(
+            Window.GetWindow(this),
+            "Dọn thẻ DHCP rỗng?",
+            $"Sẽ xóa {stale.Count:N0} thẻ IP rỗng không hoạt động thuộc dải DHCP ({string.Join(", ", _dhcpCidrs)}).\n\nCác thiết bị đã có Tên máy, Mã tài sản, Người phụ trách, Bộ phận hoặc Loại thiết bị sẽ được giữ nguyên.",
+            confirmText: $"Xóa {stale.Count:N0} thẻ",
+            cancelText: "Hủy",
+            tone: AppDialogTone.Warning);
+        if (!confirmed) return;
+
+        var removedIds = stale.Select(d => d.DeviceId).ToHashSet();
+        foreach (InventoryDevice item in stale)
+        {
+            _devices.Remove(item);
+            _checkedDeviceIds.Remove(item.DeviceId);
+        }
+
+        if (_editingDevice is not null && removedIds.Contains(_editingDevice.DeviceId))
+        {
+            EnterCreateMode();
+        }
+
+        RefreshDuplicateHostnameCounts();
+        RefreshDepartmentOptions();
+        _devicesView.Refresh();
+        UpdateListCount();
+        UpdateBatchActionBar();
+        await PersistChangesAsync("CleanStaleDhcp");
+        ToastHost.Show("Đã dọn thẻ DHCP rỗng", $"Đã xóa {stale.Count:N0} thẻ IP rỗng không hoạt động.", ToastKind.Success);
     }
 
     private bool FilterDevice(object item)
@@ -415,6 +778,29 @@ public partial class DeviceManagementView : UserControl
         else if (_filterPendingOnly)
         {
             if (!d.IsIpAllocated || d.HasDeviceIdentity) return false;
+        }
+
+        DateTime now = DateTime.Now;
+        if (_hideStaleDhcp && _dhcpCidrs.Count > 0 &&
+            DhcpSubnetHelper.IsStaleEmptyDhcpDevice(d, _dhcpCidrs, now, staticExceptionRanges: _staticExceptionRanges))
+        {
+            return false;
+        }
+
+        if (_triageFilterMode == "Verify" &&
+            !DhcpSubnetHelper.IsNeedsVerification(d, _dhcpCidrs, _staticExceptionRanges, now))
+        {
+            return false;
+        }
+        if (_triageFilterMode == "Dead" &&
+            !DhcpSubnetHelper.IsDeadEmptyNonDhcp(d, _dhcpCidrs, _staticExceptionRanges, now))
+        {
+            return false;
+        }
+        if (_triageFilterMode == "UnknownMac" &&
+            !DhcpSubnetHelper.HasUnknownMacOrVendor(d))
+        {
+            return false;
         }
 
         if (_activeDepartmentFilter.Length > 0 &&
@@ -542,6 +928,7 @@ public partial class DeviceManagementView : UserControl
         txtEditorModeSubtitle.Text = "Tên thiết bị và mã tài sản là định danh chính; địa chỉ IP có thể gắn 0, 1 hoặc nhiều IP.";
         txtEditorDeviceId.Text = "ID: Mới";
         brdDuplicateNameBadge.Visibility = Visibility.Collapsed;
+        pnlPrinterDhcpHint.Visibility = Visibility.Collapsed;
         btnDeleteDevice.IsEnabled = false;
         btnMoveToVpn.IsEnabled = false;
         btnQuickPingDevice.IsEnabled = false;
@@ -552,6 +939,7 @@ public partial class DeviceManagementView : UserControl
         txtEditHostname.Clear();
         cmbEditDeviceType.SelectedItem = "Chưa phân loại";
         cmbEditAllocationState.SelectedItem = "Đang sử dụng";
+        cmbEditIpAssignmentMode.SelectedValue = DhcpSubnetHelper.ModeAuto;
         txtEditAssetTag.Clear();
         txtEditOwner.Clear();
         cmbEditDepartment.Text = DepartmentService.DefaultLabel;
@@ -599,6 +987,8 @@ public partial class DeviceManagementView : UserControl
         txtEditHostname.Text = device.Hostname == "—" ? string.Empty : device.Hostname;
         ApplyDeviceTypeSelectionPreservingUnknown(device.DeviceType);
         cmbEditAllocationState.SelectedItem = AllocationStateOptions.Contains(device.AllocationState) ? device.AllocationState : "Đang sử dụng";
+        cmbEditIpAssignmentMode.SelectedValue = DhcpSubnetHelper.NormalizeAssignmentMode(device.IpAssignmentMode);
+        UpdatePrinterDhcpHint(device);
         txtEditAssetTag.Text = device.AssetTag;
         if (string.IsNullOrWhiteSpace(device.Department) && !string.IsNullOrWhiteSpace(device.Owner) && device.Owner.Contains('/'))
         {
@@ -939,7 +1329,13 @@ public partial class DeviceManagementView : UserControl
         }
     }
 
-    private async void BtnSaveDevice_Click(object sender, RoutedEventArgs e)
+    private async void BtnSaveDevice_Click(object sender, RoutedEventArgs e) =>
+        await SaveCurrentDeviceAsync(moveToNext: false);
+
+    private async void BtnSaveAndNextDevice_Click(object sender, RoutedEventArgs e) =>
+        await SaveCurrentDeviceAsync(moveToNext: true);
+
+    private async Task SaveCurrentDeviceAsync(bool moveToNext)
     {
         string hostname = txtEditHostname.Text?.Trim() ?? string.Empty;
         if (string.IsNullOrWhiteSpace(hostname) && string.IsNullOrWhiteSpace(txtEditAssetTag.Text) && _editingAssignedIps.Count == 0)
@@ -982,6 +1378,7 @@ public partial class DeviceManagementView : UserControl
         target.DeviceType = selectedDeviceType;
         target.DeviceTypeId = DeviceTypeService.ResolveTypeId(_cachedTypeDefinitions, selectedDeviceType);
         target.AllocationState = cmbEditAllocationState.SelectedItem as string ?? "Đang sử dụng";
+        target.IpAssignmentMode = DhcpSubnetHelper.NormalizeAssignmentMode(cmbEditIpAssignmentMode.SelectedValue as string);
         target.MacAddress = string.IsNullOrWhiteSpace(txtEditMac.Text) ? "—" : txtEditMac.Text.Trim();
         target.Manufacturer = string.IsNullOrWhiteSpace(txtEditManufacturer.Text) ? "—" : txtEditManufacturer.Text.Trim();
         target.AssetTag = txtEditAssetTag.Text?.Trim() ?? string.Empty;
@@ -1045,6 +1442,10 @@ public partial class DeviceManagementView : UserControl
 
         await PersistChangesAsync(isNew ? "AddDevicePage" : "EditDevicePage");
         _editorBaselineSignature = BuildEditorSignature();
+        if (moveToNext)
+        {
+            MoveSelectionBy(1);
+        }
         if (LocalDataProtectionService.LooksLikeContainsSecret(target.Notes))
         {
             ToastHost.Show(
@@ -1106,6 +1507,11 @@ public partial class DeviceManagementView : UserControl
 
     private async void BtnDeleteDevice_Click(object sender, RoutedEventArgs e)
     {
+        await RequestDeleteCurrentDeviceAsync(alwaysConfirm: false);
+    }
+
+    private async Task RequestDeleteCurrentDeviceAsync(bool alwaysConfirm)
+    {
         if (_editingDevice is null)
         {
             return;
@@ -1113,8 +1519,9 @@ public partial class DeviceManagementView : UserControl
 
         DeleteDevicePlan plan = DeviceDeletionHelper.Analyze(_editingDevice, _devices);
 
-        // Trường hợp 1: Thẻ thiết bị không giữ bất kỳ địa chỉ IP nào -> xóa ngay không cần hỏi.
-        if (!plan.HasAnyIp)
+        // Trường hợp 1: Thẻ thiết bị không giữ bất kỳ địa chỉ IP nào -> xóa ngay khi bấm nút,
+        // hoặc hỏi xác nhận nếu được gọi bằng phím nóng Delete.
+        if (!plan.HasAnyIp && !alwaysConfirm)
         {
             await ExecuteDeleteWithPlanAsync(plan, releaseSharedIps: false);
             return;
@@ -1125,11 +1532,19 @@ public partial class DeviceManagementView : UserControl
             ? "Thiết bị chưa đặt tên"
             : plan.Target.Hostname;
 
-        if (plan.HasSharedConflicts)
+        if (!plan.HasAnyIp)
+        {
+            txtDeleteModalTitle.Text = "Xác nhận xóa thiết bị";
+            txtDeleteModalSubtitle.Text = $"Bạn có chắc muốn xóa thẻ \"{displayName}\"? Thẻ này hiện không gắn địa chỉ IP nào. (Enter để xác nhận, Esc để hủy)";
+            btnDeleteConfirmPrimary.Content = "Xác nhận xóa";
+            btnDeleteReleaseAll.Visibility = Visibility.Collapsed;
+            pnlDeleteConflictSection.Visibility = Visibility.Collapsed;
+        }
+        else if (plan.HasSharedConflicts)
         {
             // Trường hợp 3: Có IP đang bị gán trùng ở thẻ khác -> popup cảnh báo kèm 3 hướng xử lý.
             txtDeleteModalTitle.Text = "Phát hiện địa chỉ IP đang gán trùng";
-            txtDeleteModalSubtitle.Text = $"Thẻ \"{displayName}\" có {plan.DistinctSharedIps.Count} IP đang xuất hiện trên thẻ thiết bị khác. Hãy chọn hướng xử lý:";
+            txtDeleteModalSubtitle.Text = $"Thẻ \"{displayName}\" có {plan.DistinctSharedIps.Count} IP đang xuất hiện trên thẻ thiết bị khác. Hãy chọn hướng xử lý (Enter xác nhận mặc định, Esc hủy):";
             btnDeleteConfirmPrimary.Content = "Xóa & Giữ IP ở thẻ kia";
             btnDeleteReleaseAll.Visibility = Visibility.Visible;
 
@@ -1145,7 +1560,7 @@ public partial class DeviceManagementView : UserControl
         {
             // Trường hợp 2: Thẻ giữ IP riêng (chưa gán ở thẻ khác) -> xác nhận & chuyển IP về Rảnh.
             txtDeleteModalTitle.Text = "Xác nhận xóa thiết bị";
-            txtDeleteModalSubtitle.Text = $"Thẻ \"{displayName}\" đang giữ {plan.ExclusiveIps.Count} địa chỉ IP riêng. Khi xóa, các IP này sẽ được chuyển về Rảnh (Available).";
+            txtDeleteModalSubtitle.Text = $"Thẻ \"{displayName}\" đang giữ {plan.ExclusiveIps.Count} địa chỉ IP riêng. Khi xóa, các IP này sẽ được chuyển về Rảnh (Available). (Enter để xác nhận, Esc để hủy)";
             btnDeleteConfirmPrimary.Content = "Xóa & Chuyển IP về rảnh";
             btnDeleteReleaseAll.Visibility = Visibility.Collapsed;
             pnlDeleteConflictSection.Visibility = Visibility.Collapsed;
@@ -1162,6 +1577,45 @@ public partial class DeviceManagementView : UserControl
         }
 
         OpenHostedModal(DeleteDeviceModalOverlay, DeleteDeviceModalCard);
+        _ = Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() =>
+        {
+            if (DeleteDeviceModalOverlay.Visibility == Visibility.Visible)
+            {
+                btnDeleteConfirmPrimary.Focus();
+            }
+        }));
+    }
+
+    private void DeleteDeviceModalOverlay_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (_pendingDeletePlan is null) return;
+
+        if (e.Key == System.Windows.Input.Key.Escape)
+        {
+            e.Handled = true;
+            BtnCloseDeleteModal_Click(this, new RoutedEventArgs());
+        }
+        else if (e.Key == System.Windows.Input.Key.Enter)
+        {
+            e.Handled = true;
+            BtnDeleteConfirmPrimary_Click(this, new RoutedEventArgs());
+        }
+    }
+
+    private void RestoreListFocus()
+    {
+        _ = Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() =>
+        {
+            if (lstMasterDevices.SelectedItem is not null &&
+                lstMasterDevices.ItemContainerGenerator.ContainerFromItem(lstMasterDevices.SelectedItem) is ListBoxItem item)
+            {
+                item.Focus();
+            }
+            else
+            {
+                lstMasterDevices.Focus();
+            }
+        }));
     }
 
     private async void BtnDeleteConfirmPrimary_Click(object sender, RoutedEventArgs e)
@@ -1171,6 +1625,7 @@ public partial class DeviceManagementView : UserControl
         _pendingDeletePlan = null;
         CloseHostedModal(DeleteDeviceModalOverlay, DeleteDeviceModalCard);
         await ExecuteDeleteWithPlanAsync(plan, releaseSharedIps: false);
+        RestoreListFocus();
     }
 
     private async void BtnDeleteReleaseAll_Click(object sender, RoutedEventArgs e)
@@ -1180,12 +1635,14 @@ public partial class DeviceManagementView : UserControl
         _pendingDeletePlan = null;
         CloseHostedModal(DeleteDeviceModalOverlay, DeleteDeviceModalCard);
         await ExecuteDeleteWithPlanAsync(plan, releaseSharedIps: true);
+        RestoreListFocus();
     }
 
     private void BtnCloseDeleteModal_Click(object sender, RoutedEventArgs e)
     {
         _pendingDeletePlan = null;
         CloseHostedModal(DeleteDeviceModalOverlay, DeleteDeviceModalCard);
+        RestoreListFocus();
     }
 
     private void BtnMoveToVpn_Click(object sender, RoutedEventArgs e)
@@ -1353,13 +1810,56 @@ public partial class DeviceManagementView : UserControl
             .GroupBy(d => d.Hostname.Trim(), StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
 
+        AppSettings currentSettings = AppSettingsService.Load();
+        _dhcpCidrs = currentSettings.DhcpCidrs ?? new List<string>();
+        _staticExceptionRanges = currentSettings.StaticExceptionRanges ?? new List<string>();
+        DateTime now = DateTime.Now;
         foreach (InventoryDevice device in _devices)
         {
             string name = device.Hostname?.Trim() ?? string.Empty;
             device.DuplicateHostnameCount = !string.IsNullOrWhiteSpace(name) && name != "—" && counts.TryGetValue(name, out int count)
                 ? count
                 : 1;
+            bool isStatic = DhcpSubnetHelper.IsDeviceEffectivelyStatic(device, _staticExceptionRanges);
+            bool needsVerify = !isStatic && DhcpSubnetHelper.IsNeedsVerification(device, _dhcpCidrs, _staticExceptionRanges, now);
+            bool isDhcpEmpty = !isStatic && !needsVerify &&
+                               DhcpSubnetHelper.IsDeviceInDhcpPool(device, _dhcpCidrs) &&
+                               !DhcpSubnetHelper.HasMeaningfulProfile(device);
+            device.IsStaticPinned = isStatic;
+            device.IsNeedsVerification = needsVerify;
+            device.IsInDhcpPoolEmpty = isDhcpEmpty;
         }
+    }
+
+    private void UpdatePrinterDhcpHint(InventoryDevice device)
+    {
+        if (DhcpSubnetHelper.IsPrinterCandidateInDhcp(device, _dhcpCidrs, _staticExceptionRanges))
+        {
+            txtPrinterDhcpHintDetail.Text = $"Phát hiện cổng TCP ({device.OpenTcpPorts}) trên IP {device.IpAddress} thuộc dải DHCP. Khuyến nghị ghim IP tĩnh để không gián đoạn in ấn/scan.";
+            pnlPrinterDhcpHint.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            pnlPrinterDhcpHint.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private async void BtnApplyPrinterStaticHint_Click(object sender, RoutedEventArgs e)
+    {
+        if (_editingDevice is null) return;
+
+        cmbEditIpAssignmentMode.SelectedValue = DhcpSubnetHelper.ModeStatic;
+        string? printerType = _deviceTypeOptions.FirstOrDefault(t =>
+            t.Contains("Printer", StringComparison.OrdinalIgnoreCase) ||
+            t.Contains("Máy in", StringComparison.OrdinalIgnoreCase));
+        if (!string.IsNullOrWhiteSpace(printerType))
+        {
+            cmbEditDeviceType.SelectedItem = printerType;
+        }
+
+        pnlPrinterDhcpHint.Visibility = Visibility.Collapsed;
+        await SaveCurrentDeviceAsync(moveToNext: false);
+        ToastHost.Show("Đã ghim IP tĩnh", "Thiết bị đã được đánh dấu IP tĩnh cố định và bảo vệ khỏi dọn DHCP.", ToastKind.Success);
     }
 
     private async Task PersistChangesAsync(string source)

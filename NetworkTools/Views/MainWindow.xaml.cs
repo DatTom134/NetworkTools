@@ -514,12 +514,55 @@ public partial class MainWindow : Window
         return true;
     }
 
+    private void BtnToggleScanAdvanced_Click(object sender, RoutedEventArgs e)
+    {
+        if (pnlScanAdvancedSettings is null || btnToggleScanAdvanced is null) return;
+        bool open = pnlScanAdvancedSettings.Visibility != Visibility.Visible;
+        pnlScanAdvancedSettings.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        btnToggleScanAdvanced.Content = open ? "Thu gọn ▴" : "Nâng cao ▾";
+    }
+
+    private void BtnScanQuickStatusChip_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string targetStatus } && cboScanStatusFilter is not null)
+        {
+            cboScanStatusFilter.SelectedItem = targetStatus;
+        }
+    }
+
     private void UpdateScanVisibleCount()
     {
         if (lblScanVisibleCount is not null && _scanResultsView is not null)
             lblScanVisibleCount.Text = $"{_scanResultsView.Cast<object>().Count():N0}/{_scanResults.Count:N0} kết quả";
         if (pnlScanEmptyState is not null)
             pnlScanEmptyState.Visibility = _scanResults.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        int online = 0, timedOut = 0, noReply = 0, hasHost = 0;
+        for (int i = 0; i < _scanResults.Count; i++)
+        {
+            HostScanResult r = _scanResults[i];
+            if (string.Equals(r.Status, "Online", StringComparison.OrdinalIgnoreCase)) online++;
+            else if (string.Equals(r.Status, "Timed out", StringComparison.OrdinalIgnoreCase)) timedOut++;
+            else if (string.Equals(r.Status, "No reply", StringComparison.OrdinalIgnoreCase)) noReply++;
+            if (!string.IsNullOrWhiteSpace(r.Hostname) && r.Hostname != "—") hasHost++;
+        }
+
+        if (btnScanChipAll is not null) btnScanChipAll.Content = $"Tất cả: {_scanResults.Count:N0}";
+        if (btnScanChipOnline is not null) btnScanChipOnline.Content = $"Online: {online:N0}";
+        if (btnScanChipTimedOut is not null) btnScanChipTimedOut.Content = $"Timed out: {timedOut:N0}";
+        if (btnScanChipNoReply is not null) btnScanChipNoReply.Content = $"No reply: {noReply:N0}";
+        if (btnScanChipHasHost is not null) btnScanChipHasHost.Content = $"Có Hostname: {hasHost:N0}";
+
+        string active = cboScanStatusFilter?.SelectedItem as string ?? "Tất cả trạng thái";
+        Brush? accent = TryFindResource("ThemeAccentBrush") as Brush;
+        Brush? border = TryFindResource("ThemeBorderBrush") as Brush;
+        foreach (Button? chip in new[] { btnScanChipAll, btnScanChipOnline, btnScanChipTimedOut, btnScanChipNoReply, btnScanChipHasHost })
+        {
+            if (chip is null) continue;
+            bool isSelected = string.Equals(chip.Tag as string, active, StringComparison.OrdinalIgnoreCase);
+            chip.BorderBrush = isSelected && accent is not null ? accent : border;
+            chip.FontWeight = isSelected ? FontWeights.SemiBold : FontWeights.Normal;
+        }
     }
 
     private void DgScanResults_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -1011,7 +1054,6 @@ public partial class MainWindow : Window
         return false;
     }
 
-    private bool? _isCompactScanInputLayout;
 
     /// <summary>
     /// Bố trí lại các trường nhập theo chiều rộng thực tế của vùng form.
@@ -1025,70 +1067,8 @@ public partial class MainWindow : Window
 
     private void ApplyScanInputLayout(double availableWidth)
     {
-        if (availableWidth <= 0 || ScanInputGrid is null)
-        {
-            return;
-        }
-
-        const double compactBreakpoint = 760;
-        bool compact = availableWidth < compactBreakpoint;
-        if (_isCompactScanInputLayout == compact)
-        {
-            return;
-        }
-
-        _isCompactScanInputLayout = compact;
-        ScanInputGrid.ColumnDefinitions.Clear();
-        ScanInputGrid.RowDefinitions.Clear();
-
-        if (compact)
-        {
-            ScanInputGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            ScanInputGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            for (int row = 0; row < 3; row++)
-            {
-                ScanInputGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            }
-
-            Grid.SetRow(pnlScanCidr, 0);
-            Grid.SetColumn(pnlScanCidr, 0);
-            Grid.SetColumnSpan(pnlScanCidr, 2);
-            pnlScanCidr.Margin = new Thickness(0, 0, 0, 10);
-
-            Grid.SetRow(pnlScanPorts, 1);
-            Grid.SetColumn(pnlScanPorts, 0);
-            Grid.SetColumnSpan(pnlScanPorts, 2);
-            pnlScanPorts.Margin = new Thickness(0, 0, 0, 10);
-
-            Grid.SetRow(pnlScanTimeout, 2);
-            Grid.SetColumn(pnlScanTimeout, 0);
-            Grid.SetColumnSpan(pnlScanTimeout, 1);
-            pnlScanTimeout.Margin = new Thickness(0, 0, 10, 0);
-
-            Grid.SetRow(pnlScanConcurrency, 2);
-            Grid.SetColumn(pnlScanConcurrency, 1);
-            Grid.SetColumnSpan(pnlScanConcurrency, 1);
-            pnlScanConcurrency.Margin = new Thickness(0);
-        }
-        else
-        {
-            ScanInputGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.5, GridUnitType.Star) });
-            ScanInputGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0.72, GridUnitType.Star) });
-            ScanInputGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0.92, GridUnitType.Star) });
-            ScanInputGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2.2, GridUnitType.Star) });
-            ScanInputGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-
-            StackPanel[] fields = { pnlScanCidr, pnlScanTimeout, pnlScanConcurrency, pnlScanPorts };
-            for (int column = 0; column < fields.Length; column++)
-            {
-                Grid.SetRow(fields[column], 0);
-                Grid.SetColumn(fields[column], column);
-                Grid.SetColumnSpan(fields[column], 1);
-                fields[column].Margin = column < fields.Length - 1
-                    ? new Thickness(0, 0, 12, 0)
-                    : new Thickness(0);
-            }
-        }
+        // Đã chuyển sang bố cục CIDR + Nâng cao ▾ tự thu gọn; giữ hàm tương thích không cần hoán đổi cột.
+        _ = availableWidth;
     }
 
     /// <summary>

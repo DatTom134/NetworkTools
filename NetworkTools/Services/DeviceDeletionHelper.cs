@@ -337,6 +337,10 @@ public static class DeviceDeletionHelper
         record.NetworkCidr = preservedCidr;
         record.AllocationState = AvailableState;
         record.Hostname = "—";
+        record.MacAddress = "—";
+        record.Manufacturer = "—";
+        record.OpenTcpPorts = "Not scanned";
+        record.LastSeen = DateTime.MinValue;
         record.AssetTag = string.Empty;
         record.Owner = string.Empty;
         record.Department = string.Empty;

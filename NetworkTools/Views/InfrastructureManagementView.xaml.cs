@@ -195,6 +195,7 @@ public partial class InfrastructureManagementView : UserControl
         PopupTransitionAnimation.Configure(FreeIpPopup);
         PopupTransitionAnimation.Configure(InfrastructureContextPopup);
         PopupTransitionAnimation.Configure(MoreActionsPopup);
+        PopupTransitionAnimation.Configure(ColumnVisibilityPopup);
         MoreActionsPopup.Closed += (_, _) => _lastMoreActionsPopupClosedTick = Environment.TickCount64;
         ColumnVisibilityPopup.Closed += (_, _) => _lastColumnPopupClosedTick = Environment.TickCount64;
         ConfigureInfrastructureIpColumnContextMenu();
@@ -1481,12 +1482,15 @@ public partial class InfrastructureManagementView : UserControl
 
     private void SetViewMode(string mode)
     {
+        if (mode is "2d" or "iso") mode = "table";
         _currentViewMode = mode;
         bool table = mode == "table";
         bool diagram = mode == "diagram";
         bool mode3d = mode == "3d";
         dgInfrastructureDevices.Visibility = table ? Visibility.Visible : Visibility.Collapsed;
-        lstTopologyVirtualized.Visibility = (mode is "2d" or "iso") ? Visibility.Visible : Visibility.Collapsed;
+        if (btnToggleColumns is not null)
+            btnToggleColumns.Visibility = table ? Visibility.Visible : Visibility.Collapsed;
+        lstTopologyVirtualized.Visibility = Visibility.Collapsed;
         diagramEditorPanel.Visibility = diagram ? Visibility.Visible : Visibility.Collapsed;
         topology3dPanel.Visibility = mode3d ? Visibility.Visible : Visibility.Collapsed;
 
@@ -2011,6 +2015,36 @@ public partial class InfrastructureManagementView : UserControl
     private void BtnDiagramZoomReset_Click(object sender, RoutedEventArgs e) => SetDiagramZoom(1.0);
     private void BtnDiagramZoomIn_Click(object sender, RoutedEventArgs e) => SetDiagramZoom(diagramZoomTransform.ScaleX + 0.15);
 
+    private void BtnDiagramZoomFit_Click(object sender, RoutedEventArgs e)
+    {
+        if (diagramScrollViewer is null || diagramCanvas is null) return;
+        double viewW = diagramScrollViewer.ActualWidth;
+        double viewH = diagramScrollViewer.ActualHeight;
+        if (viewW <= 40 || viewH <= 40) return;
+
+        double maxX = 0;
+        double maxY = 0;
+        foreach (UIElement child in diagramCanvas.Children)
+        {
+            if (child is FrameworkElement fe)
+            {
+                double x = Canvas.GetLeft(fe);
+                double y = Canvas.GetTop(fe);
+                if (!double.IsNaN(x) && !double.IsNaN(y))
+                {
+                    maxX = Math.Max(maxX, x + Math.Max(fe.ActualWidth, 160));
+                    maxY = Math.Max(maxY, y + Math.Max(fe.ActualHeight, 80));
+                }
+            }
+        }
+
+        double contentW = maxX > 100 ? maxX + 40 : diagramCanvas.Width;
+        double contentH = maxY > 100 ? maxY + 40 : diagramCanvas.Height;
+        double fitScale = Math.Min(viewW / contentW, viewH / contentH);
+        SetDiagramZoom(Math.Clamp(fitScale, 0.35, 1.25));
+        diagramScrollViewer.ScrollToHome();
+    }
+
     private void SetDiagramZoom(double scale)
     {
         double clamped = Math.Clamp(scale, 0.45, 2.0);
@@ -2379,6 +2413,17 @@ public partial class InfrastructureManagementView : UserControl
         {
             button.IsEnabled = true;
         }
+    }
+
+    private void BtnInfraKpi_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: string tag }) return;
+        if (tag == "NETWORK_PICKER")
+        {
+            BtnNetworkPopup_Click(btnNetworkPopup, e);
+            return;
+        }
+        cmbStatusFilter.SelectedItem = tag;
     }
 
     private void CmbStatusFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)

@@ -167,7 +167,7 @@ public sealed class DeviceDiscoveryService
                     hostname = await ResolveHostnameAsync(host.IpAddress, cancellationToken).ConfigureAwait(false);
                 }
 
-                string macAddress = arpBefore.TryGetValue(host.IpAddress, out string? mac)
+                string macAddress = (host.IsAlive || tcpRespondedCount > 0) && arpBefore.TryGetValue(host.IpAddress, out string? mac)
                     ? mac
                     : string.Empty;
                 string manufacturer = string.IsNullOrEmpty(macAddress)
@@ -219,14 +219,21 @@ public sealed class DeviceDiscoveryService
         cancellationToken.ThrowIfCancellationRequested();
 
         // Lặp lấy ARP cache sau các TCP probe để nhận cả thiết bị không phản hồi ICMP.
+        // Không gắn MAC cache cũ (arpBefore) cho IP không có phản hồi ICMP/TCP để tránh dữ liệu stale sau khi đổi IP.
         Dictionary<string, string> arpAfter = ReadArpTable();
         for (int index = 0; index < results.Length; index++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             DeviceDiscoveryResult result = results[index];
-            string? finalMac = arpAfter.TryGetValue(result.IpAddress, out string? afterMac)
+            HostScanResult host = hosts[index];
+            bool responded = host.IsAlive || result.TcpRespondedCount > 0 || result.OpenPortCount > 0;
+            bool hasAfterMac = arpAfter.TryGetValue(result.IpAddress, out string? afterMac);
+            bool hasBeforeMac = arpBefore.TryGetValue(result.IpAddress, out string? beforeMac);
+            bool afterChanged = hasAfterMac && (!hasBeforeMac || !string.Equals(afterMac, beforeMac, StringComparison.OrdinalIgnoreCase));
+
+            string? finalMac = (responded || afterChanged) && hasAfterMac
                 ? afterMac
-                : arpBefore.TryGetValue(result.IpAddress, out string? beforeMac)
+                : responded && hasBeforeMac
                     ? beforeMac
                     : null;
 
@@ -803,7 +810,8 @@ public sealed class DeviceDiscoveryService
                 MibIpNetRow row = Marshal.PtrToStructure<MibIpNetRow>(rowPointer);
                 rowPointer = IntPtr.Add(rowPointer, rowSize);
 
-                if (row.PhysicalAddressLength < 6 || row.PhysicalAddress is null)
+                // Bỏ qua bản ghi ARP không hợp lệ / đã hết hạn (MIB_IPNET_TYPE_INVALID = 2)
+                if (row.Type == 2 || row.PhysicalAddressLength < 6 || row.PhysicalAddress is null)
                 {
                     continue;
                 }
@@ -815,7 +823,7 @@ public sealed class DeviceDiscoveryService
 
                 if (IPAddress.TryParse(ipAddress, out IPAddress? parsedIp) &&
                     parsedIp.AddressFamily == AddressFamily.InterNetwork &&
-                    macAddress.Length >= 17)
+                    MacAddressHelper.IsRealMac(macAddress))
                 {
                     result[ipAddress] = macAddress;
                 }

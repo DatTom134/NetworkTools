@@ -3,5 +3,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              IsHitTestVisible="True">
     <StackPanel x:Name="ToastContainer"
-                Width="368" />
+                Width="392"
+                ClipToBounds="False" />
 </UserControl>

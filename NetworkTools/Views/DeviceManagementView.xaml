@@ -7,7 +7,9 @@
              Foreground="{DynamicResource ThemeTextPrimaryBrush}"
              Background="Transparent"
              SizeChanged="DeviceManagementView_SizeChanged">
-    <UserControl.Resources />
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    </UserControl.Resources>
 
     <Grid>
         <Grid.RowDefinitions>
@@ -77,7 +79,79 @@
                                       SelectionChanged="CmbFilterDepartment_SelectionChanged" />
                             <TextBlock x:Name="txtDeviceListCount" Grid.Column="2" Text="0 thiết bị" FontSize="11" Foreground="{DynamicResource ThemeTextMutedBrush}" VerticalAlignment="Center" />
                         </Grid>
+
+                        <DockPanel Margin="0,8,0,0">
+                            <StackPanel x:Name="pnlBatchSelectTools" DockPanel.Dock="Right" Orientation="Horizontal" Visibility="Collapsed">
+                                <Button Content="Chọn hết" Style="{StaticResource AppSecondaryButtonStyle}"
+                                        MinHeight="24" Padding="7,1" FontSize="10.5" Margin="0,0,4,0"
+                                        Click="BtnBatchSelectAll_Click" />
+                                <Button Content="Bỏ chọn" Style="{StaticResource AppSecondaryButtonStyle}"
+                                        MinHeight="24" Padding="7,1" FontSize="10.5"
+                                        Click="BtnBatchClearSelection_Click" />
+                            </StackPanel>
+                            <Button x:Name="btnToggleMultiSelect" Content="Chọn nhiều"
+                                    Style="{StaticResource AppSecondaryButtonStyle}"
+                                    MinHeight="26" Padding="9,2" FontSize="11"
+                                    ToolTip="Bật/tắt chế độ tích chọn nhiều thiết bị cùng lúc (Ctrl+M)"
+                                    Click="BtnToggleMultiSelect_Click" />
+                        </DockPanel>
+                        <DockPanel Margin="0,6,0,0">
+                            <Button x:Name="btnCleanStaleDhcp" DockPanel.Dock="Right" Content="Dọn DHCP rỗng..."
+                                    Style="{StaticResource AppSecondaryButtonStyle}"
+                                    MinHeight="24" Padding="7,1" FontSize="10.5"
+                                    ToolTip="Xóa các thẻ IP rỗng không hoạt động thuộc dải DHCP đã cấu hình trong Cài đặt"
+                                    Click="BtnCleanStaleDhcp_Click" />
+                            <CheckBox x:Name="chkHideStaleDhcp" Content="Ẩn DHCP rỗng" IsChecked="True"
+                                      FontSize="11" VerticalAlignment="Center"
+                                      Foreground="{DynamicResource ThemeTextSecondaryBrush}"
+                                      ToolTip="Ẩn các thẻ IP rỗng không hoạt động nằm trong dải DHCP đã cấu hình ở Cài đặt"
+                                      Checked="ChkHideStaleDhcp_Changed"
+                                      Unchecked="ChkHideStaleDhcp_Changed" />
+                        </DockPanel>
+                        <WrapPanel Margin="0,6,0,0">
+                            <RadioButton x:Name="rbTriageAll" Content="Mọi thẻ" GroupName="DeviceTriageFilter" IsChecked="True"
+                                         Style="{StaticResource SegmentedPillRadioStyle}" FontSize="10.5" Padding="7,2" Margin="0,0,4,3"
+                                         Checked="TriageFilter_Changed" />
+                            <RadioButton x:Name="rbTriageVerify" Content="Cần xác minh" GroupName="DeviceTriageFilter"
+                                         Style="{StaticResource SegmentedPillRadioStyle}" FontSize="10.5" Padding="7,2" Margin="0,0,4,3"
+                                         ToolTip="Thiết bị đang phản hồi nhưng chưa có hồ sơ và chưa ghim IP tĩnh"
+                                         Checked="TriageFilter_Changed" />
+                            <RadioButton x:Name="rbTriageDead" Content="Chết / IP thừa" GroupName="DeviceTriageFilter"
+                                         Style="{StaticResource SegmentedPillRadioStyle}" FontSize="10.5" Padding="7,2" Margin="0,0,4,3"
+                                         ToolTip="IP ngoài DHCP (dải tĩnh) không phản hồi và chưa có hồ sơ — nên xóa hoặc đưa về Available"
+                                         Checked="TriageFilter_Changed" />
+                            <RadioButton x:Name="rbTriageUnknownMac" Content="Không rõ MAC" GroupName="DeviceTriageFilter"
+                                         Style="{StaticResource SegmentedPillRadioStyle}" FontSize="10.5" Padding="7,2" Margin="0,0,0,3"
+                                         ToolTip="Thiết bị chưa nhận dạng được MAC hoặc Hãng sản xuất (thường do khác subnet, Router che MAC hoặc MAC ngẫu nhiên)"
+                                         Checked="TriageFilter_Changed" />
+                        </WrapPanel>
                     </StackPanel>
+
+                    <!-- Thanh thao tác hàng loạt (chỉ hiện khi bật Chọn nhiều) -->
+                    <Border x:Name="pnlBatchActionBar" DockPanel.Dock="Bottom" Visibility="Collapsed"
+                            Background="{DynamicResource ThemeAccentSoftBrush}"
+                            BorderBrush="{DynamicResource ThemeAccentBorderBrush}"
+                            BorderThickness="1" CornerRadius="10" Padding="9,7" Margin="0,8,0,0">
+                        <StackPanel>
+                            <TextBlock x:Name="txtBatchCount" Text="Đã chọn 0 thiết bị" FontSize="11.5" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource ThemeAccentBrush}" Margin="0,0,0,6" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="6" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="btnOpenBatchEdit" Grid.Column="0" Content="Áp dụng hàng loạt..."
+                                        Style="{StaticResource AppPrimaryButtonStyle}"
+                                        MinHeight="28" Padding="8,2" FontSize="11.5"
+                                        IsEnabled="False" Click="BtnOpenBatchEdit_Click" />
+                                <Button Grid.Column="2" Content="Hủy"
+                                        Style="{StaticResource AppSecondaryButtonStyle}"
+                                        MinHeight="28" Padding="8,2" FontSize="11.5"
+                                        Click="BtnCancelBatch_Click" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
 
                     <Grid>
                         <local:SkeletonLoader x:Name="skeletonDeviceCards" Variant="Cards" Panel.ZIndex="20" Visibility="Collapsed" />
@@ -171,13 +245,23 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <StackPanel>
-                                    <!-- Hàng 1: Hostname chiếm trọn chiều ngang, không bị che bởi Loại thiết bị -->
-                                    <TextBlock Text="{Binding Hostname}"
-                                               FontWeight="Bold"
-                                               FontSize="13.5"
-                                               Foreground="{DynamicResource ThemeTextPrimaryBrush}"
-                                               TextTrimming="CharacterEllipsis"
-                                               ToolTip="{Binding Hostname}" />
+                                    <!-- Hàng 1: Checkbox (khi bật Chọn nhiều) + Hostname chiếm trọn chiều ngang -->
+                                    <DockPanel>
+                                        <CheckBox DockPanel.Dock="Left"
+                                                  Tag="{Binding DeviceId}"
+                                                  Visibility="{Binding IsMultiSelectMode, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}"
+                                                  VerticalAlignment="Center" Margin="0,0,7,0"
+                                                  Loaded="BatchCardCheckBox_Loaded"
+                                                  DataContextChanged="BatchCardCheckBox_DataContextChanged"
+                                                  Click="BatchCardCheckBox_Click" />
+                                        <TextBlock Text="{Binding Hostname}"
+                                                   FontWeight="Bold"
+                                                   FontSize="13.5"
+                                                   Foreground="{DynamicResource ThemeTextPrimaryBrush}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   VerticalAlignment="Center"
+                                                   ToolTip="{Binding Hostname}" />
+                                    </DockPanel>
 
                                     <!-- Hàng 2: WrapPanel chứa Loại thiết bị + Trùng tên + Bộ phận/Người phụ trách (tự xuống dòng khi hẹp) -->
                                     <WrapPanel Margin="0,4,0,0">
@@ -196,6 +280,45 @@
                                                 </Style>
                                             </Border.Style>
                                             <TextBlock Text="{Binding DuplicateHostnameBadge}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeWarningBrush}" />
+                                        </Border>
+                                        <Border Background="{DynamicResource ThemeAccentSoftBrush}" BorderBrush="{DynamicResource ThemeAccentBorderBrush}" BorderThickness="1" CornerRadius="5" Padding="6,1" Margin="0,0,5,3">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsStaticPinned}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock Text="Tĩnh" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource ThemeAccentBrush}" ToolTip="IP tĩnh cố định (hoặc thuộc dải tĩnh ngoại lệ) — được bảo vệ khỏi dọn DHCP" />
+                                        </Border>
+                                        <Border Background="{DynamicResource ThemeWarningSoftBrush}" BorderBrush="{DynamicResource ThemeWarningBorderBrush}" BorderThickness="1" CornerRadius="5" Padding="6,1" Margin="0,0,5,3">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsNeedsVerification}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock Text="Cần xác minh" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource ThemeWarningBrush}" ToolTip="Thiết bị đang phản hồi nhưng chưa có hồ sơ và chưa ghim IP tĩnh" />
+                                        </Border>
+                                        <Border Background="{DynamicResource ThemeSubtleCardBrush}" BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1" CornerRadius="5" Padding="6,1" Margin="0,0,5,3">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsInDhcpPoolEmpty}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock Text="DHCP" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" ToolTip="IP thuộc dải cấp phát động DHCP và chưa có hồ sơ thiết bị" />
                                         </Border>
                                         <Border Background="{DynamicResource ThemeSubtleCardBrush}" BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1" CornerRadius="5" Padding="6,1" Margin="0,0,0,3">
                                             <Border.Style>
@@ -256,11 +379,14 @@
                             </StackPanel>
                             <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
                                 <Button x:Name="btnResetForm" Content="Hoàn tác" Style="{StaticResource AppSecondaryButtonStyle}"
-                                        Margin="0,0,8,0" Click="BtnResetForm_Click"
+                                        Margin="0,0,6,0" Click="BtnResetForm_Click"
                                         ToolTip="Khôi phục lại dữ liệu thiết bị trước khi sửa" />
-                                <Button x:Name="btnSaveDevice" Content="Lưu thiết bị" Style="{StaticResource AppPrimaryButtonStyle}"
-                                        MinWidth="130" Click="BtnSaveDevice_Click"
+                                <Button x:Name="btnSaveDevice" Content="Lưu thiết bị" Style="{StaticResource AppSecondaryButtonStyle}"
+                                        MinWidth="104" Margin="0,0,6,0" Click="BtnSaveDevice_Click"
                                         ToolTip="Lưu thiết bị đang chỉnh sửa (Ctrl+S)" />
+                                <Button x:Name="btnSaveAndNextDevice" Content="Lưu &amp; Tiếp →" Style="{StaticResource AppPrimaryButtonStyle}"
+                                        MinWidth="118" Click="BtnSaveAndNextDevice_Click"
+                                        ToolTip="Lưu thiết bị và tự chuyển sang máy tiếp theo (Ctrl+Shift+S)" />
                             </WrapPanel>
                         </Grid>
                     </Border>
@@ -278,9 +404,9 @@
                                         ToolTip="Giải phóng IP LAN cũ về Rảnh (Available) và chuyển thiết bị sang trạng thái Từ xa / VPN (giữ nguyên hồ sơ tài sản)"
                                         Click="BtnMoveToVpn_Click" />
                             </StackPanel>
-                            <TextBlock Text="Mẹo: Dùng Ctrl+S để lưu nhanh thiết bị đang mở."
-                                       FontSize="11.5" Foreground="{DynamicResource ThemeTextMutedBrush}"
-                                       HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            <TextBlock Text="Phím tắt: Ctrl+S Lưu · Ctrl+Shift+S Lưu &amp; Tiếp · Ctrl+N Mới · Ctrl+D Nhân bản · Alt+↑/↓ Chuyển máy · Ctrl+M Chọn nhiều"
+                                       FontSize="11" Foreground="{DynamicResource ThemeTextMutedBrush}"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="12,0,0,0" />
                         </Grid>
                     </Border>
 
@@ -310,6 +436,26 @@
                                     <TextBlock x:Name="txtEditorDeviceId" Text="ID: Mới" local:MotionHelper.FadeOnTextChange="True" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ThemeAccentBrush}" />
                                 </Border>
                             </WrapPanel>
+
+                            <!-- Gợi ý thông minh khi phát hiện thiết bị có cổng in/scan (9100/515/631) trong dải DHCP -->
+                            <Border x:Name="pnlPrinterDhcpHint" Visibility="Collapsed"
+                                    Background="{DynamicResource ThemeAccentSoftBrush}"
+                                    BorderBrush="{DynamicResource ThemeAccentBorderBrush}"
+                                    BorderThickness="1" CornerRadius="10" Padding="12,9" Margin="0,0,0,12">
+                                <DockPanel>
+                                    <Button x:Name="btnApplyPrinterStaticHint" DockPanel.Dock="Right"
+                                            Content="Đặt IP tĩnh &amp; phân loại Máy in"
+                                            Style="{StaticResource AppPrimaryButtonStyle}"
+                                            MinHeight="30" Padding="10,3" FontSize="11.5" Margin="10,0,0,0"
+                                            Click="BtnApplyPrinterStaticHint_Click" />
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Phát hiện cổng in / scan đang mở trong dải DHCP" FontSize="12" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource ThemeAccentBrush}" />
+                                        <TextBlock x:Name="txtPrinterDhcpHintDetail" Text="Khuyến nghị ghim IP tĩnh để tránh đổi IP gây gián đoạn in ấn/scan."
+                                                   FontSize="11" Foreground="{DynamicResource ThemeTextSecondaryBrush}" TextWrapping="Wrap" Margin="0,1,0,0" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
 
                             <!-- Khối 1: Định danh thiết bị -->
                             <Border Background="{DynamicResource ThemeSurfaceBrush}" BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14,12" Margin="0,0,0,12">
@@ -404,11 +550,13 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0">
                                             <TextBlock Text="MAC ADDRESS" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,0,0,5" />
-                                            <TextBox x:Name="txtEditMac" local:TextBoxHelper.Placeholder="VD: AA:BB:CC:11:22:33" />
+                                            <TextBox x:Name="txtEditMac" local:TextBoxHelper.Placeholder="VD: AA:BB:CC:11:22:33"
+                                                     ToolTip="Nếu không tự nhận dạng được MAC: thường do quét khác subnet (Router/Layer 3 che MAC) hoặc thiết bị bật MAC ngẫu nhiên." />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
                                             <TextBlock Text="HÃNG SẢN XUẤT (OUI)" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,0,0,5" />
-                                            <TextBox x:Name="txtEditManufacturer" local:TextBoxHelper.Placeholder="VD: Dell, HP, Hikvision, Cisco" />
+                                            <TextBox x:Name="txtEditManufacturer" local:TextBoxHelper.Placeholder="VD: Dell, HP, Hikvision, Cisco"
+                                                     ToolTip="Hãng được suy từ 3 byte đầu MAC (OUI). Khi không có MAC thật hoặc dùng MAC ngẫu nhiên, hệ thống sẽ không tự đoán được hãng." />
                                         </StackPanel>
                                         <StackPanel Grid.Column="4">
                                             <TextBlock Text="DẢI MẠNG CHÍNH (CIDR)" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,0,0,5" />
@@ -432,6 +580,9 @@
                                             <TextBlock Text="TRẠNG THÁI CẤP PHÁT IP" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,0,0,5" />
                                             <ComboBox x:Name="cmbEditAllocationState" Height="36"
                                                       ToolTip="Chọn 'Giữ chỗ / Tạm vắng' cho Laptop/thiết bị mang ra ngoài để khóa IP không cấp cho máy khác." />
+                                            <TextBlock Text="CHẾ ĐỘ CẤP IP" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,10,0,5" />
+                                            <ComboBox x:Name="cmbEditIpAssignmentMode" Height="36"
+                                                      ToolTip="Chọn 'IP tĩnh (Cố định)' để bảo vệ máy in/scan/server khỏi bị ẩn hoặc xóa khi dọn dải DHCP." />
                                             <CheckBox x:Name="chkEditWatchlist" Content="★ Giám sát trọng yếu (Auto-Ping)"
                                                       Margin="0,10,0,0" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource ThemeWarningBrush}"
                                                       ToolTip="Tự động ping ngầm theo chu kỳ và cảnh báo ngay khi thiết bị rớt mạng." />
@@ -676,7 +827,7 @@
         </Grid>
 
         <!-- Smart Delete Device Confirmation & IP Conflict Modal -->
-        <Grid x:Name="DeleteDeviceModalOverlay" Grid.RowSpan="2" Panel.ZIndex="110" Background="Transparent" Visibility="Collapsed" MouseDown="DeleteDeviceModalOverlay_MouseDown">
+        <Grid x:Name="DeleteDeviceModalOverlay" Grid.RowSpan="2" Panel.ZIndex="110" Background="Transparent" Visibility="Collapsed" Focusable="True" MouseDown="DeleteDeviceModalOverlay_MouseDown" PreviewKeyDown="DeleteDeviceModalOverlay_PreviewKeyDown">
             <Border x:Name="DeleteDeviceModalCard"
                     Width="540" MaxWidth="620" MaxHeight="560"
                     Background="{DynamicResource ThemePopupBgBrush}"
@@ -852,6 +1003,79 @@
                         <Button Content="Xác nhận chuyển VPN" Style="{StaticResource AppPrimaryButtonStyle}"
                                 MinHeight="34" Padding="14,4"
                                 Click="BtnConfirmMoveToVpn_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Batch Edit Modal Overlay (hosted inside MainWindow.GlobalModalHost) -->
+        <Grid x:Name="BatchEditModalOverlay" Grid.RowSpan="2" Panel.ZIndex="120" Background="Transparent" Visibility="Collapsed" MouseDown="BatchEditModalOverlay_MouseDown">
+            <Border x:Name="BatchEditModalCard"
+                    Width="480" MaxWidth="540"
+                    Background="{DynamicResource ThemePopupBgBrush}"
+                    BorderBrush="{DynamicResource ThemeBorderBrush}"
+                    BorderThickness="1" CornerRadius="16" Padding="22,20"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.24" Color="#0F172A" />
+                </Border.Effect>
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,12">
+                        <Button DockPanel.Dock="Right" Content="✕" Width="30" Height="30" Padding="0"
+                                Style="{StaticResource AppSecondaryButtonStyle}" Click="BtnCloseBatchEditModal_Click" />
+                        <StackPanel Margin="0,0,12,0">
+                            <TextBlock Text="Áp dụng thay đổi hàng loạt" FontSize="16" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
+                            <TextBlock x:Name="txtBatchModalSubtitle" Text="Chỉ cập nhật các trường bạn thay đổi; để trống hoặc chọn &quot;— Giữ nguyên —&quot; để bảo toàn dữ liệu cũ."
+                                       FontSize="11.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+
+                    <TextBlock Text="LOẠI THIẾT BỊ" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,0,0,4" />
+                    <ComboBox x:Name="cmbBatchDeviceType" MinHeight="34" Margin="0,0,0,10" />
+
+                    <TextBlock Text="BỘ PHẬN / PHÒNG BAN" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,0,0,4" />
+                    <ComboBox x:Name="cmbBatchDepartment" MinHeight="34" Margin="0,0,0,10" />
+
+                    <TextBlock Text="TRẠNG THÁI CẤP PHÁT IP" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,0,0,4" />
+                    <ComboBox x:Name="cmbBatchAllocationState" MinHeight="34" Margin="0,0,0,10" />
+
+                    <TextBlock Text="CHẾ ĐỘ CẤP IP" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,0,0,4" />
+                    <ComboBox x:Name="cmbBatchIpAssignmentMode" MinHeight="34" Margin="0,0,0,10" SelectedIndex="0">
+                        <ComboBoxItem Content="— Giữ nguyên —" Tag="Keep" />
+                        <ComboBoxItem Content="Theo dải mạng" Tag="Auto" />
+                        <ComboBoxItem Content="IP tĩnh (Cố định)" Tag="Static" />
+                        <ComboBoxItem Content="DHCP (Động)" Tag="Dhcp" />
+                    </ComboBox>
+
+                    <Grid Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="WATCHLIST (AUTO-PING)" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,0,0,4" />
+                            <ComboBox x:Name="cmbBatchWatchlist" MinHeight="34" SelectedIndex="0">
+                                <ComboBoxItem Content="— Giữ nguyên —" Tag="Keep" />
+                                <ComboBoxItem Content="Bật giám sát (★)" Tag="On" />
+                                <ComboBoxItem Content="Tắt giám sát" Tag="Off" />
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="VỊ TRÍ (TÙY CHỌN)" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,0,0,4" />
+                            <TextBox x:Name="txtBatchLocation" MinHeight="34" Padding="10,4" VerticalContentAlignment="Center"
+                                     local:TextBoxHelper.Placeholder="Để trống để giữ nguyên" />
+                        </StackPanel>
+                    </Grid>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="Hủy" Style="{StaticResource AppSecondaryButtonStyle}"
+                                MinHeight="34" Padding="14,4" Margin="0,0,8,0"
+                                Click="BtnCloseBatchEditModal_Click" />
+                        <Button x:Name="btnConfirmBatchApply" Content="Áp dụng thay đổi" Style="{StaticResource AppPrimaryButtonStyle}"
+                                MinHeight="34" Padding="16,4"
+                                Click="BtnConfirmBatchApply_Click" />
                     </StackPanel>
                 </StackPanel>
             </Border>

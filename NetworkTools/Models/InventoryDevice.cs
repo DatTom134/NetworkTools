@@ -235,6 +235,21 @@ public sealed class InventoryDevice
     [JsonIgnore]
     public string DuplicateHostnameBadge => DuplicateHostnameCount > 1 ? $"Trùng tên ×{DuplicateHostnameCount}" : string.Empty;
 
+    /// <summary>Chế độ cấp IP: Auto (kế thừa theo dải mạng), Static (IP tĩnh/cố định), Dhcp (IP động).</summary>
+    public string IpAssignmentMode { get; set; } = "Auto";
+
+    /// <summary>True khi thiết bị được ghim IP tĩnh thủ công (hoặc nằm trong dải tĩnh ngoại lệ).</summary>
+    [JsonIgnore]
+    public bool IsStaticPinned { get; set; }
+
+    /// <summary>True khi thiết bị đang phản hồi nhưng chưa có hồ sơ và chưa được ghim tĩnh.</summary>
+    [JsonIgnore]
+    public bool IsNeedsVerification { get; set; }
+
+    /// <summary>True khi thiết bị nằm trong dải DHCP đã cấu hình và chưa có hồ sơ thật.</summary>
+    [JsonIgnore]
+    public bool IsInDhcpPoolEmpty { get; set; }
+
     [JsonIgnore]
     public string DisambiguationLine
     {
@@ -295,6 +310,7 @@ public sealed class InventoryDevice
         Owner = Owner,
         Department = Department,
         AllocationState = string.IsNullOrWhiteSpace(AllocationState) ? "Đang sử dụng" : AllocationState,
+        IpAssignmentMode = string.IsNullOrWhiteSpace(IpAssignmentMode) ? "Auto" : IpAssignmentMode,
         IsWatchlisted = IsWatchlisted,
         AttachedComponents = AttachedComponents is not null ? new List<string>(AttachedComponents) : new List<string>(),
         CustomAttributes = CustomAttributes is not null
