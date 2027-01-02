@@ -13,6 +13,7 @@ public sealed class AppSettings
     public int DefaultConcurrency { get; set; } = 64;
     public bool CompactDataGrid { get; set; }
     public bool OpenCsvAfterExport { get; set; }
+    public bool StartWithWindows { get; set; }
     public bool WatchlistEnabled { get; set; } = true;
     public int WatchlistIntervalSeconds { get; set; } = 30;
     public int WatchlistFailureThreshold { get; set; } = 2;
@@ -88,6 +89,7 @@ public sealed class AppSettings
             DefaultConcurrency = DefaultConcurrency,
             CompactDataGrid = CompactDataGrid,
             OpenCsvAfterExport = OpenCsvAfterExport,
+            StartWithWindows = StartWithWindows,
             WatchlistEnabled = WatchlistEnabled,
             WatchlistIntervalSeconds = WatchlistIntervalSeconds,
             WatchlistFailureThreshold = WatchlistFailureThreshold,

@@ -421,6 +421,16 @@
 
                             <Border Style="{StaticResource SettingsCardStyle}">
                                 <StackPanel>
+                                    <TextBlock Text="Khởi động cùng Windows" FontSize="15" FontWeight="SemiBold" />
+                                    <TextBlock Text="Tự động mở NetworkTools khi bạn đăng nhập vào Windows (lưu theo tài khoản hiện tại, không cần quyền Admin)." Style="{StaticResource SettingDescriptionStyle}" Margin="0,6,0,12" />
+                                    <CheckBox x:Name="chkStartWithWindows" Content="Tự động bật NetworkTools cùng Windows"
+                                              FontSize="13" FontWeight="Medium"
+                                              ToolTip="Đăng ký NetworkTools trong HKCU\Software\Microsoft\Windows\CurrentVersion\Run" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingsCardStyle}">
+                                <StackPanel>
                                     <TextBlock Text="Giá trị mặc định" FontSize="15" FontWeight="SemiBold" />
                                     <TextBlock Text="Khôi phục các giá trị ban đầu nếu bạn muốn bắt đầu lại." Style="{StaticResource SettingDescriptionStyle}" />
                                     <Button Content="Khôi phục mặc định"

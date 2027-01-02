@@ -52,6 +52,7 @@ public partial class SettingsWindow : Window
         txtDefaultConcurrency.Text = _currentSettings.DefaultConcurrency.ToString();
         chkCompactTable.IsChecked = _currentSettings.CompactDataGrid;
         chkOpenCsvAfterExport.IsChecked = _currentSettings.OpenCsvAfterExport;
+        chkStartWithWindows.IsChecked = StartupRegistryService.IsEnabled();
         chkWatchlistEnabled.IsChecked = _currentSettings.WatchlistEnabled;
         txtWatchlistThreshold.Text = _currentSettings.WatchlistFailureThreshold.ToString();
         foreach (ComboBoxItem item in cmbWatchlistInterval.Items.OfType<ComboBoxItem>())
@@ -390,6 +391,7 @@ public partial class SettingsWindow : Window
             DefaultConcurrency = concurrency,
             CompactDataGrid = chkCompactTable.IsChecked == true,
             OpenCsvAfterExport = chkOpenCsvAfterExport.IsChecked == true,
+            StartWithWindows = chkStartWithWindows.IsChecked == true,
             WatchlistEnabled = chkWatchlistEnabled.IsChecked == true,
             WatchlistIntervalSeconds = watchlistIntervalSec,
             WatchlistFailureThreshold = watchlistThreshold,
@@ -427,6 +429,16 @@ public partial class SettingsWindow : Window
             string newTypeDefault = updatedSettings.DefaultDeviceTypeLabel;
 
             AppSettingsService.Save(updatedSettings);
+
+            if (!StartupRegistryService.TrySetEnabled(updatedSettings.StartWithWindows, out string? startupError))
+            {
+                AppDialog.ShowBlocking(
+                    this,
+                    "Không thể cập nhật khởi động cùng Windows",
+                    $"Các cài đặt khác đã được lưu, nhưng Windows từ chối thay đổi khóa khởi động:\n{startupError}",
+                    AppDialogTone.Warning,
+                    "Đã hiểu");
+            }
 
             bool deptChanged = !string.Equals(oldDeptDefault, newDeptDefault, StringComparison.Ordinal);
             bool typeChanged = !string.Equals(oldTypeDefault, newTypeDefault, StringComparison.Ordinal);
