@@ -115,11 +115,11 @@ public partial class DeviceInventoryWindow : Window
             _service.SaveMerged(_baselineSnapshot, _inventory);
             _baselineSnapshot = _inventory.Select(d => d.Clone()).ToList();
             RefreshCounters();
-            if (showMessage) MessageBox.Show(this, "Danh mục thiết bị đã được lưu.", "NetworkTools", MessageBoxButton.OK, MessageBoxImage.Information);
+            if (showMessage) AppDialog.ShowBlocking(this, "Đã lưu danh mục", "Danh mục thiết bị đã được lưu.", AppDialogTone.Info, "Đóng");
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"Không thể lưu danh mục thiết bị.\n{ex.Message}", "NetworkTools", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowBlocking(this, "Lỗi lưu dữ liệu", "Không thể lưu danh mục thiết bị.", AppDialogTone.Danger, "Đóng", technicalDetails: ex.ToString());
         }
     }
 
@@ -140,8 +140,8 @@ public partial class DeviceInventoryWindow : Window
             var lines = new List<string> { "IP,AdditionalIps,Hostname,MAC,Manufacturer,DeviceType,Status,PingMs,OpenTcpPorts,FirstSeen,LastSeen,Notes" };
             lines.AddRange(_inventory.Select(x => string.Join(",", new[] { x.IpAddress, string.Join("; ", x.SecondaryIps), x.Hostname, x.MacAddress, x.Manufacturer, x.DeviceType, x.Status, x.PingMs?.ToString() ?? string.Empty, x.OpenTcpPorts, x.FirstSeen.ToString("O"), x.LastSeen.ToString("O"), x.Notes }.Select(CsvExportService.EscapeField))));
             File.WriteAllText(dialog.FileName, "\uFEFF" + string.Join(Environment.NewLine, lines), new UTF8Encoding(true));
-            MessageBox.Show(this, "Đã xuất danh mục thiết bị.", "NetworkTools", MessageBoxButton.OK, MessageBoxImage.Information);
+            AppDialog.ShowBlocking(this, "Đã xuất CSV", "Đã xuất danh mục thiết bị.", AppDialogTone.Info, "Đóng");
         }
-        catch (Exception ex) { MessageBox.Show(this, ex.Message, "Không thể xuất CSV", MessageBoxButton.OK, MessageBoxImage.Error); }
+        catch (Exception ex) { AppDialog.ShowBlocking(this, "Không thể xuất CSV", ex.Message, AppDialogTone.Danger, "Đóng", technicalDetails: ex.ToString()); }
     }
 }

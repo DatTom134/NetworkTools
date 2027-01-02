@@ -38,7 +38,30 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <ContentPresenter />
+                        <Grid x:Name="GaugeHost" RenderTransformOrigin="0.5,0.5">
+                            <Grid.RenderTransform>
+                                <ScaleTransform ScaleX="1" ScaleY="1" />
+                            </Grid.RenderTransform>
+                            <ContentPresenter />
+                            <Border x:Name="GaugeHover" CornerRadius="14"
+                                    BorderBrush="{DynamicResource ThemeAccentBorderBrush}"
+                                    Background="{DynamicResource ThemeAccentSoftBrush}"
+                                    BorderThickness="1" Opacity="0"
+                                    IsHitTestVisible="False" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="GaugeHover" Property="Opacity" Value="0.28" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="GaugeHost" Property="RenderTransform">
+                                    <Setter.Value>
+                                        <ScaleTransform ScaleX="0.985" ScaleY="0.985" />
+                                    </Setter.Value>
+                                </Setter>
+                                <Setter TargetName="GaugeHover" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -78,7 +101,7 @@
                         <local:DonutGauge x:Name="gaugeCompleted" StrokeBrush="{DynamicResource ThemeSuccessBrush}"
                                           TrackBrush="{DynamicResource ThemeBorderBrush}" CenterText="0%" Margin="0,0,10,0" />
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="ĐÃ NHẬP HỒ SƠ" FontSize="9.5" FontWeight="SemiBold"
+                            <TextBlock Text="ĐÃ NHẬP HỒ SƠ" FontSize="10.5" FontWeight="SemiBold"
                                        Foreground="{DynamicResource ThemeTextMutedBrush}" />
                             <TextBlock x:Name="txtKpiCompletedCount" Text="0/0" FontSize="18" FontWeight="SemiBold"
                                        Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
@@ -95,7 +118,7 @@
                         <local:DonutGauge x:Name="gaugeMissing" StrokeBrush="{DynamicResource ThemeWarningBrush}"
                                           TrackBrush="{DynamicResource ThemeBorderBrush}" CenterText="0%" Margin="0,0,10,0" />
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="CHƯA NHẬP" FontSize="9.5" FontWeight="SemiBold"
+                            <TextBlock Text="CHƯA NHẬP" FontSize="10.5" FontWeight="SemiBold"
                                        Foreground="{DynamicResource ThemeTextMutedBrush}" />
                             <TextBlock x:Name="txtKpiMissingCount" Text="0" FontSize="18" FontWeight="SemiBold"
                                        Foreground="{DynamicResource ThemeWarningBrush}" />
@@ -112,7 +135,7 @@
                         <local:DonutGauge x:Name="gaugeLowRam" StrokeBrush="{DynamicResource ThemeAccentBrush}"
                                           TrackBrush="{DynamicResource ThemeBorderBrush}" CenterText="0%" Margin="0,0,10,0" />
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="RAM ≤ 8 GB" FontSize="9.5" FontWeight="SemiBold"
+                            <TextBlock Text="RAM ≤ 8 GB" FontSize="10.5" FontWeight="SemiBold"
                                        Foreground="{DynamicResource ThemeTextMutedBrush}" />
                             <TextBlock x:Name="txtKpiLowRamCount" Text="0" FontSize="18" FontWeight="SemiBold"
                                        Foreground="{DynamicResource ThemeAccentBrush}" />
@@ -129,7 +152,7 @@
                         <local:DonutGauge x:Name="gaugeHdd" StrokeBrush="{DynamicResource ThemeWarningBrush}"
                                           TrackBrush="{DynamicResource ThemeBorderBrush}" CenterText="0%" Margin="0,0,10,0" />
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="DÙNG Ổ HDD" FontSize="9.5" FontWeight="SemiBold"
+                            <TextBlock Text="DÙNG Ổ HDD" FontSize="10.5" FontWeight="SemiBold"
                                        Foreground="{DynamicResource ThemeTextMutedBrush}" />
                             <TextBlock x:Name="txtKpiHddCount" Text="0" FontSize="18" FontWeight="SemiBold"
                                        Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
@@ -146,7 +169,7 @@
                         <local:DonutGauge x:Name="gaugeWarranty" StrokeBrush="{DynamicResource ThemeDangerBrush}"
                                           TrackBrush="{DynamicResource ThemeBorderBrush}" CenterText="0%" Margin="0,0,10,0" />
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="BH ≤ 30N / HẾT" FontSize="9.5" FontWeight="SemiBold"
+                            <TextBlock Text="BH ≤ 30N / HẾT" FontSize="10.5" FontWeight="SemiBold"
                                        Foreground="{DynamicResource ThemeTextMutedBrush}" />
                             <TextBlock x:Name="txtKpiWarrantyCount" Text="0" FontSize="18" FontWeight="SemiBold"
                                        Foreground="{DynamicResource ThemeDangerBrush}" />
@@ -236,6 +259,9 @@
 
                         <ListBox x:Name="lstDevices"
                                  BorderThickness="0" Background="Transparent"
+                                 VirtualizingPanel.IsVirtualizing="True"
+                                 VirtualizingPanel.VirtualizationMode="Recycling"
+                                 ScrollViewer.CanContentScroll="True"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                  SelectionChanged="LstDevices_SelectionChanged">
                             <ListBox.ItemContainerStyle>
@@ -467,10 +493,10 @@
                                                                 <ColumnDefinition Width="135" />
                                                                 <ColumnDefinition Width="*" />
                                                             </Grid.ColumnDefinitions>
-                                                            <TextBlock Grid.Column="0" Text="CHỌN" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" />
-                                                            <TextBlock Grid.Column="1" Text="LOẠI Ổ CỨNG" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" />
-                                                            <TextBlock Grid.Column="2" Text="DUNG LƯỢNG / Ổ" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" />
-                                                            <TextBlock Grid.Column="3" Text="SỐ LƯỢNG" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" HorizontalAlignment="Center" />
+                                                            <TextBlock Grid.Column="0" Text="CHỌN" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" />
+                                                            <TextBlock Grid.Column="1" Text="LOẠI Ổ CỨNG" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" />
+                                                            <TextBlock Grid.Column="2" Text="DUNG LƯỢNG / Ổ" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" />
+                                                            <TextBlock Grid.Column="3" Text="SỐ LƯỢNG" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" HorizontalAlignment="Center" />
                                                         </Grid>
 
                                                         <Border Height="1" Background="{DynamicResource ThemeBorderBrush}" Margin="0,0,0,8" />

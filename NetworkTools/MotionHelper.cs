@@ -293,6 +293,30 @@ public static class MotionHelper
         return created;
     }
 
+    /// <summary>
+    /// Chuyển cảnh kiểu macOS Crisp: nhanh (130–150ms), không nháy nền (Opacity 0.82 -> 1.0),
+    /// dịch chuyển trục dọc cực tinh tế (4px -> 0) và tự thay thế mượt nếu bấm nhanh liên tiếp.
+    /// </summary>
+    public static void EnterPage(UIElement element)
+    {
+        if (!IsAnimationEnabled)
+        {
+            element.Opacity = 1;
+            if (element.RenderTransform is TranslateTransform t && !t.IsFrozen) { t.X = 0; t.Y = 0; }
+            return;
+        }
+
+        var tt = EnsureTranslateTransform(element);
+        tt.BeginAnimation(TranslateTransform.XProperty, null);
+        tt.X = 0;
+        tt.BeginAnimation(TranslateTransform.YProperty,
+            new DoubleAnimation(4, 0, TimeSpan.FromMilliseconds(150)) { EasingFunction = EaseOut() },
+            HandoffBehavior.SnapshotAndReplace);
+        element.BeginAnimation(UIElement.OpacityProperty,
+            new DoubleAnimation(0.82, 1.0, TimeSpan.FromMilliseconds(130)) { EasingFunction = EaseOut() },
+            HandoffBehavior.SnapshotAndReplace);
+    }
+
     public static void SlideFadeIn(UIElement element, double offsetX = 0, double offsetY = 8, double fromOpacity = 0, TimeSpan? duration = null)
     {
         if (!IsAnimationEnabled)

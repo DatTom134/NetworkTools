@@ -131,12 +131,13 @@ public partial class DeviceInventoryView : UserControl
                 ex is ArgumentException ||
                 ex is InvalidDataException)
             {
-                MessageBox.Show(
-                    Window.GetWindow(this),
-                    $"Không thể đối chiếu và lưu trạng thái IP–MAC.\n{ex.Message}",
-                    "NetworkTools — lỗi lưu trạng thái IP–MAC",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
+                AppDialog.ShowBlocking(
+                    this,
+                    "Lỗi lưu trạng thái IP–MAC",
+                    "Không thể đối chiếu và lưu trạng thái IP–MAC.",
+                    AppDialogTone.Warning,
+                    "Đóng",
+                    technicalDetails: ex.ToString());
             }
         }
 
@@ -164,12 +165,13 @@ public partial class DeviceInventoryView : UserControl
             }
             catch (Exception ex)
             {
-                MessageBox.Show(
-                    Window.GetWindow(this),
-                    $"Không thể lưu tự động danh mục thiết bị.\n{ex.Message}",
-                    "NetworkTools — lỗi lưu dữ liệu",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
+                AppDialog.ShowBlocking(
+                    this,
+                    "Lỗi lưu dữ liệu",
+                    "Không thể lưu tự động danh mục thiết bị.",
+                    AppDialogTone.Warning,
+                    "Đóng",
+                    technicalDetails: ex.ToString());
             }
         }
         else
@@ -350,15 +352,18 @@ public partial class DeviceInventoryView : UserControl
         }
         if (selectedIps.Length > SelectedIpPingService.MAX_SELECTED_IPS)
         {
-            MessageBox.Show(Window.GetWindow(this),
-                $"Một nhóm Ping tối đa {SelectedIpPingService.MAX_SELECTED_IPS:N0} địa chỉ IP.",
-                "Nhóm IP quá lớn", MessageBoxButton.OK, MessageBoxImage.Warning);
+            await AppDialog.WarningAsync(this,
+                "Nhóm IP quá lớn",
+                $"Một nhóm Ping tối đa {SelectedIpPingService.MAX_SELECTED_IPS:N0} địa chỉ IP.");
             return;
         }
 
-        if (selectedIps.Length > 128 && MessageBox.Show(Window.GetWindow(this),
+        if (selectedIps.Length > 128 && !await AppDialog.ConfirmAsync(this,
+                "Xác nhận Ping theo nhóm",
                 $"Bạn đang chọn {selectedIps.Length:N0} IP. Chỉ nhóm IP được chọn sẽ được Ping lại. Tiếp tục?",
-                "Xác nhận Ping theo nhóm", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                confirmText: "Ping nhóm",
+                cancelText: "Hủy",
+                tone: AppDialogTone.Question))
             return;
 
         var cancellation = new CancellationTokenSource();
@@ -377,17 +382,16 @@ public partial class DeviceInventoryView : UserControl
             ApplyPingResultsToInventory(results, "ICMP (Ping lại nhóm)");
             await SaveInventoryAsync(showMessage: false);
             bool wasCanceled = cancellation.IsCancellationRequested;
-            MessageBox.Show(Window.GetWindow(this),
-                $"{(wasCanceled ? "Đã dừng Ping nhóm" : "Đã kiểm tra lại nhóm IP")}: " +
-                $"{results.Count:N0}/{selectedIps.Length:N0} IP. " +
-                $"Có phản hồi ICMP: {results.Count(result => result.IsAlive):N0}. " +
-                "IP không phản hồi chưa đủ căn cứ kết luận thiết bị đã tắt.",
+            await AppDialog.InfoAsync(this,
                 wasCanceled ? "Đã dừng Ping nhóm" : "Ping theo nhóm hoàn tất",
-                MessageBoxButton.OK, MessageBoxImage.Information);
+                $"{(wasCanceled ? "Đã dừng Ping nhóm" : "Đã kiểm tra lại nhóm IP")}: " +
+                $"{results.Count:N0}/{selectedIps.Length:N0} IP.\n" +
+                $"Có phản hồi ICMP: {results.Count(result => result.IsAlive):N0}.\n" +
+                "IP không phản hồi chưa đủ căn cứ kết luận thiết bị đã tắt.");
         }
         catch (Exception ex)
         {
-            MessageBox.Show(Window.GetWindow(this), ex.Message, "Không thể Ping nhóm IP", MessageBoxButton.OK, MessageBoxImage.Error);
+            await AppDialog.ErrorAsync(this, "Không thể Ping nhóm IP", ex.Message, ex.ToString());
         }
         finally
         {
@@ -464,8 +468,7 @@ public partial class DeviceInventoryView : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show(Window.GetWindow(this), $"Không thể lưu danh mục thiết bị.\n{ex.Message}",
-                "NetworkTools", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowBlocking(this, "Lỗi lưu dữ liệu", "Không thể lưu danh mục thiết bị.", AppDialogTone.Danger, "Đóng", technicalDetails: ex.ToString());
         }
     }
 
@@ -589,7 +592,7 @@ public partial class DeviceInventoryView : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show(Window.GetWindow(this), ex.Message, "Không thể xuất CSV", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowBlocking(this, "Không thể xuất CSV", ex.Message, AppDialogTone.Danger, "Đóng", technicalDetails: ex.ToString());
         }
     }
 }

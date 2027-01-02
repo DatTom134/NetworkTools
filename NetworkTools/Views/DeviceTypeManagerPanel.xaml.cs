@@ -172,14 +172,15 @@ public partial class DeviceTypeManagerPanel : UserControl
     {
         if (cboPreset.SelectedItem is not DeviceTypePreset preset) return;
 
-        MessageBoxResult confirm = MessageBox.Show(
-            Window.GetWindow(this),
-            $"Áp dụng bộ mẫu \"{preset.DisplayName}\"?\n\nLưu ý: Các loại đang có thiết bị sử dụng và cấu hình Phần cứng hiện có vẫn được giữ lại.",
+        bool confirmed = await AppDialog.ConfirmAsync(
+            this,
             "Áp dụng bộ mẫu",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Question);
+            $"Áp dụng bộ mẫu \"{preset.DisplayName}\"? Các loại đang có thiết bị sử dụng và cấu hình Phần cứng hiện có vẫn được giữ lại.",
+            confirmText: "Áp dụng mẫu",
+            cancelText: "Hủy",
+            tone: AppDialogTone.Question);
 
-        if (confirm != MessageBoxResult.Yes) return;
+        if (!confirmed) return;
 
         var existingByName = _definitions
             .GroupBy(d => d.Name.Trim(), StringComparer.OrdinalIgnoreCase)
@@ -212,14 +213,15 @@ public partial class DeviceTypeManagerPanel : UserControl
 
     private async void BtnResetDefault_Click(object sender, RoutedEventArgs e)
     {
-        MessageBoxResult confirm = MessageBox.Show(
-            Window.GetWindow(this),
-            "Khôi phục danh sách 16 loại thiết bị mặc định? (Các loại đang có máy dùng vẫn được giữ lại.)",
+        bool confirmed = await AppDialog.ConfirmAsync(
+            this,
             "Khôi phục mặc định",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Question);
+            "Khôi phục danh sách 16 loại thiết bị mặc định? Các loại đang có máy dùng vẫn được giữ lại.",
+            confirmText: "Khôi phục",
+            cancelText: "Hủy",
+            tone: AppDialogTone.Warning);
 
-        if (confirm != MessageBoxResult.Yes) return;
+        if (!confirmed) return;
 
         var merged = DeviceTypeService.BuildDefaultDefinitions();
         foreach (DeviceTypeDefinition def in _definitions)

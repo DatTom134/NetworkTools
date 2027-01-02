@@ -34,6 +34,37 @@ public partial class HardwareInventoryView : UserControl
     private long _lastStoragePopupClosedTick;
     private bool _isLoading;
     private bool _isSaving;
+    private bool _isRevertingSelection;
+    private string _hardwareBaselineSignature = string.Empty;
+
+    private string BuildHardwareEditorSignature() => string.Join("\x1f",
+        txtCpu?.Text?.Trim() ?? string.Empty,
+        txtOs?.Text?.Trim() ?? string.Empty,
+        txtRamGb?.Text?.Trim() ?? string.Empty,
+        txtRamDetail?.Text?.Trim() ?? string.Empty,
+        txtGpu?.Text?.Trim() ?? string.Empty,
+        txtNvmeCount?.Text?.Trim() ?? string.Empty,
+        cboNvmeCap?.Text?.Trim() ?? string.Empty,
+        txtSataCount?.Text?.Trim() ?? string.Empty,
+        cboSataCap?.Text?.Trim() ?? string.Empty,
+        txtHddCount?.Text?.Trim() ?? string.Empty,
+        cboHddCap?.Text?.Trim() ?? string.Empty,
+        txtStorageDetail?.Text?.Trim() ?? string.Empty,
+        txtModel?.Text?.Trim() ?? string.Empty,
+        txtDesktopLabel?.Text?.Trim() ?? string.Empty,
+        txtSerial?.Text?.Trim() ?? string.Empty,
+        txtMainboard?.Text?.Trim() ?? string.Empty,
+        txtDisplaySpec?.Text?.Trim() ?? string.Empty,
+        txtBatteryPercent?.Text?.Trim() ?? string.Empty,
+        dpPurchaseDate?.SelectedDate?.ToString("yyyy-MM-dd") ?? string.Empty,
+        dpWarrantyUntil?.SelectedDate?.ToString("yyyy-MM-dd") ?? string.Empty,
+        txtUpgradeNotes?.Text?.Trim() ?? string.Empty);
+
+    private bool IsHardwareEditorDirty() =>
+        _selectedDevice is not null &&
+        pnlEditorScroll.Visibility == Visibility.Visible &&
+        !string.IsNullOrEmpty(_hardwareBaselineSignature) &&
+        !string.Equals(BuildHardwareEditorSignature(), _hardwareBaselineSignature, StringComparison.Ordinal);
     private DispatcherTimer? _searchDebounceTimer;
 
     public event Action<InventoryDevice>? OpenDeviceProfileRequested;
@@ -375,11 +406,53 @@ public partial class HardwareInventoryView : UserControl
         return parts.Count > 0 ? string.Join(" · ", parts) : "Đã có ghi chú cấu hình";
     }
 
-    private void LstDevices_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void LstDevices_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        if (_isRevertingSelection) return;
+
+        if (!_isLoading && !_isSaving && IsHardwareEditorDirty())
+        {
+            HardwareCardVm? targetCard = lstDevices.SelectedItem as HardwareCardVm;
+            bool discard = await AppDialog.ConfirmAsync(
+                this,
+                "Thay đổi chưa lưu",
+                "Bạn có thay đổi cấu hình phần cứng chưa lưu. Bạn muốn bỏ qua để chuyển máy khác hay ở lại lưu?",
+                confirmText: "Bỏ thay đổi",
+                cancelText: "Ở lại",
+                tone: AppDialogTone.Warning);
+
+            if (!discard)
+            {
+                _isRevertingSelection = true;
+                try
+                {
+                    lstDevices.SelectedItem = _cards.FirstOrDefault(c => c.DeviceId == _selectedDevice?.DeviceId);
+                }
+                finally
+                {
+                    _isRevertingSelection = false;
+                }
+                return;
+            }
+
+            if (targetCard is null)
+            {
+                _selectedDevice = null;
+                _hardwareBaselineSignature = string.Empty;
+                pnlEditorScroll.Visibility = Visibility.Collapsed;
+                pnlEmptySelection.Visibility = Visibility.Visible;
+                return;
+            }
+
+            _selectedDevice = _allDevices.FirstOrDefault(d => d.DeviceId == targetCard.DeviceId);
+            if (_selectedDevice is not null) LoadDeviceIntoEditor(_selectedDevice);
+            return;
+        }
+
         if (lstDevices.SelectedItem is not HardwareCardVm card)
         {
             _selectedDevice = null;
+            _hardwareBaselineSignature = string.Empty;
             pnlEditorScroll.Visibility = Visibility.Collapsed;
             pnlEmptySelection.Visibility = Visibility.Visible;
             return;
@@ -471,6 +544,7 @@ public partial class HardwareInventoryView : UserControl
         txtAttachedComponents.Text = device.AttachedComponents is { Count: > 0 }
             ? string.Join("  ·  ", device.AttachedComponents)
             : "Không có";
+        _hardwareBaselineSignature = BuildHardwareEditorSignature();
     }
 
     private void BtnStoragePicker_Click(object sender, RoutedEventArgs e)
@@ -653,13 +727,14 @@ public partial class HardwareInventoryView : UserControl
 
         if (_selectedDevice.Hardware?.HasAnyData == true)
         {
-            MessageBoxResult confirm = MessageBox.Show(
-                Window.GetWindow(this),
-                "Thiết bị này đã có dữ liệu phần cứng. Bạn có muốn dán đè cấu hình mẫu lên không?\n(Serial / Service Tag và Sức khỏe Pin sẽ được giữ nguyên.)",
+            bool confirm = AppDialog.ConfirmBlocking(
+                this,
                 "Xác nhận dán cấu hình",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Question);
-            if (confirm != MessageBoxResult.Yes) return;
+                "Thiết bị này đã có dữ liệu phần cứng. Bạn có muốn dán đè cấu hình mẫu lên không?\n(Serial / Service Tag và Sức khỏe Pin sẽ được giữ nguyên.)",
+                confirmText: "Dán đè",
+                cancelText: "Hủy",
+                tone: AppDialogTone.Warning);
+            if (!confirm) return;
         }
 
         HardwareProfile clip = _copiedHardwareClipboard;
@@ -775,6 +850,7 @@ public partial class HardwareInventoryView : UserControl
 
             _baselineSnapshot = _allDevices.Select(d => d.Clone()).ToList();
             _lastStorageStamp = await Task.Run(() => _inventoryService.GetStorageStamp());
+            _hardwareBaselineSignature = BuildHardwareEditorSignature();
             RebuildAutoSuggestLists(_allDevices);
             ApplyFiltersAndSummary();
             txtStatusHint.Text = $"Đã lưu cấu hình lúc {DateTime.Now:HH:mm:ss}";
@@ -794,7 +870,7 @@ public partial class HardwareInventoryView : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show(Window.GetWindow(this), $"Không thể lưu cấu hình phần cứng.\n{ex.Message}", "Lỗi lưu dữ liệu", MessageBoxButton.OK, MessageBoxImage.Error);
+            await AppDialog.ErrorAsync(this, "Lỗi lưu dữ liệu", "Không thể lưu cấu hình phần cứng.", ex.ToString());
         }
         finally
         {
@@ -810,7 +886,7 @@ public partial class HardwareInventoryView : UserControl
         if (text.Length == 0) return null;
         if (!int.TryParse(text, out int value) || value < min || value > max)
         {
-            MessageBox.Show(Window.GetWindow(this), $"{label} phải là số nguyên từ {min} đến {max}.", "Dữ liệu chưa hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            AppDialog.ShowBlocking(this, "Dữ liệu chưa hợp lệ", $"{label} phải là số nguyên từ {min} đến {max}.", AppDialogTone.Warning, "Đã hiểu");
             return -1;
         }
         return value;
@@ -972,12 +1048,10 @@ public partial class HardwareInventoryView : UserControl
 
         if (template is null || !template.HasAnyData)
         {
-            MessageBox.Show(
-                Window.GetWindow(this),
-                "Hãy chọn 1 máy mẫu đã nhập cấu hình (hoặc bấm Sao chép cấu hình) trước khi áp dụng hàng loạt.",
+            await AppDialog.InfoAsync(
+                this,
                 "Chưa có cấu hình mẫu",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+                "Hãy chọn 1 máy mẫu đã nhập cấu hình (hoặc bấm Sao chép cấu hình) trước khi áp dụng hàng loạt.");
             return;
         }
 
@@ -985,19 +1059,17 @@ public partial class HardwareInventoryView : UserControl
         string sourceLabel = _selectedDevice is not null && pnlEditorScroll.Visibility == Visibility.Visible
             ? $"máy đang mở ({(_selectedDevice.Hostname == "—" ? _selectedDevice.IpAddress : _selectedDevice.Hostname)})"
             : "cấu hình đã sao chép";
-        MessageBoxResult choice = MessageBox.Show(
-            Window.GetWindow(this),
-            $"Áp dụng cấu hình từ {sourceLabel} cho {count:N0} thiết bị đã tích chọn:\n\n" +
-            "• Chọn [Yes]: Chỉ điền vào ô còn trống (an toàn — khuyến nghị).\n" +
-            "• Chọn [No]: Ghi đè thông số dùng chung.\n" +
-            "• Chọn [Cancel]: Hủy bỏ.\n\n" +
-            "(Luôn giữ nguyên Serial / Service Tag và Sức khỏe Pin của từng máy.)",
+        AppDialogChoice choice = await AppDialog.ChoiceAsync(
+            this,
             "Áp dụng cấu hình hàng loạt",
-            MessageBoxButton.YesNoCancel,
-            MessageBoxImage.Question);
+            $"Áp dụng cấu hình từ {sourceLabel} cho {count:N0} thiết bị đã tích chọn.\n\nLuôn giữ nguyên Serial / Service Tag và Sức khỏe Pin của từng máy.",
+            primaryText: "Chỉ điền ô trống",
+            secondaryText: "Ghi đè dùng chung",
+            cancelText: "Hủy",
+            tone: AppDialogTone.Question);
 
-        if (choice == MessageBoxResult.Cancel) return;
-        bool overwrite = choice == MessageBoxResult.No;
+        if (choice == AppDialogChoice.Cancel) return;
+        bool overwrite = choice == AppDialogChoice.Secondary;
 
         _isSaving = true;
         btnApplyBatch.IsEnabled = false;
@@ -1045,7 +1117,11 @@ public partial class HardwareInventoryView : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show(Window.GetWindow(this), $"Không thể áp dụng hàng loạt.\n{ex.Message}", "Lỗi lưu dữ liệu", MessageBoxButton.OK, MessageBoxImage.Error);
+            await AppDialog.ErrorAsync(
+                this,
+                "Lỗi lưu dữ liệu",
+                "Không thể áp dụng cấu hình hàng loạt cho các thiết bị đã chọn.",
+                ex.ToString());
         }
         finally
         {

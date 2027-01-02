@@ -360,7 +360,7 @@ public partial class ToastHost : UserControl
                     }
                     else if (!string.IsNullOrWhiteSpace(details))
                     {
-                        MessageBox.Show(details, title, MessageBoxButton.OK, MessageBoxImage.Information);
+                        AppDialog.ShowBlocking(Application.Current?.MainWindow, title, details, AppDialogTone.Info, "Đóng");
                     }
                 };
                 actionsPanel.Children.Add(detailsButton);

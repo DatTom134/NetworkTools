@@ -206,11 +206,7 @@ public partial class TcpPortTesterWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(
-                $"Không thể hoàn tất kiểm tra TCP.\n\nChi tiết: {ex.Message}",
-                "Lỗi TCP Port Tester",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+            AppDialog.ShowBlocking(this, "Lỗi TCP Port Tester", "Không thể hoàn tất kiểm tra TCP.", AppDialogTone.Danger, "Đóng", technicalDetails: ex.ToString());
         }
         finally
         {
@@ -293,7 +289,7 @@ public partial class TcpPortTesterWindow : Window
     {
         if (_results.Count == 0)
         {
-            MessageBox.Show("Chưa có kết quả để xuất.", "Không có dữ liệu", MessageBoxButton.OK, MessageBoxImage.Information);
+            AppDialog.ShowBlocking(this, "Không có dữ liệu", "Chưa có kết quả để xuất.", AppDialogTone.Info, "Đóng");
             return;
         }
 
@@ -316,9 +312,7 @@ public partial class TcpPortTesterWindow : Window
         {
             int exportedCount = CsvExportService.ExportTcpPortTestResults(
                 dialog.FileName, _results.ToArray(), _lastPortsText, _lastTimeoutMs);
-            MessageBox.Show(
-                $"Đã xuất {exportedCount:N0} kết quả TCP ra tệp CSV.\n\n{dialog.FileName}",
-                "Xuất CSV thành công", MessageBoxButton.OK, MessageBoxImage.Information);
+            AppDialog.ShowBlocking(this, "Xuất CSV thành công", $"Đã xuất {exportedCount:N0} kết quả TCP ra tệp CSV.\n\n{dialog.FileName}", AppDialogTone.Info, "Đóng");
 
             if (_openCsvAfterExport)
             {
@@ -328,17 +322,13 @@ public partial class TcpPortTesterWindow : Window
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show(
-                        $"Tệp đã được lưu nhưng không thể tự mở.\n\nChi tiết: {ex.Message}",
-                        "Không thể mở CSV", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    AppDialog.ShowBlocking(this, "Không thể mở CSV", "Tệp đã được lưu nhưng không thể tự mở.", AppDialogTone.Warning, "Đóng", technicalDetails: ex.ToString());
                 }
             }
         }
         catch (Exception ex)
         {
-            MessageBox.Show(
-                $"Không thể xuất CSV. Kiểm tra quyền ghi và đường dẫn tệp.\n\nChi tiết: {ex.Message}",
-                "Xuất CSV thất bại", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowBlocking(this, "Xuất CSV thất bại", "Không thể xuất CSV. Kiểm tra quyền ghi và đường dẫn tệp.", AppDialogTone.Danger, "Đóng", technicalDetails: ex.ToString());
         }
     }
 
@@ -444,7 +434,7 @@ public partial class TcpPortTesterWindow : Window
 
     private void ShowValidationMessage(string message)
     {
-        MessageBox.Show(message, "Dữ liệu chưa hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+        AppDialog.ShowBlocking(this, "Dữ liệu chưa hợp lệ", message, AppDialogTone.Warning, "Đã hiểu");
     }
 
     private static string BuildSummary(int openCount, int closedCount, int otherCount, bool wasCanceled)

@@ -662,7 +662,7 @@ public partial class InfrastructureManagementView : UserControl
         string cidr = txtBulkCidr.Text.Trim();
         if (cidr.Length > 0 && !IsValidIpv4Cidr(cidr))
         {
-            MessageBox.Show(Window.GetWindow(this), "Dải mạng phải có dạng IPv4/CIDR hợp lệ, ví dụ 192.168.110.0/24.", "CIDR không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            await AppDialog.WarningAsync(this, "CIDR không hợp lệ", "Dải mạng phải có dạng IPv4/CIDR hợp lệ, ví dụ 192.168.110.0/24.");
             txtBulkCidr.Focus();
             return;
         }
@@ -735,13 +735,14 @@ public partial class InfrastructureManagementView : UserControl
             previewIps += $" (+{selected.Length - 5} IP khác)";
         }
 
-        MessageBoxResult confirm = MessageBox.Show(
-            Window.GetWindow(this),
-            $"Bạn có chắc muốn xóa {selected.Length:N0} thiết bị khỏi danh mục?\n\nIP: {previewIps}",
+        bool confirm = await AppDialog.ConfirmAsync(
+            this,
             "Xác nhận xóa thiết bị",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Warning);
-        if (confirm != MessageBoxResult.Yes)
+            $"Bạn có chắc muốn xóa {selected.Length:N0} thiết bị khỏi danh mục?\n\nIP: {previewIps}",
+            confirmText: "Xóa thiết bị",
+            cancelText: "Hủy",
+            tone: AppDialogTone.Danger);
+        if (!confirm)
         {
             return;
         }
@@ -2055,7 +2056,7 @@ public partial class InfrastructureManagementView : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show(Window.GetWindow(this), $"Không thể xuất ảnh PNG.\n{ex.Message}", "Lỗi xuất PNG", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowBlocking(this, "Lỗi xuất PNG", "Không thể xuất ảnh PNG.", AppDialogTone.Danger, "Đóng", technicalDetails: ex.ToString());
         }
     }
 
@@ -2114,8 +2115,7 @@ public partial class InfrastructureManagementView : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show(Window.GetWindow(this), $"Không thể lưu danh mục thiết bị.\n{ex.Message}",
-                "Lỗi lưu dữ liệu", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowBlocking(this, "Lỗi lưu dữ liệu", "Không thể lưu danh mục thiết bị.", AppDialogTone.Danger, "Đóng", technicalDetails: ex.ToString());
         }
     }
 
@@ -2486,15 +2486,18 @@ public partial class InfrastructureManagementView : UserControl
         }
         if (selectedIps.Length > SelectedIpPingService.MAX_SELECTED_IPS)
         {
-            MessageBox.Show(Window.GetWindow(this),
-                $"Một nhóm Ping tối đa {SelectedIpPingService.MAX_SELECTED_IPS:N0} địa chỉ IP.",
-                "Nhóm IP quá lớn", MessageBoxButton.OK, MessageBoxImage.Warning);
+            await AppDialog.WarningAsync(this,
+                "Nhóm IP quá lớn",
+                $"Một nhóm Ping tối đa {SelectedIpPingService.MAX_SELECTED_IPS:N0} địa chỉ IP.");
             return;
         }
 
-        if (selectedIps.Length > 128 && MessageBox.Show(Window.GetWindow(this),
+        if (selectedIps.Length > 128 && !await AppDialog.ConfirmAsync(this,
+                "Xác nhận Ping theo nhóm",
                 $"Bạn đang chọn {selectedIps.Length:N0} IP. Chỉ các IP được chọn sẽ được Ping lại, không quét cả dải mạng. Tiếp tục?",
-                "Xác nhận Ping theo nhóm", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                confirmText: "Ping nhóm",
+                cancelText: "Hủy",
+                tone: AppDialogTone.Question))
             return;
 
         var cancellation = new CancellationTokenSource();
@@ -2513,17 +2516,16 @@ public partial class InfrastructureManagementView : UserControl
             ApplyPingResults(results, "ICMP (Ping lại nhóm)");
             await SaveAsync(showMessage: false);
             bool wasCanceled = cancellation.IsCancellationRequested;
-            MessageBox.Show(Window.GetWindow(this),
-                $"{(wasCanceled ? "Đã dừng Ping nhóm" : "Đã kiểm tra lại nhóm IP")}: " +
-                $"{results.Count:N0}/{selectedIps.Length:N0} IP. " +
-                $"Có phản hồi ICMP: {results.Count(result => result.IsAlive):N0}. " +
-                "IP không phản hồi chưa đủ căn cứ kết luận thiết bị đã tắt.",
+            await AppDialog.InfoAsync(this,
                 wasCanceled ? "Đã dừng Ping nhóm" : "Ping theo nhóm hoàn tất",
-                MessageBoxButton.OK, MessageBoxImage.Information);
+                $"{(wasCanceled ? "Đã dừng Ping nhóm" : "Đã kiểm tra lại nhóm IP")}: " +
+                $"{results.Count:N0}/{selectedIps.Length:N0} IP.\n" +
+                $"Có phản hồi ICMP: {results.Count(result => result.IsAlive):N0}.\n" +
+                "IP không phản hồi chưa đủ căn cứ kết luận thiết bị đã tắt.");
         }
         catch (Exception ex)
         {
-            MessageBox.Show(Window.GetWindow(this), ex.Message, "Không thể Ping nhóm IP", MessageBoxButton.OK, MessageBoxImage.Error);
+            await AppDialog.ErrorAsync(this, "Không thể Ping nhóm IP", ex.Message, ex.ToString());
         }
         finally
         {
@@ -2560,7 +2562,6 @@ public partial class InfrastructureManagementView : UserControl
             if (result.IsAlive) device.LastSeen = checkedAt;
         }
 
-        SafeRefreshDeviceView();
         SafeRefreshDeviceView();
         RefreshReports();
         if (lstTopologyVirtualized.Visibility == Visibility.Visible) RefreshFilteredTopology();
@@ -2606,7 +2607,6 @@ public partial class InfrastructureManagementView : UserControl
         _deviceView.SortDescriptions.Add(new SortDescription(
             nameof(InventoryDevice.Ipv4SortKey), direction));
         SafeRefreshDeviceView();
-        SafeRefreshDeviceView();
         RefreshReports();
     }
 
@@ -2619,8 +2619,7 @@ public partial class InfrastructureManagementView : UserControl
             if (cidr.Length > 0 && !IsValidIpv4Cidr(cidr))
             {
                 e.Cancel = true;
-                MessageBox.Show(Window.GetWindow(this), "Dải mạng phải có dạng IPv4/CIDR hợp lệ, ví dụ 192.168.110.0/24.",
-                    "CIDR không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+                AppDialog.ShowBlocking(this, "CIDR không hợp lệ", "Dải mạng phải có dạng IPv4/CIDR hợp lệ, ví dụ 192.168.110.0/24.", AppDialogTone.Warning, "Đã hiểu");
                 return;
             }
 
@@ -2649,7 +2648,7 @@ public partial class InfrastructureManagementView : UserControl
         string ip = txtNewIp.Text.Trim();
         if (!IPAddress.TryParse(ip, out IPAddress? parsedIp) || parsedIp.AddressFamily != AddressFamily.InterNetwork)
         {
-            MessageBox.Show(Window.GetWindow(this), "Địa chỉ IPv4 không hợp lệ.", "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            await AppDialog.WarningAsync(this, "Dữ liệu không hợp lệ", "Địa chỉ IPv4 không hợp lệ.");
             txtNewIp.Focus();
             return;
         }
@@ -2660,19 +2659,17 @@ public partial class InfrastructureManagementView : UserControl
             device.AllAssignedIps.Any(assigned => string.Equals(assigned, normalizedIp, StringComparison.OrdinalIgnoreCase)));
         if (allocatedOwner is not null)
         {
-            MessageBox.Show(
-                Window.GetWindow(this),
-                $"IP {normalizedIp} hiện đang được cấp phát cho \"{allocatedOwner.Hostname}\" ({allocatedOwner.AllocationState}). Hãy chuyển sang Rảnh (Available) hoặc chọn bản ghi hiện có để cập nhật.",
+            await AppDialog.InfoAsync(
+                this,
                 "IP đã được cấp phát",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+                $"IP {normalizedIp} hiện đang được cấp phát cho \"{allocatedOwner.Hostname}\" ({allocatedOwner.AllocationState}). Hãy chuyển sang Rảnh (Available) hoặc chọn bản ghi hiện có để cập nhật.");
             return;
         }
 
         string cidr = txtNewNetworkCidr.Text.Trim();
         if (cidr.Length > 0 && !IsValidIpv4Cidr(cidr))
         {
-            MessageBox.Show(Window.GetWindow(this), "Dải mạng phải có dạng IPv4/CIDR hợp lệ, ví dụ 192.168.110.0/24.", "CIDR không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            await AppDialog.WarningAsync(this, "CIDR không hợp lệ", "Dải mạng phải có dạng IPv4/CIDR hợp lệ, ví dụ 192.168.110.0/24.");
             txtNewNetworkCidr.Focus();
             return;
         }
@@ -2730,7 +2727,6 @@ public partial class InfrastructureManagementView : UserControl
             });
         }
 
-        SafeRefreshDeviceView();
         SafeRefreshDeviceView();
         RefreshReports();
         txtNewIp.Clear(); txtNewHostname.Clear(); txtNewNetworkCidr.Clear(); txtNewLocation.Clear();
@@ -2851,7 +2847,7 @@ public partial class InfrastructureManagementView : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show(Window.GetWindow(this), $"Không thể xuất báo cáo.\n{ex.Message}", "Lỗi xuất báo cáo", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowBlocking(this, "Lỗi xuất báo cáo", "Không thể xuất báo cáo.", AppDialogTone.Danger, "Đóng", technicalDetails: ex.ToString());
         }
     }
 

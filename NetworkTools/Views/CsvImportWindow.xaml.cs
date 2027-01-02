@@ -66,7 +66,7 @@ public partial class CsvImportWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"Không thể đọc tệp CSV.\n{ex.Message}", "Lỗi đọc CSV", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowBlocking(this, "Lỗi đọc CSV", "Không thể đọc tệp CSV.", AppDialogTone.Danger, "Đóng", technicalDetails: ex.ToString());
         }
     }
 
@@ -96,7 +96,7 @@ public partial class CsvImportWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"Không thể nhập dữ liệu CSV.\n{ex.Message}", "Lỗi nhập CSV", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowBlocking(this, "Lỗi nhập CSV", "Không thể nhập dữ liệu CSV.", AppDialogTone.Danger, "Đóng", technicalDetails: ex.ToString());
         }
     }
 

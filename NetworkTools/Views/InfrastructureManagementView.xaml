@@ -13,11 +13,6 @@
              SizeChanged="InfrastructureManagementView_SizeChanged">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
-        <SolidColorBrush x:Key="Ink" Color="#0F172A" />
-        <SolidColorBrush x:Key="Muted" Color="#475569" />
-        <SolidColorBrush x:Key="Line" Color="#E3E9F2" />
-        <SolidColorBrush x:Key="Accent" Color="#2563EB" />
-        <SolidColorBrush x:Key="Soft" Color="#F7F9FC" />
 
         <Style x:Key="ActionButtonStyle" TargetType="Button" BasedOn="{StaticResource AppSecondaryButtonStyle}" />
 
@@ -276,8 +271,8 @@
                         </Ellipse>
                     </Grid>
                     <TextBlock Text="{Binding IpAddress}" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center" />
-                    <TextBlock Text="{Binding DeviceType}" FontSize="10" Foreground="{DynamicResource ThemeTextMutedBrush}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="{Binding CurrentStatus}" FontSize="10" HorizontalAlignment="Center">
+                    <TextBlock Text="{Binding DeviceType}" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding CurrentStatus}" FontSize="10.5" HorizontalAlignment="Center">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Setter Property="Foreground" Value="{DynamicResource ThemeWarningBrush}" />
@@ -352,9 +347,9 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
-                <TextBlock Text="Quản lý hạ tầng" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" />
+                <TextBlock Text="Quản lý hạ tầng" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextPrimaryBrush}" />
                 <TextBlock Text="Quản lý thiết bị, dải mạng và bằng chứng trạng thái trong cùng một nơi. Loại thiết bị do kỹ thuật viên phân loại; trạng thái dựa trên phép kiểm tra gần nhất."
-                           FontSize="12" Foreground="{DynamicResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                           FontSize="12" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
             </StackPanel>
             <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <Button x:Name="btnFreeIpChecker" Content="Tìm IP trống  ▾" Style="{StaticResource AppDarkPillButtonStyle}"
@@ -375,12 +370,12 @@
 
         <!-- KPI cards -->
         <UniformGrid x:Name="kpiInfrastructureGrid" Grid.Row="1" Columns="6" Margin="0,0,0,6">
-            <Border Style="{StaticResource MetricCardStyle}"><StackPanel><TextBlock Text="TỔNG THIẾT BỊ" FontSize="10" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="txtTotalDevices" Text="0" FontSize="24" FontWeight="SemiBold" Margin="0,4,0,0"/><TextBlock Text="Bản ghi quản lý" FontSize="10" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
-            <Border Style="{StaticResource MetricCardStyle}"><StackPanel><TextBlock Text="CÓ XÁC NHẬN" FontSize="10" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="txtRespondingDevices" Text="0" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource ThemeSuccessBrush}" Margin="0,4,0,0"/><TextBlock Text="ICMP hoặc TCP mở" FontSize="10" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
-            <Border Style="{StaticResource MetricCardStyle}"><StackPanel><TextBlock Text="THIẾT BỊ CÓ RST" FontSize="10" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="txtTcpRefusedDevices" Text="0" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource ThemeWarningBrush}" Margin="0,4,0,0"/><TextBlock Text="Có thể là firewall/proxy" FontSize="10" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis" ToolTip="Đếm số thiết bị có ít nhất một port TCP trả Connection refused/RST; firewall hoặc proxy trung gian cũng có thể tạo phản hồi này."/></StackPanel></Border>
-            <Border Style="{StaticResource MetricCardStyle}"><StackPanel><TextBlock Text="KHÔNG PHẢN HỒI" FontSize="10" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="txtNoResponseDevices" Text="0" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource ThemeDangerBrush}" Margin="0,4,0,0"/><TextBlock Text="Trong lần kiểm tra gần nhất" FontSize="10" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
-            <Border Style="{StaticResource MetricCardStyle}"><StackPanel><TextBlock Text="CHƯA XÁC MINH / CŨ" FontSize="10" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="txtUnverifiedDevices" Text="0" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource ThemeWarningBrush}" Margin="0,4,0,0"/><TextBlock Text="Cần kiểm tra lại" FontSize="10" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
-            <Border Style="{StaticResource MetricCardStyle}" Margin="0,0,0,8"><StackPanel><TextBlock Text="DẢI MẠNG GHI NHẬN" FontSize="10" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="txtNetworkCount" Text="0" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource ThemeAccentBrush}" Margin="0,4,0,0"/><TextBlock Text="CIDR khác nhau" FontSize="10" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
+            <Border Style="{StaticResource MetricCardStyle}"><StackPanel><TextBlock Text="TỔNG THIẾT BỊ" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="txtTotalDevices" Text="0" FontSize="24" FontWeight="SemiBold" Margin="0,4,0,0"/><TextBlock Text="Bản ghi quản lý" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
+            <Border Style="{StaticResource MetricCardStyle}"><StackPanel><TextBlock Text="CÓ XÁC NHẬN" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="txtRespondingDevices" Text="0" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource ThemeSuccessBrush}" Margin="0,4,0,0"/><TextBlock Text="ICMP hoặc TCP mở" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
+            <Border Style="{StaticResource MetricCardStyle}"><StackPanel><TextBlock Text="THIẾT BỊ CÓ RST" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="txtTcpRefusedDevices" Text="0" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource ThemeWarningBrush}" Margin="0,4,0,0"/><TextBlock Text="Có thể là firewall/proxy" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis" ToolTip="Đếm số thiết bị có ít nhất một port TCP trả Connection refused/RST; firewall hoặc proxy trung gian cũng có thể tạo phản hồi này."/></StackPanel></Border>
+            <Border Style="{StaticResource MetricCardStyle}"><StackPanel><TextBlock Text="KHÔNG PHẢN HỒI" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="txtNoResponseDevices" Text="0" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource ThemeDangerBrush}" Margin="0,4,0,0"/><TextBlock Text="Trong lần kiểm tra gần nhất" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
+            <Border Style="{StaticResource MetricCardStyle}"><StackPanel><TextBlock Text="CHƯA XÁC MINH / CŨ" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="txtUnverifiedDevices" Text="0" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource ThemeWarningBrush}" Margin="0,4,0,0"/><TextBlock Text="Cần kiểm tra lại" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
+            <Border Style="{StaticResource MetricCardStyle}" Margin="0,0,0,8"><StackPanel><TextBlock Text="DẢI MẠNG GHI NHẬN" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="txtNetworkCount" Text="0" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource ThemeAccentBrush}" Margin="0,4,0,0"/><TextBlock Text="CIDR khác nhau" FontSize="10.5" Foreground="{DynamicResource ThemeTextMutedBrush}" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
         </UniformGrid>
 
         <!-- Reports: mặc định thu gọn để ưu tiên bảng chính; bấm nút để xổ mượt xuống -->
@@ -394,7 +389,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="THỐNG KÊ THEO DẢI MẠNG" FontSize="10.5" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                   Foreground="{DynamicResource ThemeTextMutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                         <TextBox x:Name="txtNetworkSummaryFilter" Grid.Column="1" Width="170" MinHeight="26" Height="26"
                                  Padding="8,2" FontSize="11.5"
                                  local:TextBoxHelper.Placeholder="Lọc dải mạng..."
@@ -420,7 +415,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="LOẠI THIẾT BỊ THEO DẢI MẠNG" FontSize="10.5" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                   Foreground="{DynamicResource ThemeTextMutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                         <TextBox x:Name="txtDeviceTypeSummaryFilter" Grid.Column="1" Width="165" MinHeight="26" Height="26"
                                  Padding="8,2" FontSize="11.5"
                                  local:TextBoxHelper.Placeholder="Lọc CIDR hoặc loại..."
@@ -466,7 +461,7 @@
                                   SelectionChanged="CmbDepartmentFilter_SelectionChanged" />
                         <ComboBox x:Name="cmbStatusFilter" Width="155" Height="36" Margin="0,0,8,4" SelectionChanged="CmbStatusFilter_SelectionChanged"
                                   ToolTip="Lọc theo trạng thái kiểm tra gần nhất" />
-                        <TextBlock x:Name="txtVisibleCount" Text="0 thiết bị" FontSize="12" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="2,0,4,4" />
+                        <TextBlock x:Name="txtVisibleCount" Text="0 thiết bị" FontSize="12" Foreground="{DynamicResource ThemeTextMutedBrush}" VerticalAlignment="Center" Margin="2,0,4,4" />
                     </WrapPanel>
 
                     <!-- Cụm phải: Thống kê + Segmented View Switcher + nút mở cửa sổ 3D rời -->
@@ -584,7 +579,7 @@
                     </Grid>
                 </Border>
 
-                <Border x:Name="pnlAddDevice" Visibility="Collapsed" Background="{DynamicResource ThemeSubtleCardBrush}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="10" Padding="10,10,10,4" Margin="0,6,0,4">
+                <Border x:Name="pnlAddDevice" Visibility="Collapsed" Background="{DynamicResource ThemeSubtleCardBrush}" BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10,10,10,4" Margin="0,6,0,4">
                     <WrapPanel VerticalAlignment="Center">
                         <TextBox x:Name="txtNewIp" Width="140" Margin="0,0,8,6" local:TextBoxHelper.Placeholder="IPv4 (VD: 192.168.1.50)" ToolTip="IPv4 thiết bị" />
                         <TextBox x:Name="txtNewHostname" Width="160" Margin="0,0,8,6" local:TextBoxHelper.Placeholder="Hostname / Tên máy" ToolTip="Hostname / tên thiết bị" />
@@ -725,7 +720,7 @@
                                                 Padding="5,0" Margin="5,0,0,0" VerticalAlignment="Center"
                                                 ToolTip="Có thiết bị vật lý khác đang dùng cùng Hostname (khác DeviceId). Phân biệt bằng Mã tài sản, MAC hoặc IP.">
                                             <TextBlock Text="{Binding DuplicateHostnameBadge}"
-                                                       FontSize="10" FontWeight="SemiBold"
+                                                       FontSize="10.5" FontWeight="SemiBold"
                                                        Foreground="{DynamicResource ThemeWarningBrush}" />
                                         </Border>
                                         <TextBlock Text="{Binding Hostname}" TextTrimming="CharacterEllipsis"
@@ -751,7 +746,7 @@
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <DockPanel VerticalAlignment="Center">
-                                    <TextBlock Text="▾" FontSize="10" Foreground="#94A3B8" DockPanel.Dock="Right" Margin="6,0,0,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="▾" FontSize="10.5" Foreground="#94A3B8" DockPanel.Dock="Right" Margin="6,0,0,0" VerticalAlignment="Center" />
                                     <TextBlock Text="{Binding DeviceType}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                                                ToolTip="{Binding DeviceType}" />
                                 </DockPanel>
@@ -789,7 +784,7 @@
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <DockPanel VerticalAlignment="Center">
-                                    <TextBlock Text="▾" FontSize="10" Foreground="#94A3B8" DockPanel.Dock="Right" Margin="4,0,0,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="▾" FontSize="10.5" Foreground="#94A3B8" DockPanel.Dock="Right" Margin="4,0,0,0" VerticalAlignment="Center" />
                                     <TextBlock Text="{Binding AllocationState}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                                                ToolTip="Đặt 'Giữ chỗ / Tạm vắng' cho Laptop mang ra ngoài để không cấp trùng IP" />
                                 </DockPanel>
@@ -1019,7 +1014,7 @@
                     <DropShadowEffect Color="#0F172A" BlurRadius="22" ShadowDepth="6" Opacity="0.28" />
                 </Border.Effect>
                 <StackPanel>
-                    <TextBlock Text="CHỌN DẢI MẠNG HIỂN THỊ" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="8,4,8,2" />
+                    <TextBlock Text="CHỌN DẢI MẠNG HIỂN THỊ" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="8,4,8,2" />
                     <TextBlock Text="Chỉ tải các IP trong dải được chọn để tối ưu hiệu suất." FontSize="11" Foreground="{DynamicResource ThemeTextSecondaryBrush}" TextWrapping="Wrap" Margin="8,0,8,8" />
                     <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="6,0,6,6" />
                     <ScrollViewer MaxHeight="280" VerticalScrollBarVisibility="Auto">
@@ -1093,7 +1088,7 @@
                     <DropShadowEffect Color="#0F172A" BlurRadius="24" ShadowDepth="6" Opacity="0.28" />
                 </Border.Effect>
                 <StackPanel>
-                    <TextBlock Text="KIỂM TRA CẤP PHÁT &amp; TÌM IP TRỐNG" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ThemeTextMutedBrush}" />
+                    <TextBlock Text="KIỂM TRA CẤP PHÁT &amp; TÌM IP TRỐNG" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ThemeTextMutedBrush}" />
                     <TextBlock Text="Đối chiếu với danh mục đã lưu (kể cả máy đang tắt) để tránh cấp trùng IP."
                                FontSize="11" Foreground="{DynamicResource ThemeTextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,10" />
 
@@ -1109,7 +1104,7 @@
                                 MinHeight="34" Padding="12,4" Margin="6,0,0,0" Click="BtnAnalyzeFreeIps_Click" />
                     </Grid>
 
-                    <TextBlock Text="KIỂM TRA NHANH 1 IP CỤ THỂ" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,2,0,4" />
+                    <TextBlock Text="KIỂM TRA NHANH 1 IP CỤ THỂ" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="0,2,0,4" />
                     <TextBox x:Name="txtCheckIpAllocation" MinHeight="34" Padding="8,4"
                              local:TextBoxHelper.Placeholder="Nhập IPv4 cần kiểm tra (VD: 192.168.1.50)"
                              ToolTip="Nhập địa chỉ IPv4 để kiểm tra đã được cấp phát cho thiết bị nào chưa"
@@ -1212,7 +1207,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel>
-                            <TextBlock x:Name="lblCtxInfraHeaderSub" Text="QUẢN LÝ HẠ TẦNG" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ThemeTextMutedBrush}" />
+                            <TextBlock x:Name="lblCtxInfraHeaderSub" Text="QUẢN LÝ HẠ TẦNG" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ThemeTextMutedBrush}" />
                             <TextBlock x:Name="lblCtxInfraHeaderTitle" Text="Thao tác thiết bị" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextPrimaryBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                         <Border Grid.Column="1" Width="26" Height="26" CornerRadius="8" Background="{DynamicResource ThemeAccentSoftBrush}" BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1" VerticalAlignment="Center">
@@ -1294,7 +1289,7 @@
 
                     <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="6,6,6,6" />
                     <!-- Nhóm 3: Gán nhanh loại thiết bị & Lọc/Sắp xếp -->
-                    <TextBlock Text="GÁN NHANH LOẠI THIẾT BỊ" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="8,2,8,6" />
+                    <TextBlock Text="GÁN NHANH LOẠI THIẾT BỊ" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="8,2,8,6" />
                     <WrapPanel Margin="8,0,4,2">
                         <Button Content="Máy tính" Tag="Máy tính" Style="{StaticResource InfraQuickTypePillStyle}" Click="CtxInfraQuickAssignType_Click" />
                         <Button Content="Mini PC" Tag="Máy tính nhỏ (Mini PC)" Style="{StaticResource InfraQuickTypePillStyle}" Click="CtxInfraQuickAssignType_Click" />
@@ -1307,7 +1302,7 @@
                         <Button Content="NAS" Tag="NAS" Style="{StaticResource InfraQuickTypePillStyle}" Click="CtxInfraQuickAssignType_Click" />
                         <Button Content="Laptop" Tag="Laptop" Style="{StaticResource InfraQuickTypePillStyle}" Click="CtxInfraQuickAssignType_Click" />
                     </WrapPanel>
-                    <TextBlock Text="TRẠNG THÁI IP (HÀNG LOẠT)" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="8,6,8,6" />
+                    <TextBlock Text="TRẠNG THÁI IP (HÀNG LOẠT)" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ThemeTextMutedBrush}" Margin="8,6,8,6" />
                     <WrapPanel Margin="8,0,4,4">
                         <Button Content="Đang sử dụng" Tag="Đang sử dụng" Style="{StaticResource InfraQuickTypePillStyle}" Click="CtxInfraQuickAssignAllocation_Click" />
                         <Button Content="Giữ chỗ / Tạm vắng" Tag="Giữ chỗ / Tạm vắng" Style="{StaticResource InfraQuickTypePillStyle}" Click="CtxInfraQuickAssignAllocation_Click" />

@@ -201,7 +201,7 @@ public partial class ChecklistWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Không thể mở thư mục dữ liệu", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowBlocking(this, "Không thể mở thư mục dữ liệu", ex.Message, AppDialogTone.Danger, "Đóng", technicalDetails: ex.ToString());
         }
     }
 

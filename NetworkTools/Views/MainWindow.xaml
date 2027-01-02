@@ -1665,6 +1665,37 @@
                                                         ElementStyle="{StaticResource ScanCellTextStyle}"/>
                                 </DataGrid.Columns>
                             </DataGrid>
+
+                            <!-- Empty State khi chưa có kết quả quét -->
+                            <Border x:Name="pnlScanEmptyState"
+                                    Grid.Row="3"
+                                    IsHitTestVisible="False"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Padding="24,18"
+                                    Margin="0,36,0,0"
+                                    CornerRadius="12"
+                                    Background="Transparent">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <TextBlock Text="&#xE721;"
+                                               FontFamily="Segoe MDL2 Assets"
+                                               FontSize="28"
+                                               Foreground="{DynamicResource ThemeTextMutedBrush}"
+                                               HorizontalAlignment="Center"
+                                               Margin="0,0,0,8"
+                                               Opacity="0.65" />
+                                    <TextBlock Text="Chưa có kết quả quét"
+                                               FontSize="14.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource ThemeTextSecondaryBrush}"
+                                               HorizontalAlignment="Center" />
+                                    <TextBlock Text="Nhập dải mạng IPv4/CIDR (VD: 192.168.110.0/24) rồi bấm Bắt đầu quét."
+                                               FontSize="12"
+                                               Foreground="{DynamicResource ThemeTextMutedBrush}"
+                                               HorizontalAlignment="Center"
+                                               Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Border>
                         </Grid>
                     </Grid>
                 </Border>

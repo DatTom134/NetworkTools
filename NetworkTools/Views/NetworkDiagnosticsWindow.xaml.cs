@@ -40,7 +40,7 @@ public partial class NetworkDiagnosticsWindow : Window
         string target = txtTraceTarget.Text?.Trim() ?? string.Empty;
         if (target.Length == 0)
         {
-            MessageBox.Show(this, "Vui lòng nhập IP hoặc tên miền đích.", "Thiếu thông tin", MessageBoxButton.OK, MessageBoxImage.Warning);
+            AppDialog.ShowBlocking(this, "Thiếu thông tin", "Vui lòng nhập IP hoặc tên miền đích.", AppDialogTone.Warning, "Đã hiểu");
             txtTraceTarget.Focus();
             return;
         }
@@ -63,7 +63,7 @@ public partial class NetworkDiagnosticsWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"Lỗi Traceroute: {ex.Message}", "Traceroute", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowBlocking(this, "Lỗi Traceroute", ex.Message, AppDialogTone.Danger, "Đóng", technicalDetails: ex.ToString());
         }
         finally
         {

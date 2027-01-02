@@ -164,8 +164,7 @@ public partial class CsvExportColumnWindow : Window
 
         if (selected.Count == 0)
         {
-            MessageBox.Show(this, "Vui lòng chọn ít nhất một cột để xuất CSV.", "Chưa chọn cột",
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+            AppDialog.ShowBlocking(this, "Chưa chọn cột", "Vui lòng chọn ít nhất một cột để xuất CSV.", AppDialogTone.Warning, "Đã hiểu");
             return;
         }
 

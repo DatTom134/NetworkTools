@@ -494,12 +494,13 @@ public partial class MainWindow : Window
             ex is SecurityException ||
             ex is NotSupportedException)
         {
-            MessageBox.Show(
+            AppDialog.ShowBlocking(
                 this,
-                $"Không thể lưu lịch sử dải mạng. Hãy kiểm tra quyền ghi của tài khoản Windows.\n\nChi tiết: {ex.Message}",
                 "Lưu lịch sử thất bại",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+                "Không thể lưu lịch sử dải mạng. Hãy kiểm tra quyền ghi của tài khoản Windows.",
+                AppDialogTone.Danger,
+                "Đóng",
+                technicalDetails: ex.ToString());
             return false;
         }
 
@@ -517,6 +518,8 @@ public partial class MainWindow : Window
     {
         if (lblScanVisibleCount is not null && _scanResultsView is not null)
             lblScanVisibleCount.Text = $"{_scanResultsView.Cast<object>().Count():N0}/{_scanResults.Count:N0} kết quả";
+        if (pnlScanEmptyState is not null)
+            pnlScanEmptyState.Visibility = _scanResults.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void DgScanResults_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -658,15 +661,18 @@ public partial class MainWindow : Window
 
         if (selectedIps.Length > SelectedIpPingService.MAX_SELECTED_IPS)
         {
-            MessageBox.Show(this,
-                $"Một nhóm Ping tối đa {SelectedIpPingService.MAX_SELECTED_IPS:N0} địa chỉ IP.",
-                "Nhóm IP quá lớn", MessageBoxButton.OK, MessageBoxImage.Warning);
+            await AppDialog.WarningAsync(this,
+                "Nhóm IP quá lớn",
+                $"Một nhóm Ping tối đa {SelectedIpPingService.MAX_SELECTED_IPS:N0} địa chỉ IP.");
             return;
         }
 
-        if (selectedIps.Length > 128 && MessageBox.Show(this,
+        if (selectedIps.Length > 128 && !await AppDialog.ConfirmAsync(this,
+                "Xác nhận Ping theo nhóm",
                 $"Bạn đang chọn {selectedIps.Length:N0} IP. Chỉ các IP đang chọn được Ping lại; không quét lại toàn bộ CIDR. Tiếp tục?",
-                "Xác nhận Ping theo nhóm", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                confirmText: "Ping nhóm",
+                cancelText: "Hủy",
+                tone: AppDialogTone.Question))
             return;
 
         int timeoutMs = int.TryParse(txtTimeoutMs.Text, out int parsedTimeout)
@@ -729,8 +735,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"Không thể Ping lại nhóm IP.\n\n{ex.Message}",
-                "Lỗi Ping theo nhóm", MessageBoxButton.OK, MessageBoxImage.Error);
+            await AppDialog.ErrorAsync(this, "Lỗi Ping theo nhóm", "Không thể Ping lại nhóm IP.", ex.ToString());
         }
         finally
         {
@@ -1274,11 +1279,13 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(
-                $"Không thể sao chép dữ liệu vào clipboard.\n\nChi tiết: {ex.Message}",
+            AppDialog.ShowBlocking(
+                this,
                 "Không thể sao chép",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+                "Không thể sao chép dữ liệu vào clipboard.",
+                AppDialogTone.Warning,
+                "Đóng",
+                technicalDetails: ex.ToString());
         }
     }
 
@@ -1440,6 +1447,7 @@ public partial class MainWindow : Window
         HardwareInventoryPage.Visibility = Visibility.Collapsed;
         DashboardPage.Visibility = Visibility.Visible;
         SetActiveNavigation("dashboard");
+        MotionHelper.EnterPage(DashboardPage);
         await DashboardPage.RefreshAsync(forceReload: false);
     }
 
@@ -1454,7 +1462,7 @@ public partial class MainWindow : Window
         InfrastructureManagementPage.SetPageActive(false);
         DeviceManagementPage.Visibility = Visibility.Collapsed;
         SetActiveNavigation("scan");
-        MotionHelper.SlideFadeIn(MainContentRoot, offsetX: 10, offsetY: 0, fromOpacity: 0.25, duration: TimeSpan.FromMilliseconds(180));
+        MotionHelper.EnterPage(MainContentRoot);
     }
 
     private async void BtnNavigateInventory_Click(object sender, RoutedEventArgs e)
@@ -1468,7 +1476,7 @@ public partial class MainWindow : Window
         DeviceManagementPage.Visibility = Visibility.Collapsed;
         DeviceInventoryPage.Visibility = Visibility.Visible;
         SetActiveNavigation("inventory");
-        MotionHelper.SlideFadeIn(DeviceInventoryPage, offsetX: 10, offsetY: 0, fromOpacity: 0.25, duration: TimeSpan.FromMilliseconds(180));
+        MotionHelper.EnterPage(DeviceInventoryPage);
 
         await DeviceInventoryPage.ReloadFromStorageAsync();
     }
@@ -1484,7 +1492,7 @@ public partial class MainWindow : Window
         InfrastructureManagementPage.Visibility = Visibility.Visible;
         InfrastructureManagementPage.SetPageActive(true);
         SetActiveNavigation("infrastructure");
-        MotionHelper.SlideFadeIn(InfrastructureManagementPage, offsetX: 10, offsetY: 0, fromOpacity: 0.25, duration: TimeSpan.FromMilliseconds(180));
+        MotionHelper.EnterPage(InfrastructureManagementPage);
 
         // Đưa I/O đọc JSON ra worker thread, không giữ UI khi mở trang quản lý hạ tầng.
         await InfrastructureManagementPage.RefreshFromStorageAsync();
@@ -1500,7 +1508,7 @@ public partial class MainWindow : Window
         InfrastructureManagementPage.Visibility = Visibility.Collapsed;
         InfrastructureManagementPage.SetPageActive(false);
         DeviceManagementPage.Visibility = Visibility.Visible;
-        MotionHelper.SlideFadeIn(DeviceManagementPage, offsetX: 10, offsetY: 0, fromOpacity: 0.25, duration: TimeSpan.FromMilliseconds(180));
+        MotionHelper.EnterPage(DeviceManagementPage);
         SetActiveNavigation("devicemanager");
 
         await DeviceManagementPage.ReloadFromStorageAsync();
@@ -1516,7 +1524,7 @@ public partial class MainWindow : Window
         InfrastructureManagementPage.SetPageActive(false);
         DeviceManagementPage.Visibility = Visibility.Collapsed;
         HardwareInventoryPage.Visibility = Visibility.Visible;
-        MotionHelper.SlideFadeIn(HardwareInventoryPage, offsetX: 10, offsetY: 0, fromOpacity: 0.25, duration: TimeSpan.FromMilliseconds(180));
+        MotionHelper.EnterPage(HardwareInventoryPage);
         SetActiveNavigation("hardware");
 
         await HardwareInventoryPage.RefreshAsync(forceReload: false);
@@ -1532,7 +1540,7 @@ public partial class MainWindow : Window
         InfrastructureManagementPage.SetPageActive(false);
         DeviceManagementPage.Visibility = Visibility.Collapsed;
         HardwareInventoryPage.Visibility = Visibility.Visible;
-        MotionHelper.SlideFadeIn(HardwareInventoryPage, offsetX: 10, offsetY: 0, fromOpacity: 0.25, duration: TimeSpan.FromMilliseconds(180));
+        MotionHelper.EnterPage(HardwareInventoryPage);
         SetActiveNavigation("hardware");
 
         await HardwareInventoryPage.SelectDeviceAsync(device.DeviceId);
@@ -1936,11 +1944,12 @@ public partial class MainWindow : Window
             string.IsNullOrWhiteSpace(parts[0]) ||
             !int.TryParse(parts[1], out int cidr))
         {
-            MessageBox.Show(
-                "Vui lòng nhập theo định dạng IPv4/CIDR, ví dụ: 192.168.1.10/24.",
+            AppDialog.ShowBlocking(
+                this,
                 "Dữ liệu không hợp lệ",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+                "Vui lòng nhập theo định dạng IPv4/CIDR, ví dụ: 192.168.1.10/24.",
+                AppDialogTone.Warning,
+                "Đã hiểu");
             return;
         }
 
@@ -1961,11 +1970,12 @@ public partial class MainWindow : Window
         }
         catch (ArgumentException ex)
         {
-            MessageBox.Show(
-                ex.Message,
+            AppDialog.ShowBlocking(
+                this,
                 "Dữ liệu không hợp lệ",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+                ex.Message,
+                AppDialogTone.Warning,
+                "Đã hiểu");
         }
     }
 
@@ -1978,33 +1988,30 @@ public partial class MainWindow : Window
         if (!int.TryParse(txtTimeoutMs.Text.Trim(), out int timeoutMs) ||
             timeoutMs < 1 || timeoutMs > NetworkScanner.MAX_TIMEOUT_MS)
         {
-            MessageBox.Show(
-                $"Timeout phải là số nguyên từ 1 đến {NetworkScanner.MAX_TIMEOUT_MS} ms.",
+            await AppDialog.WarningAsync(
+                this,
                 "Timeout không hợp lệ",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+                $"Timeout phải là số nguyên từ 1 đến {NetworkScanner.MAX_TIMEOUT_MS} ms.");
             return;
         }
 
         if (!int.TryParse(txtConcurrency.Text.Trim(), out int maxConcurrency) ||
             maxConcurrency < 1 || maxConcurrency > NetworkScanner.MAX_CONCURRENT_PINGS)
         {
-            MessageBox.Show(
-                $"Số tác vụ đồng thời phải từ 1 đến {NetworkScanner.MAX_CONCURRENT_PINGS}.",
+            await AppDialog.WarningAsync(
+                this,
                 "Concurrency không hợp lệ",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+                $"Số tác vụ đồng thời phải từ 1 đến {NetworkScanner.MAX_CONCURRENT_PINGS}.");
             return;
         }
 
         string cidrInput = txtScanCidr.Text.Trim();
         if (string.IsNullOrWhiteSpace(cidrInput))
         {
-            MessageBox.Show(
-                "Vui lòng nhập dải IPv4/CIDR cần quét, ví dụ: 192.168.110.0/24.",
+            await AppDialog.WarningAsync(
+                this,
                 "Thiếu dải mạng",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+                "Vui lòng nhập dải IPv4/CIDR cần quét, ví dụ: 192.168.110.0/24.");
             return;
         }
 
@@ -2019,11 +2026,10 @@ public partial class MainWindow : Window
             }
             catch (ArgumentException ex)
             {
-                MessageBox.Show(
-                    ex.Message,
+                await AppDialog.WarningAsync(
+                    this,
                     "Danh sách TCP port không hợp lệ",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
+                    ex.Message);
                 return;
             }
         }
@@ -2035,19 +2041,21 @@ public partial class MainWindow : Window
         }
         catch (ArgumentException ex)
         {
-            MessageBox.Show(ex.Message, "Dải mạng không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            await AppDialog.WarningAsync(this, "Dải mạng không hợp lệ", ex.Message);
             return;
         }
 
         if (enableDiscovery && probeNonResponsiveHosts && targetAddressCount > 1024)
         {
-            MessageBoxResult confirm = MessageBox.Show(
+            bool confirm = await AppDialog.ConfirmAsync(
+                this,
+                "Xác nhận LAN Device Discovery Pro",
                 $"Bạn đang bật dò TCP trên cả IP không phản hồi Ping với {targetAddressCount:N0} địa chỉ × {discoveryPorts.Count:N0} port. " +
                 "Lượt quét có thể mất nhiều thời gian và tạo nhiều kết nối thử.\n\nBạn có muốn tiếp tục?",
-                "Xác nhận LAN Device Discovery Pro",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning);
-            if (confirm != MessageBoxResult.Yes)
+                confirmText: "Tiếp tục quét",
+                cancelText: "Hủy",
+                tone: AppDialogTone.Warning);
+            if (!confirm)
             {
                 return;
             }
@@ -2312,11 +2320,12 @@ public partial class MainWindow : Window
             ReplaceDisplayedResults(partialResults);
             lblScanStatus.Text = "Dữ liệu quét không hợp lệ.";
 
-            MessageBox.Show(
-                ex.Message,
+            AppDialog.ShowBlocking(
+                this,
                 "Dữ liệu không hợp lệ",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+                ex.Message,
+                AppDialogTone.Warning,
+                "Đã hiểu");
         }
         catch (Exception ex)
         {
@@ -2326,11 +2335,11 @@ public partial class MainWindow : Window
                 ? $"Quét gặp lỗi • Đã giữ lại {partialResults.Count:N0} kết quả"
                 : "Quá trình quét gặp lỗi.";
 
-            MessageBox.Show(
-                ex.Message,
+            await AppDialog.ErrorAsync(
+                this,
                 "Lỗi quét mạng",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+                ex.Message,
+                ex.ToString());
         }
         finally
         {
@@ -2452,20 +2461,18 @@ public partial class MainWindow : Window
                     string.IsNullOrWhiteSpace(vendor) ? "Unknown" : vendor);
             }
 
-            MessageBox.Show(
-                $"Đã cập nhật {loadedCount:N0} mục OUI từ registry IEEE.\n\nĐường dẫn cache:\n{_ouiVendorLookupService.DatabasePath}",
+            await AppDialog.InfoAsync(
+                this,
                 "Cập nhật OUI thành công",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+                $"Đã cập nhật {loadedCount:N0} mục OUI từ registry IEEE.\n\nĐường dẫn cache:\n{_ouiVendorLookupService.DatabasePath}");
         }
         catch (Exception ex)
         {
-            MessageBox.Show(
-                "Không thể cập nhật registry OUI từ IEEE. Hãy kiểm tra kết nối Internet rồi thử lại.\n\n" +
-                $"Chi tiết: {ex.Message}",
+            await AppDialog.ErrorAsync(
+                this,
                 "Cập nhật OUI thất bại",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+                "Không thể cập nhật registry OUI từ IEEE. Hãy kiểm tra kết nối Internet rồi thử lại.",
+                ex.ToString());
         }
         finally
         {
@@ -2674,11 +2681,12 @@ public partial class MainWindow : Window
     {
         if (_scanResults.Count == 0)
         {
-            MessageBox.Show(
-                "Chưa có kết quả quét để xuất.",
+            AppDialog.ShowBlocking(
+                this,
                 "Không có dữ liệu",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+                "Chưa có kết quả quét để xuất.",
+                AppDialogTone.Info,
+                "Đóng");
             return;
         }
 
@@ -2784,21 +2792,25 @@ public partial class MainWindow : Window
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show(
-                        $"Tệp đã được lưu, nhưng Windows không thể tự mở tệp.\n\nChi tiết: {ex.Message}",
+                    AppDialog.ShowBlocking(
+                        this,
                         "Không thể mở tệp CSV",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Warning);
+                        "Tệp đã được lưu, nhưng Windows không thể tự mở tệp.",
+                        AppDialogTone.Warning,
+                        "Đóng",
+                        technicalDetails: ex.ToString());
                 }
             }
         }
         catch (Exception ex)
         {
-            MessageBox.Show(
-                $"Không thể xuất tệp CSV. Hãy kiểm tra quyền ghi và đường dẫn tệp.\n\nChi tiết: {ex.Message}",
+            AppDialog.ShowBlocking(
+                this,
                 "Xuất CSV thất bại",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+                "Không thể xuất tệp CSV. Hãy kiểm tra quyền ghi và đường dẫn tệp.",
+                AppDialogTone.Danger,
+                "Đóng",
+                technicalDetails: ex.ToString());
         }
     }
 

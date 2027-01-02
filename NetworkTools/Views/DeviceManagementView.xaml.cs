@@ -62,10 +62,63 @@ public partial class DeviceManagementView : UserControl
     private readonly ObservableCollection<DepartmentRow> _departmentRows = new();
     private readonly ICollectionView _devicesView;
     private List<InventoryDevice> _baselineSnapshot = new();
+    private List<DeviceTypeDefinition> _cachedTypeDefinitions = new();
     private List<string> _savedDepartments = new();
     private InventoryDevice? _editingDevice;
     private string? _loadedStorageStamp;
     private bool _isLoading;
+    private bool _isRevertingSelection;
+    private string _editorBaselineSignature = string.Empty;
+
+    private string BuildEditorSignature() => string.Join("\x1f",
+        txtEditHostname?.Text?.Trim() ?? string.Empty,
+        cmbEditDeviceType?.SelectedItem as string ?? string.Empty,
+        cmbEditAllocationState?.SelectedItem as string ?? string.Empty,
+        txtEditAssetTag?.Text?.Trim() ?? string.Empty,
+        txtEditOwner?.Text?.Trim() ?? string.Empty,
+        cmbEditDepartment?.Text?.Trim() ?? string.Empty,
+        txtEditLocation?.Text?.Trim() ?? string.Empty,
+        txtEditCidr?.Text?.Trim() ?? string.Empty,
+        txtEditMac?.Text?.Trim() ?? string.Empty,
+        txtEditManufacturer?.Text?.Trim() ?? string.Empty,
+        txtEditNotes?.Text?.Trim() ?? string.Empty,
+        chkEditWatchlist?.IsChecked == true ? "1" : "0",
+        string.Join(",", _editingAssignedIps),
+        string.Join(",", _editingComponents),
+        string.Join(";", _editingAttributes.Select(a => $"{a.Key}={a.Value}")));
+
+    private bool IsEditorDirty() =>
+        !string.IsNullOrEmpty(_editorBaselineSignature) &&
+        !string.Equals(BuildEditorSignature(), _editorBaselineSignature, StringComparison.Ordinal);
+
+    private void UpdateQuickActionAvailability(InventoryDevice? device)
+    {
+        if (device is null)
+        {
+            btnQuickPingDevice.IsEnabled = false;
+            btnQuickWolDevice.IsEnabled = false;
+            btnQuickPingDevice.ToolTip = "Chọn thiết bị có IPv4 hợp lệ để Ping nhanh";
+            btnQuickWolDevice.ToolTip = "Chọn thiết bị có địa chỉ MAC thật để gửi gói WoL";
+            return;
+        }
+
+        bool hasValidIp = device.AllAssignedIps.Any(ip =>
+            !string.IsNullOrWhiteSpace(ip) &&
+            ip.Trim() != "—" &&
+            IPAddress.TryParse(ip.Trim(), out IPAddress? parsed) &&
+            parsed.AddressFamily == AddressFamily.InterNetwork);
+        bool hasRealMac = MacAddressHelper.IsRealMac(device.MacAddress);
+
+        btnQuickPingDevice.IsEnabled = hasValidIp;
+        btnQuickPingDevice.ToolTip = hasValidIp
+            ? "Ping kiểm tra nhanh các IP đang gắn với thiết bị này"
+            : "Thiết bị chưa có địa chỉ IPv4 hợp lệ để Ping";
+
+        btnQuickWolDevice.IsEnabled = hasRealMac;
+        btnQuickWolDevice.ToolTip = hasRealMac
+            ? "Gửi gói Magic Packet bật máy từ xa (Wake-on-LAN)"
+            : "Thiết bị chưa có địa chỉ MAC thật để gửi gói Wake-on-LAN";
+    }
 
     public DeviceManagementView()
     {
@@ -80,7 +133,8 @@ public partial class DeviceManagementView : UserControl
         lstEditCustomAttributes.ItemsSource = _editingAttributes;
         lstDepartments.ItemsSource = _departmentRows;
         _savedDepartments = _departmentService.Load();
-        _deviceTypeOptions = _deviceTypeService.Load();
+        _cachedTypeDefinitions = _deviceTypeService.LoadDefinitions();
+        _deviceTypeOptions = _cachedTypeDefinitions.Select(d => d.Name).ToList();
         cmbEditDeviceType.ItemsSource = _deviceTypeOptions;
         cmbEditDeviceType.SelectedItem = DeviceTypeService.UnclassifiedType;
         DeviceTypeService.DeviceTypesChanged += OnDeviceTypesChanged;
@@ -119,7 +173,8 @@ public partial class DeviceManagementView : UserControl
         Dispatcher.BeginInvoke(new Action(() =>
         {
             string? current = cmbEditDeviceType.SelectedItem as string;
-            _deviceTypeOptions = _deviceTypeService.Load();
+            _cachedTypeDefinitions = _deviceTypeService.LoadDefinitions();
+            _deviceTypeOptions = _cachedTypeDefinitions.Select(d => d.Name).ToList();
             ApplyDeviceTypeSelectionPreservingUnknown(current);
         }));
     }
@@ -436,8 +491,43 @@ public partial class DeviceManagementView : UserControl
         EnterCreateMode();
     }
 
-    private void LstMasterDevices_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void LstMasterDevices_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        if (_isRevertingSelection) return;
+
+        if (!_isLoading && IsEditorDirty())
+        {
+            InventoryDevice? targetAfterConfirm = lstMasterDevices.SelectedItem as InventoryDevice;
+            bool discard = await AppDialog.ConfirmAsync(
+                this,
+                "Thay đổi chưa lưu",
+                "Bạn có thay đổi chưa lưu trên hồ sơ thiết bị hiện tại. Bạn muốn bỏ qua để chuyển thiết bị khác hay ở lại lưu?",
+                confirmText: "Bỏ thay đổi",
+                cancelText: "Ở lại",
+                tone: AppDialogTone.Warning);
+
+            if (!discard)
+            {
+                _isRevertingSelection = true;
+                try
+                {
+                    lstMasterDevices.SelectedItem = _editingDevice;
+                }
+                finally
+                {
+                    _isRevertingSelection = false;
+                }
+                return;
+            }
+
+            if (targetAfterConfirm is not null)
+            {
+                LoadDeviceIntoEditor(targetAfterConfirm);
+                MotionHelper.EnterPage(svDeviceEditor);
+            }
+            return;
+        }
+
         if (lstMasterDevices.SelectedItem is InventoryDevice selected)
         {
             LoadDeviceIntoEditor(selected);
@@ -477,6 +567,7 @@ public partial class DeviceManagementView : UserControl
         _editingComponents.Clear();
         _editingAttributes.Clear();
         txtEditHostname.Focus();
+        _editorBaselineSignature = BuildEditorSignature();
     }
 
     private void LoadDeviceIntoEditor(InventoryDevice device)
@@ -500,8 +591,7 @@ public partial class DeviceManagementView : UserControl
         }
         btnDeleteDevice.IsEnabled = true;
         btnMoveToVpn.IsEnabled = true;
-        btnQuickPingDevice.IsEnabled = true;
-        btnQuickWolDevice.IsEnabled = true;
+        UpdateQuickActionAvailability(device);
         btnQuickHistoryDevice.IsEnabled = true;
         btnQuickHardwareDevice.IsEnabled = true;
         btnDuplicateDevice.IsEnabled = true;
@@ -553,6 +643,7 @@ public partial class DeviceManagementView : UserControl
                 _editingAttributes.Add(new CustomAttrRow(pair.Key, pair.Value));
             }
         }
+        _editorBaselineSignature = BuildEditorSignature();
     }
 
     private async void BtnQuickPingDevice_Click(object sender, RoutedEventArgs e)
@@ -576,7 +667,7 @@ public partial class DeviceManagementView : UserControl
         }
         finally
         {
-            btnQuickPingDevice.IsEnabled = _editingDevice is not null;
+            UpdateQuickActionAvailability(_editingDevice);
         }
     }
 
@@ -683,7 +774,7 @@ public partial class DeviceManagementView : UserControl
         string ip = txtAddAssignedIp.Text?.Trim() ?? string.Empty;
         if (!IPAddress.TryParse(ip, out IPAddress? parsed) || parsed.AddressFamily != AddressFamily.InterNetwork)
         {
-            MessageBox.Show(Window.GetWindow(this), "Địa chỉ IPv4 không hợp lệ.", "IP không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            AppDialog.ShowBlocking(this, "IP không hợp lệ", "Địa chỉ IPv4 không hợp lệ.", AppDialogTone.Warning, "Đã hiểu");
             txtAddAssignedIp.Focus();
             return;
         }
@@ -737,14 +828,15 @@ public partial class DeviceManagementView : UserControl
                   $"• Ping thực tế: {livePingText} • MAC thực tế: {liveMacText}\n\n" +
                   "Bạn muốn gắn IP này vào thiết bị đang thiết lập và tách khỏi bản ghi trống khi Lưu?";
 
-            MessageBoxResult proceed = MessageBox.Show(
-                Window.GetWindow(this),
-                message,
+            bool proceed = AppDialog.ConfirmBlocking(
+                this,
                 hasRealHostname ? "Cảnh báo trùng IP đang sử dụng" : "Xác nhận chuyển IP từ bản ghi chưa đặt tên",
-                MessageBoxButton.YesNo,
-                hasRealHostname ? MessageBoxImage.Warning : MessageBoxImage.Question);
+                message,
+                confirmText: "Tiếp tục gán IP",
+                cancelText: "Hủy",
+                tone: hasRealHostname ? AppDialogTone.Danger : AppDialogTone.Warning);
 
-            if (proceed != MessageBoxResult.Yes)
+            if (!proceed)
             {
                 return;
             }
@@ -853,7 +945,7 @@ public partial class DeviceManagementView : UserControl
         if (string.IsNullOrWhiteSpace(hostname) && string.IsNullOrWhiteSpace(txtEditAssetTag.Text) && _editingAssignedIps.Count == 0)
         {
             MotionHelper.Shake(txtEditHostname);
-            MessageBox.Show(Window.GetWindow(this), "Hãy nhập ít nhất Tên thiết bị (Hostname), Mã tài sản hoặc 1 địa chỉ IP.", "Thiếu thông tin", MessageBoxButton.OK, MessageBoxImage.Warning);
+            AppDialog.ShowBlocking(this, "Thiếu thông tin", "Hãy nhập ít nhất Tên thiết bị (Hostname), Mã tài sản hoặc 1 địa chỉ IP.", AppDialogTone.Warning, "Đã hiểu");
             txtEditHostname.Focus();
             return;
         }
@@ -862,7 +954,7 @@ public partial class DeviceManagementView : UserControl
         if (cidr.Length > 0 && !IsValidIpv4Cidr(cidr))
         {
             MotionHelper.Shake(txtEditCidr);
-            MessageBox.Show(Window.GetWindow(this), "Dải mạng CIDR phải hợp lệ, ví dụ 192.168.1.0/24.", "CIDR không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            AppDialog.ShowBlocking(this, "CIDR không hợp lệ", "Dải mạng CIDR phải hợp lệ, ví dụ 192.168.1.0/24.", AppDialogTone.Warning, "Đã hiểu");
             txtEditCidr.Focus();
             return;
         }
@@ -888,7 +980,7 @@ public partial class DeviceManagementView : UserControl
         target.Hostname = string.IsNullOrWhiteSpace(hostname) ? "—" : hostname;
         string selectedDeviceType = cmbEditDeviceType.SelectedItem as string ?? DeviceTypeService.ActiveUnclassifiedLabel;
         target.DeviceType = selectedDeviceType;
-        target.DeviceTypeId = DeviceTypeService.ResolveTypeId(_deviceTypeService.LoadDefinitions(), selectedDeviceType);
+        target.DeviceTypeId = DeviceTypeService.ResolveTypeId(_cachedTypeDefinitions, selectedDeviceType);
         target.AllocationState = cmbEditAllocationState.SelectedItem as string ?? "Đang sử dụng";
         target.MacAddress = string.IsNullOrWhiteSpace(txtEditMac.Text) ? "—" : txtEditMac.Text.Trim();
         target.Manufacturer = string.IsNullOrWhiteSpace(txtEditManufacturer.Text) ? "—" : txtEditManufacturer.Text.Trim();
@@ -952,6 +1044,7 @@ public partial class DeviceManagementView : UserControl
         }
 
         await PersistChangesAsync(isNew ? "AddDevicePage" : "EditDevicePage");
+        _editorBaselineSignature = BuildEditorSignature();
         if (LocalDataProtectionService.LooksLikeContainsSecret(target.Notes))
         {
             ToastHost.Show(
@@ -1154,8 +1247,7 @@ public partial class DeviceManagementView : UserControl
             string rawIp = txtVpnIp.Text?.Trim() ?? string.Empty;
             if (!IPAddress.TryParse(rawIp, out IPAddress? parsed) || parsed.AddressFamily != AddressFamily.InterNetwork)
             {
-                MessageBox.Show(Window.GetWindow(this), "Vui lòng nhập địa chỉ IPv4 VPN tĩnh hợp lệ.",
-                    "IP VPN không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+                AppDialog.ShowBlocking(this, "IP VPN không hợp lệ", "Vui lòng nhập địa chỉ IPv4 VPN tĩnh hợp lệ.", AppDialogTone.Warning, "Đã hiểu");
                 txtVpnIp.Focus();
                 return;
             }
@@ -1462,12 +1554,14 @@ public partial class DeviceManagementView : UserControl
         if (sender is not Button { Tag: DepartmentRow row } || !row.CanModify) return;
         if (row.DeviceCount > 0)
         {
-            MessageBoxResult confirm = MessageBox.Show(
-                $"Bộ phận \"{row.Name}\" đang được gắn cho {row.DeviceCount} thiết bị.\nXóa bộ phận này sẽ bỏ trống trường Bộ phận trên các thiết bị đó. Tiếp tục?",
+            bool confirm = await AppDialog.ConfirmAsync(
+                this,
                 "Xác nhận xóa bộ phận",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning);
-            if (confirm != MessageBoxResult.Yes) return;
+                $"Bộ phận \"{row.Name}\" đang được gắn cho {row.DeviceCount} thiết bị.\nXóa bộ phận này sẽ bỏ trống trường Bộ phận trên các thiết bị đó. Tiếp tục?",
+                confirmText: "Xóa bộ phận",
+                cancelText: "Hủy",
+                tone: AppDialogTone.Danger);
+            if (!confirm) return;
         }
 
         _savedDepartments.RemoveAll(d => string.Equals(d, row.Name, StringComparison.OrdinalIgnoreCase));

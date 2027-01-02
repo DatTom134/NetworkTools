@@ -1,0 +1,94 @@
+<UserControl x:Class="NetworkTools.AppDialogPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="Segoe UI"
+             FontSize="13"
+             PreviewKeyDown="AppDialogPanel_PreviewKeyDown">
+    <Grid x:Name="OverlayRoot" Background="Transparent" MouseDown="OverlayRoot_MouseDown">
+        <Border x:Name="DialogCard"
+                Width="460" MaxWidth="520"
+                Background="{DynamicResource ThemePopupBgBrush}"
+                BorderBrush="{DynamicResource ThemeBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="16"
+                Padding="22,20"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                SnapsToDevicePixels="True"
+                MouseDown="DialogCard_MouseDown">
+            <Border.Effect>
+                <DropShadowEffect Color="#0F172A" BlurRadius="28" ShadowDepth="8" Opacity="0.24" />
+            </Border.Effect>
+
+            <StackPanel>
+                <!-- Header: Tone Icon + Title + Message -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border x:Name="IconBadge" Grid.Column="0" Width="40" Height="40"
+                            CornerRadius="12" Margin="0,0,14,0" VerticalAlignment="Top"
+                            Background="{DynamicResource ThemeAccentSoftBrush}">
+                        <TextBlock x:Name="txtIconGlyph" Text="&#xE946;"
+                                   FontFamily="Segoe MDL2 Assets" FontSize="18"
+                                   Foreground="{DynamicResource ThemeAccentBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock x:Name="txtTitle" Text="Xác nhận" FontSize="16" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource ThemeTextPrimaryBrush}" TextWrapping="Wrap" />
+                        <TextBlock x:Name="txtMessage" Text="" FontSize="12.5" LineHeight="19"
+                                   Foreground="{DynamicResource ThemeTextSecondaryBrush}"
+                                   TextWrapping="Wrap" Margin="0,6,0,0" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- Optional Collapsible Technical Details (for Errors) -->
+                <StackPanel x:Name="pnlDetailsToggle" Visibility="Collapsed" Margin="54,12,0,0">
+                    <DockPanel>
+                        <Button x:Name="btnCopyDetails" DockPanel.Dock="Right" Content="Sao chép lỗi"
+                                Style="{StaticResource AppSecondaryButtonStyle}"
+                                MinHeight="26" Padding="10,2" FontSize="11.5"
+                                Click="BtnCopyDetails_Click" />
+                        <Button x:Name="btnToggleDetails" Content="Xem chi tiết kỹ thuật ▾"
+                                Background="Transparent" BorderThickness="0" Padding="0"
+                                FontSize="11.5" FontWeight="SemiBold" Cursor="Hand"
+                                HorizontalAlignment="Left"
+                                Foreground="{DynamicResource ThemeAccentBrush}"
+                                Click="BtnToggleDetails_Click" />
+                    </DockPanel>
+                    <Border x:Name="pnlDetailsBody" Visibility="Collapsed"
+                            Background="{DynamicResource ThemeSubtleCardBrush}"
+                            BorderBrush="{DynamicResource ThemeBorderBrush}"
+                            BorderThickness="1" CornerRadius="10" Padding="10,8" Margin="0,6,0,0">
+                        <TextBox x:Name="txtDetails" IsReadOnly="True" TextWrapping="Wrap"
+                                 BorderThickness="0" Background="Transparent"
+                                 FontFamily="Consolas" FontSize="11"
+                                 MaxHeight="130" VerticalScrollBarVisibility="Auto"
+                                 Foreground="{DynamicResource ThemeTextMutedBrush}" />
+                    </Border>
+                </StackPanel>
+
+                <!-- Action Bar -->
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+                    <Button x:Name="btnCancel" Content="Hủy"
+                            Style="{StaticResource AppSecondaryButtonStyle}"
+                            MinHeight="34" MinWidth="78" Padding="14,4" Margin="0,0,8,0"
+                            Click="BtnCancel_Click" />
+                    <Button x:Name="btnSecondary" Content="Bỏ qua"
+                            Visibility="Collapsed"
+                            Style="{StaticResource AppSecondaryButtonStyle}"
+                            MinHeight="34" MinWidth="88" Padding="14,4" Margin="0,0,8,0"
+                            Click="BtnSecondary_Click" />
+                    <Button x:Name="btnPrimary" Content="Xác nhận"
+                            Style="{StaticResource AppPrimaryButtonStyle}"
+                            MinHeight="34" MinWidth="96" Padding="16,4"
+                            Click="BtnPrimary_Click" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

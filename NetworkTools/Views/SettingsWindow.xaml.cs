@@ -298,11 +298,7 @@ public partial class SettingsWindow : Window
         if (!int.TryParse(txtDefaultTimeoutMs.Text.Trim(), out int timeoutMs) ||
             timeoutMs < 1 || timeoutMs > NetworkScanner.MAX_TIMEOUT_MS)
         {
-            MessageBox.Show(
-                $"Timeout mặc định phải là số nguyên từ 1 đến {NetworkScanner.MAX_TIMEOUT_MS} ms.",
-                "Timeout không hợp lệ",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+            AppDialog.ShowBlocking(this, "Timeout không hợp lệ", $"Timeout mặc định phải là số nguyên từ 1 đến {NetworkScanner.MAX_TIMEOUT_MS} ms.", AppDialogTone.Warning, "Đã hiểu");
             ShowPage("scanner");
             txtDefaultTimeoutMs.Focus();
             txtDefaultTimeoutMs.SelectAll();
@@ -312,11 +308,7 @@ public partial class SettingsWindow : Window
         if (!int.TryParse(txtDefaultConcurrency.Text.Trim(), out int concurrency) ||
             concurrency < 1 || concurrency > NetworkScanner.MAX_CONCURRENT_PINGS)
         {
-            MessageBox.Show(
-                $"Concurrency mặc định phải là số nguyên từ 1 đến {NetworkScanner.MAX_CONCURRENT_PINGS}.",
-                "Concurrency không hợp lệ",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+            AppDialog.ShowBlocking(this, "Concurrency không hợp lệ", $"Concurrency mặc định phải là số nguyên từ 1 đến {NetworkScanner.MAX_CONCURRENT_PINGS}.", AppDialogTone.Warning, "Đã hiểu");
             ShowPage("scanner");
             txtDefaultConcurrency.Focus();
             txtDefaultConcurrency.SelectAll();
@@ -326,11 +318,7 @@ public partial class SettingsWindow : Window
         if (!int.TryParse(txtWatchlistThreshold.Text.Trim(), out int watchlistThreshold) ||
             watchlistThreshold < 1 || watchlistThreshold > 10)
         {
-            MessageBox.Show(
-                "Ngưỡng số lần rớt liên tiếp phải từ 1 đến 10.",
-                "Ngưỡng Watchlist không hợp lệ",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+            AppDialog.ShowBlocking(this, "Ngưỡng Watchlist không hợp lệ", "Ngưỡng số lần rớt liên tiếp phải từ 1 đến 10.", AppDialogTone.Warning, "Đã hiểu");
             ShowPage("scanner");
             txtWatchlistThreshold.Focus();
             txtWatchlistThreshold.SelectAll();
@@ -353,11 +341,7 @@ public partial class SettingsWindow : Window
             {
                 if (seenGestures.TryGetValue(g, out string? otherTitle))
                 {
-                    MessageBox.Show(
-                        $"Phím tắt \"{ShortcutGestureHelper.ToDisplayString(g)}\" đang bị trùng giữa \"{otherTitle}\" và \"{row.Title}\".\nVui lòng chọn phím khác.",
-                        "Trùng phím tắt",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Warning);
+                    AppDialog.ShowBlocking(this, "Trùng phím tắt", $"Phím tắt \"{ShortcutGestureHelper.ToDisplayString(g)}\" đang bị trùng giữa \"{otherTitle}\" và \"{row.Title}\".\nVui lòng chọn phím khác.", AppDialogTone.Warning, "Đã hiểu");
                     ShowPage("shortcuts");
                     return false;
                 }
@@ -451,11 +435,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(
-                $"Không thể lưu cài đặt. Hãy kiểm tra quyền ghi của tài khoản Windows.\n\nChi tiết: {ex.Message}",
-                "Lưu cài đặt thất bại",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+            AppDialog.ShowBlocking(this, "Lưu cài đặt thất bại", "Không thể lưu cài đặt. Hãy kiểm tra quyền ghi của tài khoản Windows.", AppDialogTone.Danger, "Đóng", technicalDetails: ex.ToString());
             return false;
         }
     }
@@ -492,13 +472,11 @@ public partial class SettingsWindow : Window
             int count = backupService.ExportBackupZip(dialog.FileName);
             _currentSettings.LastBackupAt = DateTime.Now;
             AppSettingsService.Save(_currentSettings);
-            MessageBox.Show(this, $"Đã sao lưu {count:N0} tệp dữ liệu thành công.\n\nĐường dẫn:\n{dialog.FileName}",
-                "Sao lưu hoàn tất", MessageBoxButton.OK, MessageBoxImage.Information);
+            AppDialog.ShowBlocking(this, "Sao lưu hoàn tất", $"Đã sao lưu {count:N0} tệp dữ liệu thành công.\n\nĐường dẫn:\n{dialog.FileName}", AppDialogTone.Info, "Đóng");
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"Không thể sao lưu dữ liệu.\n{ex.Message}",
-                "Lỗi sao lưu", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowBlocking(this, "Lỗi sao lưu", "Không thể sao lưu dữ liệu.", AppDialogTone.Danger, "Đóng", technicalDetails: ex.ToString());
         }
     }
 
@@ -515,8 +493,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"Không thể mở thư mục dữ liệu.\n{ex.Message}",
-                "Lỗi mở thư mục", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowBlocking(this, "Lỗi mở thư mục", "Không thể mở thư mục dữ liệu.", AppDialogTone.Danger, "Đóng", technicalDetails: ex.ToString());
         }
     }
 
@@ -537,13 +514,14 @@ public partial class SettingsWindow : Window
             return;
         }
 
-        MessageBoxResult confirm = MessageBox.Show(
+        bool confirm = AppDialog.ConfirmBlocking(
             this,
-            "Khôi phục sẽ ghi đè dữ liệu hiện tại bằng dữ liệu trong tệp sao lưu.\nBạn có chắc chắn muốn tiếp tục?",
             "Xác nhận khôi phục dữ liệu",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Warning);
-        if (confirm != MessageBoxResult.Yes)
+            "Khôi phục sẽ ghi đè dữ liệu hiện tại bằng dữ liệu trong tệp sao lưu.\nBạn có chắc chắn muốn tiếp tục?",
+            confirmText: "Khôi phục",
+            cancelText: "Hủy",
+            tone: AppDialogTone.Danger);
+        if (!confirm)
         {
             return;
         }
@@ -552,13 +530,11 @@ public partial class SettingsWindow : Window
         {
             var backupService = new DataBackupService();
             int count = backupService.RestoreBackupZip(dialog.FileName);
-            MessageBox.Show(this, $"Đã khôi phục {count:N0} tệp dữ liệu thành công.\nHãy bấm Làm mới ở các trang (hoặc khởi động lại ứng dụng) để nạp dữ liệu mới.",
-                "Khôi phục hoàn tất", MessageBoxButton.OK, MessageBoxImage.Information);
+            AppDialog.ShowBlocking(this, "Khôi phục hoàn tất", $"Đã khôi phục {count:N0} tệp dữ liệu thành công.\nHãy bấm Làm mới ở các trang (hoặc khởi động lại ứng dụng) để nạp dữ liệu mới.", AppDialogTone.Info, "Đóng");
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"Không thể khôi phục dữ liệu.\n{ex.Message}",
-                "Lỗi khôi phục", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowBlocking(this, "Lỗi khôi phục", "Không thể khôi phục dữ liệu.", AppDialogTone.Danger, "Đóng", technicalDetails: ex.ToString());
         }
     }
 
